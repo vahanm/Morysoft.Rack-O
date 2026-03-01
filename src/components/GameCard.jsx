@@ -8,6 +8,7 @@ const GameCard = ({
     sequence,
     disabled,
     isLoading,
+    showSpinner,
     onClick
 }) => {
     const getGradient = (seq) => {
@@ -24,15 +25,16 @@ const GameCard = ({
             disabled={disabled || isLoading}
             style={{
                 background: getGradient(sequence),
-                opacity: (disabled || isLoading) ? 0.6 : 1,
-                border: isCorrect ? '2px solid #00d2d3' : '1px solid rgba(255,255,255,0.1)',
+                opacity: (disabled || (isLoading && !showSpinner)) ? 0.6 : 1,
+                border: isCorrect ? '2px solid #00d2d3' : (showSpinner ? '2px solid var(--secondary-glow)' : '1px solid rgba(255,255,255,0.1)'),
                 padding: 0,
                 outline: 'none',
                 position: 'relative',
-                overflow: 'hidden'
+                overflow: 'hidden',
+                transition: 'all 0.3s ease'
             }}
         >
-            <div style={{ filter: isLoading ? 'blur(2px)' : 'none', transition: 'filter 0.3s ease' }}>
+            <div style={{ filter: isLoading ? 'blur(2px)' : 'none', transition: 'filter 0.3s ease', opacity: showSpinner ? 0.3 : 1 }}>
                 <div className="card-badge">
                     {score} PTS
                 </div>
@@ -57,7 +59,7 @@ const GameCard = ({
                 )}
             </div>
 
-            {isLoading && (
+            {showSpinner && (
                 <div style={{
                     position: 'absolute',
                     top: 0,
@@ -67,10 +69,10 @@ const GameCard = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'rgba(0,0,0,0.3)',
+                    background: 'rgba(0,0,0,0.2)',
                     zIndex: 10
                 }}>
-                    <div className="spinner-border spinner-border-sm text-light" role="status"></div>
+                    <div className="spinner-border spinner-border-sm text-info" role="status"></div>
                 </div>
             )}
         </button>

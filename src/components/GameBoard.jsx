@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import GameCard from './GameCard';
 
-const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalScores, loading, performAction }) => {
+const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalScores, matchWinner, loading, performAction }) => {
     const [showShare, setShowShare] = useState(false);
     const [pendingIndex, setPendingIndex] = useState(null);
     if (!user) return null;
@@ -155,7 +155,80 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
     };
 
     return (
-        <div className="container" style={{ paddingTop: '2rem' }}>
+        <div className="container" style={{ paddingTop: '2rem', position: 'relative' }}>
+            {matchWinner && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'linear-gradient(45deg, rgba(108, 92, 231, 0.95), rgba(0, 210, 211, 0.95))',
+                    backdropFilter: 'blur(12px)',
+                    zIndex: 2000,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    padding: '2rem'
+                }}>
+                    <div className="glass-panel" style={{ padding: '4rem', maxWidth: '600px', border: '3px solid white', boxShadow: '0 0 50px rgba(255,255,255,0.3)' }}>
+                        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '2rem' }}>
+                            <i className="bi bi-star-fill" style={{ fontSize: '6rem', color: '#feca57' }}></i>
+                            <i className="bi bi-trophy-fill" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: '2.5rem', color: 'white' }}></i>
+                        </div>
+                        <h2 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '0.5rem', color: 'white' }}>MATCH CHAMPION!</h2>
+                        <h3 style={{ fontSize: '2rem', marginBottom: '1rem', color: '#feca57' }}>
+                            {playerProfiles[matchWinner]?.player_name || matchWinner.slice(0, 8)}
+                        </h3>
+                        <p style={{ fontSize: '1.2rem', opacity: 1, marginBottom: '3rem', color: 'white' }}>
+                            First to reach 500 points with a score of <strong>{totalScores[matchWinner]}</strong>!
+                        </p>
+                        <button
+                            className="btn-premium btn-primary"
+                            style={{ fontSize: '1.2rem', padding: '1.2rem 3rem', background: 'white', color: '#6c5ce7', fontWeight: 800 }}
+                            onClick={() => performAction('new_set')}
+                        >
+                            <i className="bi bi-arrow-counterclockwise"></i> START NEW MATCH
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {winner && !matchWinner && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    background: 'rgba(0,0,0,0.8)',
+                    backdropFilter: 'blur(8px)',
+                    zIndex: 1000,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    textAlign: 'center',
+                    padding: '2rem'
+                }}>
+                    <div className="glass-panel" style={{ padding: '3rem', maxWidth: '500px', border: '2px solid var(--secondary-glow)' }}>
+                        <i className="bi bi-trophy-fill" style={{ fontSize: '4rem', color: 'var(--secondary-glow)', marginBottom: '1rem', display: 'block' }}></i>
+                        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>RACK-O!</h2>
+                        <h3 style={{ opacity: 0.8, marginBottom: '2rem' }}>
+                            {playerProfiles[winner]?.player_name || winner.slice(0, 8)} won the round!
+                        </h3>
+                        <button
+                            className="btn-premium btn-primary"
+                            style={{ fontSize: '1.2rem', padding: '1rem 2rem' }}
+                            onClick={() => performAction('new_game')}
+                        >
+                            <i className="bi bi-play-circle-fill"></i> START NEXT ROUND
+                        </button>
+                    </div>
+                </div>
+            )}
 
             <div className="glass-panel" style={{ padding: '2rem', marginBottom: '2rem' }}>
                 <div className="game-board-header">
@@ -255,7 +328,8 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                                 isCorrect={isCorrect}
                                 sequence={sequence}
                                 disabled={!isMyTurn || !!winner}
-                                isLoading={pendingIndex === i}
+                                isLoading={loading}
+                                showSpinner={pendingIndex === i}
                                 onClick={async (idx) => {
                                     setPendingIndex(idx);
                                     try {

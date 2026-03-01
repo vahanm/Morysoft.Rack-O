@@ -46,6 +46,12 @@ function App() {
 
     const totalScores = calculateTotalScores(history, playersCount);
 
+    // Match winner (reached 500 pts)
+    const matchWinnerEntry = Object.entries(totalScores)
+        .filter(([uid, score]) => score >= 500)
+        .sort((a, b) => b[1] - a[1])[0];
+    const gameMatchWinner = matchWinnerEntry ? matchWinnerEntry[0] : null;
+
     console.log("[App] State:", { view, hasUser: !!user, roomId, roomsCount: rooms?.length });
 
     return (
@@ -91,6 +97,7 @@ function App() {
                         playerProfiles={playerProfiles}
                         roundScores={roundScores}
                         totalScores={totalScores}
+                        matchWinner={gameMatchWinner}
                         loading={loading}
                         performAction={performAction}
                     />
