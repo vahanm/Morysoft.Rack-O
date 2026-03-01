@@ -26,7 +26,7 @@ function to_did($guid) {
 	return substr($guid, 0, 4);
 }
 
-function go_to_json($player, $room = false, $invitation_id) {
+function go_to_json($player, $room = false, $invitation_id = null) {
 	return return_json([
 			'player' => $player,
 			'room' => $room,

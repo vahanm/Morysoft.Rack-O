@@ -1,7 +1,7 @@
 import React from 'react';
 import GameCard from './GameCard';
 
-const GameBoard = ({ game, user, playerProfiles, playerScores }) => {
+const GameBoard = ({ game, user, playerProfiles, playerScores, performAction }) => {
     if (!game || !user) return <div className="container shadow-lg p-5 glass-panel text-center">Loading game state...</div>;
 
     const myCards = game.player_cards[user.uid] || [];
@@ -42,7 +42,11 @@ const GameBoard = ({ game, user, playerProfiles, playerScores }) => {
                             {isMyTurn ? <><i className="bi bi-star-fill"></i> YOUR TURN</> : 'WAITING...'}
                         </div>
 
-                        <button className="btn-premium btn-primary" style={{ padding: '0.5rem 1rem' }}>
+                        <button
+                            className="btn-premium btn-primary"
+                            style={{ padding: '0.5rem 1rem' }}
+                            onClick={() => performAction('action', { value: 'new_game' })}
+                        >
                             <i className="bi bi-plus-circle"></i> NEW GAME
                         </button>
                     </div>
@@ -50,17 +54,21 @@ const GameBoard = ({ game, user, playerProfiles, playerScores }) => {
 
                 {/* Table Cards */}
                 <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', marginBottom: '3rem' }}>
-                    <div className="glass-panel" style={{
-                        width: '120px',
-                        height: '180px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        fontSize: '0.8rem',
-                        opacity: 0.8,
-                        borderStyle: 'dashed'
-                    }}>
+                    <div
+                        className="glass-panel"
+                        onClick={() => !game.new_card && isMyTurn && performAction('new_card')}
+                        style={{
+                            width: '120px',
+                            height: '180px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            fontSize: '0.8rem',
+                            opacity: isMyTurn && !game.new_card ? 1 : 0.6,
+                            borderStyle: 'dashed',
+                            cursor: isMyTurn && !game.new_card ? 'pointer' : 'default'
+                        }}>
                         <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
                         STOCKPILE
                         <div style={{ fontWeight: 800 }}>{game.closed_cards?.length || 0}</div>
@@ -95,7 +103,7 @@ const GameBoard = ({ game, user, playerProfiles, playerScores }) => {
                                 isCorrect={isCorrect}
                                 sequence={sequence}
                                 disabled={!isMyTurn || !!winner}
-                                onClick={(idx) => console.log("Selecting card at", idx)}
+                                onClick={(idx) => performAction('selected_card', { value: idx })}
                             />
                         );
                     })}
@@ -121,7 +129,7 @@ const GameBoard = ({ game, user, playerProfiles, playerScores }) => {
                 </div>
             </div>
 
-        </div>
+        </div >
     );
 };
 

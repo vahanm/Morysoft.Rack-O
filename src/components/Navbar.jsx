@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji }) => {
+const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji, logout }) => {
     return (
         <nav className="glass-panel" style={{
             margin: '1rem',
@@ -76,6 +76,15 @@ const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji }) =>
                     title="How to Play"
                 >
                     <i className="bi bi-question-circle"></i>
+                </button>
+
+                <button
+                    className="btn-premium btn-secondary"
+                    onClick={logout}
+                    style={{ padding: '0.4rem', borderRadius: '50%', width: '32px', height: '32px', border: 'none', color: '#ff7675' }}
+                    title="Logout"
+                >
+                    <i className="bi bi-box-arrow-right"></i>
                 </button>
             </div>
         </nav>

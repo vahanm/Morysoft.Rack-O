@@ -7,12 +7,14 @@ export default defineConfig({
     server: {
         proxy: {
             '/api.php': {
-                target: 'http://localhost', // Change this to your local PHP server address
+                target: 'https://rack-o.mory-soft.com',
                 changeOrigin: true,
+                secure: false
             },
             '/api-actions.php': {
-                target: 'http://localhost',
+                target: 'https://rack-o.mory-soft.com',
                 changeOrigin: true,
+                secure: false
             }
         }
     }

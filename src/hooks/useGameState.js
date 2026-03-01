@@ -7,7 +7,12 @@ import {
     orderByChild,
     equalTo
 } from "firebase/database";
-import { onAuthStateChanged } from "firebase/auth";
+import {
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+} from "firebase/auth";
 import { auth, db } from "../services/firebase";
 
 export function useGameState() {
@@ -20,6 +25,8 @@ export function useGameState() {
     const [roomSettings, setRoomSettings] = useState({});
     const [playerProfiles, setPlayerProfiles] = useState({});
     const [emoji, setEmoji] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
 
     // Auth & Profile Listener
     useEffect(() => {
@@ -104,6 +111,71 @@ export function useGameState() {
         setView('game');
     };
 
+    const login = async (email, password) => {
+        setLoading(true);
+        setError(null);
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+            setError(err.message);
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const register = async (email, password) => {
+        setLoading(true);
+        setError(null);
+        try {
+            await createUserWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+            setError(err.message);
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const logout = async () => {
+        await signOut(auth);
+        setRoomId(null);
+    };
+
+    const performAction = async (action, params = {}) => {
+        if (!user || !roomId) return;
+
+        const queryParams = new URLSearchParams({
+            room: roomId,
+            player: user.uid,
+            [action]: params.value || '',
+            ...params
+        });
+
+        setLoading(true);
+        setError(null);
+        try {
+            const response = await fetch(`/api.php?${queryParams.toString()}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            const data = await response.json();
+
+            if (data.status === 'error') {
+                throw new Error(data.message || 'Unknown API error');
+            }
+
+            console.log('API Success:', data);
+            return data;
+        } catch (err) {
+            console.error('API Error:', err);
+            setError(err.message);
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return {
         user,
         view,
@@ -115,7 +187,13 @@ export function useGameState() {
         roomSettings,
         playerProfiles,
         emoji,
+        loading,
+        error,
         selectRoom,
-        registerProfile
+        registerProfile,
+        login,
+        register,
+        logout,
+        performAction
     };
 }

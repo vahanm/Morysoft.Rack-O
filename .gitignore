@@ -7,3 +7,5 @@
 /rooms
 /invitations
 node_modules
+
+rack-o-firebase-adminsdk-*

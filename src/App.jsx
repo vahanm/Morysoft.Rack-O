@@ -3,6 +3,7 @@ import { useGameState } from './hooks/useGameState';
 import Navbar from './components/Navbar';
 import RoomList from './components/RoomList';
 import GameBoard from './components/GameBoard';
+import LoginView from './components/LoginView';
 import './App.css';
 
 function App() {
@@ -21,11 +22,19 @@ function App() {
                     setView={setView}
                     playerProfile={playerProfiles[user.uid]}
                     playerEmoji={state.playerEmoji}
+                    logout={state.logout}
                 />
             )}
 
             <main>
-                {view === 'login' && !user && <LoginView state={state} />}
+                {view === 'login' && !user && (
+                    <LoginView
+                        login={state.login}
+                        register={state.register}
+                        loading={state.loading}
+                        error={state.error}
+                    />
+                )}
 
                 {view === 'rooms' && user && (
                     <RoomList
@@ -41,6 +50,7 @@ function App() {
                         user={user}
                         playerProfiles={playerProfiles}
                         playerScores={playerScores}
+                        performAction={state.performAction}
                     />
                 )}
 
@@ -60,33 +70,7 @@ function App() {
     );
 }
 
-const LoginView = ({ state }) => (
-    <div className="container" style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        minHeight: '70vh'
-    }}>
-        <div className="glass-panel" style={{ padding: '3rem', maxWidth: '450px', width: '100%', textAlign: 'center' }}>
-            <h1 style={{ marginBottom: '0.5rem', fontWeight: 800 }}>RACK-O</h1>
-            <p style={{ opacity: 0.6, marginBottom: '2.5rem' }}>The classic card game, modernized for online play.</p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <button className="btn-premium btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-                    LOGIN TO PLAY
-                </button>
-                <button className="btn-premium btn-secondary" style={{ width: '100%', justifyContent: 'center' }}>
-                    CREATE ACCOUNT
-                </button>
-            </div>
-
-            <p style={{ fontSize: '0.7rem', marginTop: '1.5rem', opacity: 0.4 }}>
-                Secure authentication via Firebase
-            </p>
-        </div>
-    </div>
-);
 
 const RulesView = () => (
     <div className="container">
