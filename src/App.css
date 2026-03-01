@@ -42,10 +42,12 @@
     background: rgba(255, 255, 255, 0.15);
 }
 
-/* Card hover scaling */
-.game-card:not(.disabled):hover {
-    transform: translateY(-5px);
-    filter: brightness(1.2);
+/* Card hover scaling - only on devices that support hover */
+@media (hover: hover) {
+    .game-card:not(.disabled):hover {
+        transform: translateY(-5px);
+        filter: brightness(1.2);
+    }
 }
 
 .disabled {

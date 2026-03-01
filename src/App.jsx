@@ -5,6 +5,7 @@ import RoomList from './components/RoomList';
 import GameBoard from './components/GameBoard';
 import LoginView from './components/LoginView';
 import BottomNavigation from './components/BottomNavigation';
+import { calculateRoundScore, calculateTotalScores } from './utils/scoring';
 import './App.css';
 
 function App() {
@@ -31,7 +32,19 @@ function App() {
     const userProfile = (user && playerProfiles) ? playerProfiles[user.uid] : null;
     const emojiArray = Array.isArray(emoji) ? emoji : (emoji ? Object.values(emoji) : []);
     const userEmoji = (userProfile && emojiArray && emojiArray.find) ? emojiArray.find(e => e.code === userProfile.player_emoji) : null;
-    const playerScores = {}; // We could re-calculate this in the hook if needed
+
+    // Calculate Scores
+    const playersIds = game?.players ? Object.keys(game.players) : (rooms?.find(r => r.roomId === roomId)?.players ? Object.keys(rooms.find(r => r.roomId === roomId).players) : []);
+    const playersCount = playersIds.length;
+
+    const roundScores = {};
+    if (game?.player_cards) {
+        Object.entries(game.player_cards).forEach(([uid, cards]) => {
+            roundScores[uid] = calculateRoundScore(cards, playersCount);
+        });
+    }
+
+    const totalScores = calculateTotalScores(history, playersCount);
 
     console.log("[App] State:", { view, hasUser: !!user, roomId, roomsCount: rooms?.length });
 
@@ -76,7 +89,9 @@ function App() {
                         roomInfo={rooms ? rooms.find(r => r.roomId === roomId) : null}
                         user={user}
                         playerProfiles={playerProfiles}
-                        playerScores={playerScores}
+                        roundScores={roundScores}
+                        totalScores={totalScores}
+                        loading={loading}
                         performAction={performAction}
                     />
                 )}

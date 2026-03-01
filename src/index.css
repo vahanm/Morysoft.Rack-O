@@ -67,6 +67,8 @@ body {
   text-transform: uppercase;
   letter-spacing: 1px;
   font-size: 0.85rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .btn-primary {
@@ -108,6 +110,8 @@ body {
   user-select: none;
   min-width: 0;
   /* Allow shrinking */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (max-width: 1024px) {
@@ -146,9 +150,11 @@ body {
   }
 }
 
-.game-card:hover {
-  transform: translateY(-8px) rotate(-1deg);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+@media (hover: hover) {
+  .game-card:hover {
+    transform: translateY(-8px) rotate(-1deg);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  }
 }
 
 .game-card .card-number {

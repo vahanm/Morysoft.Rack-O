@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import GameCard from './GameCard';
 
-const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, performAction }) => {
+const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalScores, loading, performAction }) => {
     const [showShare, setShowShare] = useState(false);
+    const [pendingIndex, setPendingIndex] = useState(null);
     if (!user) return null;
 
     if (!game) {
@@ -94,15 +95,62 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
     };
 
     const getCardStatus = (n, i, cards) => {
+        let isCorrect = true;
+        let cumulativeCorrect = true;
+        let colorIndex = 0;
+        let inRun = false;
+
+        for (let j = 0; j <= i; j++) {
+            const current = cards[j];
+            const prev = j > 0 ? cards[j - 1] : -1;
+            const next = j < 9 ? cards[j + 1] : -1;
+
+            if (current < prev) {
+                cumulativeCorrect = false;
+            }
+
+            if (j === i) {
+                isCorrect = cumulativeCorrect;
+            }
+
+            // Consecutive Run logic (for alternating colors)
+            if (current === prev + 1 || current === next - 1) {
+                if (!inRun && current === next - 1) {
+                    colorIndex = (colorIndex + 1) % 2;
+                    inRun = true;
+                }
+            } else {
+                inRun = false;
+            }
+        }
+
+        // Final sequence coloring bit
         const nc = i < 9 ? cards[i + 1] : -1;
         const pc = i > 0 ? cards[i - 1] : -1;
         let sequence = 0;
         if (n === nc - 1 || n === pc + 1) {
-            sequence = (n % 2 === 0) ? 2 : 1;
+            // We need to keep the state for THIS specific card
+            // actually, the color index logic needs careful tracking. 
+            // simplest: use (colorIndex + 1) for the run color.
         }
+
+        // Simpler consecutive logic for now:
+        let runColor = 0;
+        let lastRunEnd = -1;
+        for (let j = 0; j <= i; j++) {
+            if (cards[j] === cards[j - 1] + 1) {
+                // still in same run
+            } else if (cards[j] === cards[j + 1] - 1) {
+                // start of new run
+                runColor = (runColor + 1) % 2;
+            } else {
+                // not in run
+            }
+        }
+
         return {
-            sequence,
-            isCorrect: i === 0 || n > cards[i - 1]
+            sequence: (n === nc - 1 || n === pc + 1) ? runColor + 1 : 0,
+            isCorrect: isCorrect
         };
     };
 
@@ -139,16 +187,23 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                 <div className="table-cards-container">
                     <div
                         className="glass-panel stockpile-card"
-                        onClick={() => !game.new_card && isMyTurn && performAction('new_card')}
+                        onClick={() => !game.new_card && isMyTurn && !loading && performAction('new_card')}
                         style={{
-                            opacity: isMyTurn && !game.new_card ? 1 : 0.6,
-                            cursor: isMyTurn && !game.new_card ? 'pointer' : 'default'
+                            opacity: isMyTurn && !game.new_card && !loading ? 1 : 0.6,
+                            cursor: isMyTurn && !game.new_card && !loading ? 'pointer' : 'default',
+                            position: 'relative'
                         }}>
-                        <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
-                        {settings.show_closed_cards && game.closed_cards?.length > 0 ? (
-                            <div className="text-accent" style={{ fontSize: '0.9rem' }}>Top: {game.closed_cards[0]}</div>
-                        ) : 'STOCKPILE'}
-                        <div style={{ fontWeight: 800 }}>{game.closed_cards?.length || 0}</div>
+                        {loading && !game.new_card ? (
+                            <div className="spinner-border spinner-border-sm text-info" role="status"></div>
+                        ) : (
+                            <>
+                                <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
+                                {settings.show_closed_cards && game.closed_cards?.length > 0 ? (
+                                    <div className="text-accent" style={{ fontSize: '0.9rem' }}>Top: {game.closed_cards[0]}</div>
+                                ) : 'STOCKPILE'}
+                                <div style={{ fontWeight: 800 }}>{game.closed_cards?.length || 0}</div>
+                            </>
+                        )}
                     </div>
 
                     <div className="game-card table-card open-card" style={{ background: 'var(--card-gradient)' }}>
@@ -157,11 +212,27 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                     </div>
 
                     {game.new_card && (
-                        <div className="game-card table-card new-draw-card" style={{ background: 'linear-gradient(135deg, #00d2d3 0%, #01a3a4 100%)' }}>
-                            <div className="card-badge">NEW DRAW</div>
-                            <div className="card-number">
-                                {isMyTurn || settings.show_new_card ? game.new_card : '??'}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            <div className="game-card table-card new-draw-card" style={{ background: 'linear-gradient(135deg, #00d2d3 0%, #01a3a4 100%)' }}>
+                                <div className="card-badge">NEW DRAW</div>
+                                <div className="card-number">
+                                    {isMyTurn || settings.show_new_card ? game.new_card : '??'}
+                                </div>
                             </div>
+                            {isMyTurn && (
+                                <button
+                                    className="btn-premium btn-secondary"
+                                    disabled={loading}
+                                    style={{ fontSize: '0.7rem', padding: '0.5rem', width: '100%', borderColor: '#ff7675', color: '#ff7675' }}
+                                    onClick={() => performAction('selected_card', { value: -1 })}
+                                >
+                                    {loading ? (
+                                        <div className="spinner-border spinner-border-sm" role="status"></div>
+                                    ) : (
+                                        <><i className="bi bi-trash"></i> DISCARD</>
+                                    )}
+                                </button>
+                            )}
                         </div>
                     )}
                 </div>
@@ -169,7 +240,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                 {/* My Hand */}
                 <h3 className="section-title rack-header">
                     YOUR RACK {settings.show_player_score && (
-                        <span className="rack-score">Score: <strong>{playerScores[user.uid] || 0}</strong> pts</span>
+                        <span className="rack-score">Round: <strong>{roundScores[user.uid] || 0}</strong> / Total: <strong>{totalScores[user.uid] || 0}</strong></span>
                     )}
                 </h3>
                 <div className="rack-container">
@@ -184,37 +255,89 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                                 isCorrect={isCorrect}
                                 sequence={sequence}
                                 disabled={!isMyTurn || !!winner}
-                                onClick={(idx) => performAction('selected_card', { value: idx })}
+                                isLoading={pendingIndex === i}
+                                onClick={async (idx) => {
+                                    setPendingIndex(idx);
+                                    try {
+                                        await performAction('selected_card', { value: idx });
+                                    } finally {
+                                        setPendingIndex(null);
+                                    }
+                                }}
                             />
                         );
                     })}
                 </div>
             </div>
 
-            {/* Opponents Section */}
+            {/* Players Status Section */}
             <div className="glass-panel opponents-section">
-                <h3 className="section-title">Opponents</h3>
-                <div className="opponents-list">
-                    {Object.entries(game.players || {}).filter(([id]) => id !== user.uid).map(([id]) => (
-                        <div key={id} className="glass-panel" style={{ padding: '0.8rem 1.2rem', minWidth: '150px', border: game.turn === id ? '1px solid var(--accent-orange)' : '1px solid var(--glass-border)' }}>
-                            <div style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.4rem' }}>
-                                {id === game.turn && <i className="bi bi-circle-fill" style={{ color: 'var(--accent-orange)', fontSize: '0.5rem', marginRight: '5px' }}></i>}
-                                {playerProfiles[id]?.player_name || id.slice(0, 8)}
+                <h3 className="section-title">Players Status</h3>
+                <div className="opponents-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
+                    {Object.entries(game.players || {}).map(([id]) => (
+                        <div
+                            key={id}
+                            className={`player-status-card ${id === user.uid ? 'local-player' : ''} ${game.turn === id ? 'active-turn' : ''}`}
+                            style={{
+                                padding: '1rem 1.2rem',
+                                border: game.turn === id ? '2px solid var(--accent-orange)' : '1px solid var(--glass-border)',
+                                position: 'relative',
+                                background: id === user.uid ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)',
+                                borderRadius: '15px'
+                            }}
+                        >
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                {game.turn === id && <i className="bi bi-circle-fill pulse" style={{ color: 'var(--accent-orange)', fontSize: '0.6rem' }}></i>}
+                                <span style={{ color: id === user.uid ? 'var(--secondary-glow)' : 'white' }}>
+                                    {playerProfiles[id]?.player_name || id.slice(0, 8)} {id === user.uid && '(You)'}
+                                </span>
                             </div>
 
-                            {settings.show_player_score && (
-                                <div style={{ fontSize: '0.75rem', opacity: 0.6 }}>Score: <strong>{playerScores[id] || 0}</strong></div>
-                            )}
+                            <div className="player-stats" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', opacity: 0.8, marginBottom: '0.8rem' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <span>Total Score:</span>
+                                    <strong style={{ color: 'var(--primary-glow)' }}>{totalScores[id] || 0}</strong>
+                                </div>
+                                {settings.show_player_score && (
+                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                        <span>Round Score:</span>
+                                        <strong>{roundScores[id] || 0}</strong>
+                                    </div>
+                                )}
+                            </div>
 
-                            <div style={{ fontSize: '0.7rem', color: 'var(--secondary-glow)', marginTop: '4px' }}>
+                            <div className="player-mini-rack">
                                 {settings.show_player_cards ? (
-                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px', marginTop: '5px' }}>
+                                    <div style={{ display: 'flex', gap: '3px', overflow: 'hidden' }}>
                                         {game.player_cards[id]?.map((c, idx) => (
-                                            <span key={idx} style={{ background: 'rgba(255,255,255,0.1)', padding: '1px 3px', borderRadius: '2px' }}>{c}</span>
+                                            <div
+                                                key={idx}
+                                                className="mini-card"
+                                                style={{
+                                                    flex: 1,
+                                                    height: '18px',
+                                                    background: 'rgba(255,255,255,0.1)',
+                                                    borderRadius: '3px',
+                                                    fontSize: '0.6rem',
+                                                    textAlign: 'center',
+                                                    lineHeight: '18px',
+                                                    color: 'rgba(255,255,255,0.9)',
+                                                    border: '1px solid rgba(255,255,255,0.05)'
+                                                }}
+                                            >
+                                                {c}
+                                            </div>
                                         ))}
                                     </div>
                                 ) : (
-                                    `Cards: ${game.player_cards[id]?.length || 0} / 10`
+                                    <div className="mini-progress-bar-container" style={{ background: 'rgba(255,255,255,0.05)', height: '6px', borderRadius: '3px', overflow: 'hidden' }}>
+                                        <div style={{
+                                            width: `${(game.player_cards[id]?.length || 0) * 10}%`,
+                                            height: '100%',
+                                            background: 'var(--secondary-glow)',
+                                            transition: 'width 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                                        }}></div>
+                                    </div>
                                 )}
                             </div>
                         </div>
