@@ -143,10 +143,11 @@ export function useGameState() {
     };
 
     const performAction = async (action, params = {}) => {
-        if (!user || !roomId) return;
+        if (!user) return;
+        if (!roomId && action !== 'new_room' && action !== 'update_player') return;
 
         const queryParams = new URLSearchParams({
-            room: roomId,
+            room: roomId || '',
             player: user.uid,
             [action]: params.value || '',
             ...params
@@ -163,6 +164,11 @@ export function useGameState() {
 
             if (data.status === 'error') {
                 throw new Error(data.message || 'Unknown API error');
+            }
+
+            // Handle room creation success
+            if (action === 'new_room' && data.room) {
+                selectRoom(data.room);
             }
 
             console.log('API Success:', data);

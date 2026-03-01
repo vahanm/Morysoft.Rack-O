@@ -8,9 +8,18 @@ import './App.css';
 
 function App() {
     const state = useGameState();
-    const { user, view, setView, rooms, roomId, game, history, roomSettings, playerProfiles, emoji, selectRoom } = state;
+    const {
+        user, view, setView, rooms, roomId, game, history,
+        roomSettings, playerProfiles, emoji, selectRoom,
+        performAction, loading, error, logout, login, register
+    } = state;
 
+    const userProfile = (user && playerProfiles) ? playerProfiles[user.uid] : null;
+    const emojiArray = Array.isArray(emoji) ? emoji : (emoji ? Object.values(emoji) : []);
+    const userEmoji = (userProfile && emojiArray && emojiArray.find) ? emojiArray.find(e => e.code === userProfile.player_emoji) : null;
     const playerScores = {}; // We could re-calculate this in the hook if needed
+
+    console.log("[App] State:", { view, hasUser: !!user, roomId, roomsCount: rooms?.length });
 
     return (
         <div className="App dark-theme">
@@ -20,19 +29,19 @@ function App() {
                     rooms={rooms}
                     roomId={roomId}
                     setView={setView}
-                    playerProfile={playerProfiles[user.uid]}
-                    playerEmoji={state.playerEmoji}
-                    logout={state.logout}
+                    playerProfile={userProfile}
+                    playerEmoji={userEmoji}
+                    logout={logout}
                 />
             )}
 
             <main>
                 {view === 'login' && !user && (
                     <LoginView
-                        login={state.login}
-                        register={state.register}
-                        loading={state.loading}
-                        error={state.error}
+                        login={login}
+                        register={register}
+                        loading={loading}
+                        error={error}
                     />
                 )}
 
@@ -41,16 +50,19 @@ function App() {
                         rooms={rooms}
                         roomId={roomId}
                         onSelectRoom={selectRoom}
+                        performAction={performAction}
+                        playerProfiles={playerProfiles}
                     />
                 )}
 
                 {view === 'game' && user && (
                     <GameBoard
                         game={game}
+                        roomInfo={rooms ? rooms.find(r => r.roomId === roomId) : null}
                         user={user}
                         playerProfiles={playerProfiles}
                         playerScores={playerScores}
-                        performAction={state.performAction}
+                        performAction={performAction}
                     />
                 )}
 
@@ -75,16 +87,59 @@ function App() {
 const RulesView = () => (
     <div className="container">
         <div className="glass-panel" style={{ padding: '3rem' }}>
-            <h1 style={{ fontWeight: 800, marginBottom: '1.5rem' }}>How to Play Rack-O</h1>
-            <div style={{ fontSize: '0.95rem', lineHeight: '1.8', opacity: 0.8 }}>
-                <p>The objective of Rack-O is to be the first player to score 500 points or more by arranging your cards in numerical order from low to high.</p>
-                <ul>
-                    <li>Rack-O cards are numbered from 1 to 60.</li>
-                    <li>Arrange cards from low (left) to high (right).</li>
-                    <li>Draw from the stockpile or discard pile each turn.</li>
-                    <li>Round ends when a player gets all ten cards in order.</li>
-                    <li>"Rack-O" scores 75 points plus bonuses for runs.</li>
-                </ul>
+            <h1 style={{ fontWeight: 800, marginBottom: '2rem', textAlign: 'center' }}>How to Play Rack-O Online</h1>
+
+            <div className="rules-content" style={{ fontSize: '0.95rem', lineHeight: '1.8', opacity: 0.9 }}>
+                <section style={{ marginBottom: '2rem' }}>
+                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Objective</h3>
+                    <p>The first player to reach <strong>500 points</strong> wins! You score points by arranging your 10 cards in numerical order from low (left) to high (right).</p>
+                </section>
+
+                <section style={{ marginBottom: '2rem' }}>
+                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>The Deck</h3>
+                    <p>The number of cards in the deck scales with the number of players to keep the game balanced:</p>
+                    <ul className="accent-list">
+                        <li><strong>2 Players:</strong> 40 cards (1 - 40)</li>
+                        <li><strong>3 Players:</strong> 50 cards (1 - 50)</li>
+                        <li><strong>4 Players:</strong> 60 cards (1 - 60)</li>
+                    </ul>
+                </section>
+
+                <section style={{ marginBottom: '2rem' }}>
+                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Scoring Rules</h3>
+                    <p>When someone gets a "Rack-O", the round ends and everyone's scores are calculated based on their racks:</p>
+
+                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem' }}>
+                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>1. Sequence Points</h4>
+                        <p>You score <strong>5 points</strong> for every card that is in ascending order starting from your first slot. The count stops as soon as a card is smaller than the one before it.</p>
+                    </div>
+
+                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem' }}>
+                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>2. Rack-O Bonus</h4>
+                        <p>In standard games (3+ players), getting all 10 cards in order grants a base bonus of <strong>25 points</strong> (Total 75).</p>
+                    </div>
+
+                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px' }}>
+                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>3. Run Bonuses (The Pro Play)</h4>
+                        <p>Having consecutive numbers (e.g., 20, 21, 22) within a full Rack-O grants massive additional bonuses:</p>
+                        <ul className="accent-list">
+                            <li><strong>Run of 3:</strong> +50 points</li>
+                            <li><strong>Run of 4:</strong> +100 points</li>
+                            <li><strong>Run of 5:</strong> +200 points</li>
+                            <li><strong>Run of 6+:</strong> +400 points</li>
+                        </ul>
+                        <p style={{ fontSize: '0.8rem', fontStyle: 'italic', marginTop: '10px' }}>* In 2-player games, the Rack-O bonus and runs are calculated with a unique multiplier based on run length (requires run of 3+ for bonus).</p>
+                    </div>
+                </section>
+
+                <section>
+                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Gameplay</h3>
+                    <ul>
+                        <li>On your turn, you can draw from the <strong>Stockpile</strong> (unknown) or the <strong>Open Card</strong>.</li>
+                        <li>Replace any card in your rack with the drawn card, or discard the drawn card if you don't want it.</li>
+                        <li>Strategize to create runs to maximize your score and reach 500 quickly!</li>
+                    </ul>
+                </section>
             </div>
         </div>
     </div>

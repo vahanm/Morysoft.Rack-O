@@ -12,12 +12,13 @@ if ($action === 'new_room') {
 		'game' => false,
 		'history' => [],
 		'organizer' => $player,
+		'display_name' => $display_name ?: 'A Modern Game',
 		'settings' => [
-			'show_closed_cards' => false,
-			'show_new_card' => false,
-			'show_open_cards' => false,
-			'show_player_cards' => false,
-			'show_player_score' => false,
+			'show_closed_cards' => ($show_closed_cards === 'true'),
+			'show_new_card' => ($show_new_card === 'true'),
+			'show_open_cards' => ($show_open_cards === 'true'),
+			'show_player_cards' => ($show_player_cards === 'true'),
+			'show_player_score' => ($show_player_score === 'true'),
 		],
 	];
 
