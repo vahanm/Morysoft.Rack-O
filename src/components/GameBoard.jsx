@@ -1,19 +1,63 @@
-import React from 'react';
+import React, { useState } from 'react';
 import GameCard from './GameCard';
 
 const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, performAction }) => {
+    const [showShare, setShowShare] = useState(false);
     if (!user) return null;
 
     if (!game) {
         const isOrganizer = roomInfo?.organizer === user.uid;
         const playersCount = roomInfo?.playersCount || 0;
+        const shareUrl = window.location.origin + window.location.pathname + '?join=' + roomInfo?.roomId;
+
+        const handleCopyLink = () => {
+            navigator.clipboard.writeText(shareUrl);
+            alert("Invite link copied to clipboard!");
+        };
 
         return (
             <div className="container shadow-lg p-5 glass-panel text-center" style={{ marginTop: '2rem' }}>
                 <h2 style={{ fontWeight: 800, marginBottom: '0.5rem' }}>{roomInfo?.display_name || 'Game Lobby'}</h2>
+
                 <div style={{ fontSize: '1.1rem', marginBottom: '2rem', opacity: 0.8 }}>
-                    <p style={{ fontSize: '0.9rem', opacity: 0.6 }}>Room ID: <strong>{roomInfo?.roomId}</strong></p>
-                    <p>Players joined: <strong>{playersCount}</strong></p>
+                    <p style={{ fontSize: '0.9rem', opacity: 0.6 }}>Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
+                    <p>Players joined: <strong>{playersCount} / 4</strong></p>
+                </div>
+
+                <div className="sharing-section" style={{ marginBottom: '2.5rem', background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '15px', border: '1px solid var(--glass-border)' }}>
+                    <button
+                        className="btn-premium btn-secondary"
+                        style={{ marginBottom: '1rem', fontSize: '0.85rem' }}
+                        onClick={() => setShowShare(!showShare)}
+                    >
+                        <i className="bi bi-share-fill"></i> {showShare ? 'HIDE INVITE INFO' : 'INVITE FRIENDS'}
+                    </button>
+
+                    {showShare && (
+                        <div className="share-controls" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
+                            <div style={{ background: 'white', padding: '10px', borderRadius: '10px' }}>
+                                <img
+                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`}
+                                    alt="Room QR Code"
+                                    style={{ display: 'block' }}
+                                />
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '0.5rem', width: '100%', maxWidth: '400px' }}>
+                                <input
+                                    type="text"
+                                    readOnly
+                                    value={shareUrl}
+                                    className="form-input"
+                                    style={{ margin: 0, fontSize: '0.8rem', flexGrow: 1 }}
+                                />
+                                <button className="btn-premium btn-primary" style={{ padding: '0 1rem' }} onClick={handleCopyLink}>
+                                    <i className="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            <p style={{ fontSize: '0.8rem', opacity: 0.5 }}>Share this link or QR code with your friends to join</p>
+                        </div>
+                    )}
                 </div>
 
                 {isOrganizer ? (
@@ -29,7 +73,10 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                         {playersCount < 2 && <p style={{ fontSize: '0.8rem', marginTop: '10px', color: 'var(--accent-orange)' }}>Need at least 2 players to start</p>}
                     </div>
                 ) : (
-                    <p>Waiting for the organizer to start the game...</p>
+                    <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px' }}>
+                        <div className="spinner-border spinner-border-sm text-info" role="status" style={{ marginRight: '10px' }}></div>
+                        <span style={{ opacity: 0.7 }}>Waiting for the organizer to start the game...</span>
+                    </div>
                 )}
             </div>
         );

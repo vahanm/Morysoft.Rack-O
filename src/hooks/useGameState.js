@@ -111,6 +111,21 @@ export function useGameState() {
         setView('game');
     };
 
+    const joinRoom = async (inviteId) => {
+        if (!user || !inviteId) return;
+        setLoading(true);
+        try {
+            const data = await performAction('join_room', { invitation_id: inviteId });
+            selectRoom(inviteId);
+            return data;
+        } catch (err) {
+            console.error('Join error:', err);
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const login = async (email, password) => {
         setLoading(true);
         setError(null);
@@ -206,6 +221,7 @@ export function useGameState() {
         login,
         register,
         logout,
-        performAction
+        performAction,
+        joinRoom
     };
 }

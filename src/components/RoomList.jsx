@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 
-const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles }) => {
+const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, joinRoom }) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [roomDisplayName, setRoomDisplayName] = useState('');
+    const [inviteCode, setInviteCode] = useState('');
     const [settings, setSettings] = useState({
         show_closed_cards: false,
         show_new_card: true,
@@ -20,19 +21,47 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles }
         setRoomDisplayName('');
     };
 
+    const handleJoinById = () => {
+        if (!inviteCode.trim()) return;
+        joinRoom(inviteCode.trim()).catch(err => {
+            alert("Could not join room. Please check the ID.");
+        });
+    };
+
     const toggleSetting = (key) => {
         setSettings(prev => ({ ...prev, [key]: !prev[key] }));
     };
 
     return (
         <div className="container" style={{ paddingTop: '2rem' }}>
-            <div className="room-list-header">
+            <div className="room-list-header" style={{ marginBottom: '1rem' }}>
                 <h1 className="room-list-title">Available Game Rooms</h1>
                 <button
                     className="btn-premium btn-primary btn-create-room"
                     onClick={() => setIsModalOpen(true)}
                 >
                     <i className="bi bi-plus-circle"></i> Create Room
+                </button>
+            </div>
+
+            <div className="glass-panel" style={{ padding: '1rem 1.5rem', marginBottom: '2rem', display: 'flex', gap: '1rem', alignItems: 'center', border: '1px solid var(--glass-border)' }}>
+                <div style={{ flexGrow: 1 }}>
+                    <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Enter Invitation ID..."
+                        style={{ margin: 0, padding: '0.6rem 1rem' }}
+                        value={inviteCode}
+                        onChange={e => setInviteCode(e.target.value)}
+                    />
+                </div>
+                <button
+                    className="btn-premium btn-secondary"
+                    style={{ padding: '0.6rem 1.5rem', whiteSpace: 'nowrap' }}
+                    onClick={handleJoinById}
+                    disabled={!inviteCode.trim()}
+                >
+                    JOIN BY ID
                 </button>
             </div>
 

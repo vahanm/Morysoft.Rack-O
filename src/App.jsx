@@ -11,8 +11,21 @@ function App() {
     const {
         user, view, setView, rooms, roomId, game, history,
         roomSettings, playerProfiles, emoji, selectRoom,
-        performAction, loading, error, logout, login, register
+        performAction, joinRoom, loading, error, logout, login, register
     } = state;
+
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const joinId = urlParams.get('join');
+        if (joinId && user && !roomId) {
+            console.log("Attempting to join room from URL:", joinId);
+            joinRoom(joinId).catch(err => {
+                console.error("Failed to join from URL:", err);
+                // Clear the URL parameter so it doesn't keep trying
+                window.history.replaceState({}, document.title, window.location.pathname);
+            });
+        }
+    }, [user, roomId]);
 
     const userProfile = (user && playerProfiles) ? playerProfiles[user.uid] : null;
     const emojiArray = Array.isArray(emoji) ? emoji : (emoji ? Object.values(emoji) : []);
@@ -52,6 +65,7 @@ function App() {
                         onSelectRoom={selectRoom}
                         performAction={performAction}
                         playerProfiles={playerProfiles}
+                        joinRoom={joinRoom}
                     />
                 )}
 
