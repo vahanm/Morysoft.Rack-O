@@ -66,7 +66,9 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
                 <div className="game-board-header">
                     <div>
                         <h2 className="game-title">{roomInfo?.display_name || roomInfo?.roomId || 'Game Table'}</h2>
-                        <div className="game-subtitle">Available Cards: 1 - 50</div>
+                        <div className="game-subtitle">
+                            Available Cards: 1 - {20 + (Object.keys(game.players || {}).length * 10)}
+                        </div>
                     </div>
 
                     <div className="game-controls">
