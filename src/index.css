@@ -344,3 +344,126 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 1.5rem;
 }
+
+/* Room List Styles */
+.room-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.room-list-title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.btn-create-room {
+  font-size: 0.9rem;
+  padding: 0.6rem 1.2rem;
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.room-card {
+  padding: 1.5rem;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.room-card.active {
+  border: 2px solid var(--primary-glow);
+  background: rgba(108, 92, 231, 0.1);
+}
+
+.room-card:hover:not(.active) {
+  transform: translateY(-5px);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.room-name {
+  margin: 0 0 1.2rem 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+}
+
+.room-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.5rem;
+  flex-grow: 1;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.detail-item i {
+  color: var(--secondary-glow);
+  width: 1.2rem;
+  text-align: center;
+}
+
+.room-join-btn {
+  width: 100%;
+  font-size: 0.85rem;
+  padding: 0.7rem;
+}
+
+.empty-rooms-state {
+  text-align: center;
+  padding: 5rem 2rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: var(--radius-md);
+  border: 2px dashed rgba(255, 255, 255, 0.1);
+  margin-top: 2rem;
+}
+
+.empty-icon {
+  font-size: 4rem;
+  opacity: 0.2;
+  margin-bottom: 1.5rem;
+  display: block;
+}
+
+.empty-rooms-state p {
+  opacity: 0.5;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 768px) {
+  .room-list-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .room-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .room-list-title {
+    font-size: 1.5rem;
+  }
+
+  .btn-create-room {
+    width: 100%;
+    justify-content: center;
+  }
+}
