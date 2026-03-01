@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import RoomList from './components/RoomList';
 import GameBoard from './components/GameBoard';
 import LoginView from './components/LoginView';
+import BottomNavigation from './components/BottomNavigation';
 import './App.css';
 
 function App() {
@@ -80,15 +81,57 @@ function App() {
                     />
                 )}
 
+                {view === 'profile' && user && (
+                    <div className="container">
+                        <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
+                            <div style={{ marginBottom: '1.5rem' }}>
+                                {userEmoji ? (
+                                    <img src={userEmoji.src} alt={userEmoji.code} style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)', padding: '15px' }} />
+                                ) : (
+                                    <i className="bi bi-person-circle" style={{ fontSize: '4rem', opacity: 0.2 }}></i>
+                                )}
+                            </div>
+                            <h2 className="mb-2">Player Profile</h2>
+                            <div style={{ fontSize: '1.4rem', marginBottom: '2rem', color: 'var(--primary-glow)', fontWeight: 700 }}>
+                                {userProfile?.player_name || 'Anonymous'}
+                            </div>
+                            <div className="glass-panel" style={{ padding: '1rem', background: 'rgba(0,0,0,0.2)', marginBottom: '2rem' }}>
+                                <p style={{ margin: 0, opacity: 0.6, fontSize: '0.9rem' }}>Member since 2026</p>
+                            </div>
+                            <button className="btn-premium btn-secondary" style={{ width: '100%', maxWidth: '200px', color: '#ff7675' }} onClick={logout}>
+                                <i className="bi bi-box-arrow-right"></i> LOGOUT
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {view === 'settings' && user && (
+                    <div className="container">
+                        <div className="glass-panel" style={{ padding: '3rem' }}>
+                            <h2 className="mb-4 text-center">App Settings</h2>
+                            <p className="text-center" style={{ opacity: 0.6 }}>Customization and theme options coming soon.</p>
+                        </div>
+                    </div>
+                )}
+
                 {view === 'rules' && <RulesView />}
             </main>
+
+            {user && (
+                <BottomNavigation
+                    view={view}
+                    setView={setView}
+                    hasActiveGame={!!roomId}
+                />
+            )}
 
             <footer style={{
                 padding: '3rem',
                 textAlign: 'center',
                 fontSize: '0.75rem',
                 opacity: 0.3,
-                letterSpacing: '1px'
+                letterSpacing: '1px',
+                marginBottom: user ? '80px' : '0'
             }}>
                 RACK-O ONLINE &bull; 2026 EDITION &bull; REACT POWERED
             </footer>

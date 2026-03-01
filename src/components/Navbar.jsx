@@ -26,25 +26,6 @@ const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji, logo
                 }}>
                     RACK-O ONLINE
                 </h2>
-
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button
-                        className={`btn-premium ${view === 'rooms' ? 'btn-primary' : 'btn-secondary'}`}
-                        onClick={() => setView('rooms')}
-                        style={{ fontSize: '0.7rem', padding: '0.4rem 0.8rem' }}
-                    >
-                        <i className="bi bi-grid-3x3-gap"></i> Rooms
-                    </button>
-                    {roomId && (
-                        <button
-                            className={`btn-premium ${view === 'game' ? 'btn-primary' : 'btn-secondary'}`}
-                            onClick={() => setView('game')}
-                            style={{ fontSize: '0.7rem', padding: '0.4rem 0.8rem' }}
-                        >
-                            <i className="bi bi-controller"></i> Active Game
-                        </button>
-                    )}
-                </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
