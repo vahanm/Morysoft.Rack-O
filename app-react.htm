@@ -1,0 +1,1282 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>Rack-O</title>
+	<link rel="manifest" href="/manifest.json">
+	<link
+		href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css"
+		rel="stylesheet" />
+	<link
+		href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
+		rel="stylesheet"
+		integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65"
+		crossorigin="anonymous" />
+	
+	<link
+		href="./app.css?0.10"
+		rel="stylesheet" />
+	
+	<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+	<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+	<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body id="root">
+	<nav class="navbar navbar-expand-lg bg-body-tertiary">
+		<div class="container-fluid">
+			<a class="navbar-brand" href="#">Rack-O Online</a>
+			
+			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+			
+			<div class="collapse navbar-collapse" id="navbarSupportedContent">
+			  <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+			  
+				<li class="nav-item">
+				  <a class="nav-link" href="#" data-bind="css: { active: view() === 'home' }, click: () => view('home')">Home</a>
+				</li>
+				
+				<li class="nav-item">
+				  <a class="nav-link" href="#" data-bind="css: { active: view() === 'game' }, click: () => view('game')">Game</a>
+				</li>
+				
+				<li class="nav-item" data-bind="if: rooms()">
+				  <a class="nav-link" href="#" data-bind="css: { active: view() === 'rooms' }, click: () => view('rooms')">Rooms</a>
+				</li>
+			  
+				<li class="nav-item" data-bind="if: room()">
+				  <a class="nav-link" href="#" data-bind="css: { active: view() === 'history' }, click: () => view('history')">History</a>
+				</li>
+				
+				<li class="nav-item">
+				  <a class="nav-link" href="#" data-bind="css: { active: view() === 'rules' }, click: () => view('rules')">Rules</a>
+				</li>
+				
+				
+				<!-- <li class="nav-item dropdown">
+				  <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+					Dropdown
+				  </a>
+				  <ul class="dropdown-menu">
+					<li><a class="dropdown-item" href="#">Action</a></li>
+					<li><a class="dropdown-item" href="#">Another action</a></li>
+					<li><hr class="dropdown-divider"></li>
+					<li><a class="dropdown-item" href="#">Something else here</a></li>
+				  </ul>
+				</li> -->
+				
+				<li class="nav-item">
+				  <a class="nav-link disabled" aria-disabled="true">Play the classic card game of Rack-O with other players online!</a>
+				</li>
+			  </ul>
+			  <form class="d-flex">
+				<input
+					class="form-control me-2"
+					type="text"
+					placeholder="Invitation ID"
+					aria-label="Enter room"
+					required="required"
+					minlength="36"
+					maxlength="36"
+					data-pattern="/^[{]?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}[}]?$/i"
+					name="invitation_id" />
+					
+				<button
+					class="btn btn-outline-success"
+					type="submit"
+					name="action"
+					value="join_room">Join</button>
+			  </form>
+			</div>
+		</div>
+	</nav>
+	
+	<div class="container mt-5" data-bind="if: view() === 'login'">
+		<h1 class="text-center">Registration and Login</h1>
+
+		<!-- Registration Form -->
+		<div class="row mt-4">
+			<div class="col-md-6 mx-auto">
+				<h2>Register</h2>
+				<form id="registration-form">
+					<div class="mb-3">
+						<label for="reg-email" class="form-label">Email:</label>
+						<input type="email" class="form-control" id="reg-email" required="">
+					</div>
+					<div class="mb-3">
+						<label for="reg-password" class="form-label">Password:</label>
+						<input type="password" class="form-control" id="reg-password" required="">
+					</div>
+					<button type="submit" class="btn btn-primary">Register</button>
+				</form>
+			</div>
+		</div>
+
+		<!-- Login Form -->
+		<div class="row mt-4">
+			<div class="col-md-6 mx-auto">
+				<h2>Login</h2>
+				<form id="login-form">
+					<div class="mb-3">
+						<label for="login-email" class="form-label">Email:</label>
+						<input type="email" class="form-control" id="login-email" required="">
+					</div>
+					<div class="mb-3">
+						<label for="login-password" class="form-label">Password:</label>
+						<input type="password" class="form-control" id="login-password" required="">
+					</div>
+					<button type="submit" class="btn btn-primary">Login</button>
+				</form>
+			</div>
+		</div>
+	</div>
+
+	<div class="container">
+		<div data-bind="if: roomId() && (view() === 'rooms' || view() === 'game')">
+			<h2><span>Room</span></h2>
+			
+			<h6>You are the member of the room <b data-bind="text: roomId()"></b>.</h6>
+			
+			<div data-bind="if: !game()">
+				<h6>You can invite your friend by sending invitation ID</h6>
+				
+				<div class="input-group mb-3">
+					<input
+						class="form-control"
+						readonly
+						data-bind="value: roomId()" />
+					<button
+						class="btn btn-outline-secondary"
+						type="button"
+						onclick="shareInput('invitation_id')">
+						<i class="bi bi-share"></i>
+						<span class="d-none d-sm-inline">Share</span>
+					</button>
+					<button
+						class="btn btn-outline-secondary"
+						type="button"
+						onclick="copyInput('invitation_id')">
+						<i class="bi bi-clipboard"></i>
+						<span class="d-none d-sm-inline">Copy</span>
+					</button>
+				</div>
+				<h6>or invitation link</h6>
+				<div class="input-group mb-3">
+					<input
+						id="invitation_link"
+						required
+						minlength="36"
+						maxlength="36"
+						pattern="^[{]?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}[}]?$"
+						class="form-control"
+						readonly
+						value="https://rack-o.mory-soft.com?invitation_id=D9F8A680-0FCD-4CC5-88F0-77E23DC349D9" />
+					<button
+						class="btn btn-outline-secondary"
+						type="button"
+						onclick="shareInput('invitation_link', true)">
+						<i class="bi bi-share"></i>
+						<span class="d-none d-sm-inline">Share</span>
+					</button>
+					<button
+						class="btn btn-outline-secondary"
+						type="button"
+						onclick="copyInput('invitation_link')">
+						<i class="bi bi-clipboard"></i>
+						<span class="d-none d-sm-inline">Copy</span>
+					</button>
+				</div>
+				<h6>or leave it</h6>
+			</div>
+			
+			<button type="submit" name="action" value="leave" class="btn btn-danger">
+				Leave Room
+			</button>
+		</div>
+
+		<div data-bind="if: game() && view() === 'game'">
+			<h2 class="mt-3">Game</h2>
+			
+			<button
+				type="button"
+				name="action"
+				value="new_game"
+				class="btn btn-success"
+				data-bind="click: doAction, enable: winner() && isMyTurn() || !game() && playersCount() > 1">
+				<span>New Game</span>
+			</button>
+			
+			<div class="btn-group" data-bind="foreach: skins()">
+				<button data-bind="click: () => updateProfile('skin', $data), css: { 'active': $root.skin() === $data }, text: $data" class="btn btn-primary"></button>
+			</div>
+			
+			<h2 class="mt-3">
+				Table <small class="text-body-secondary">(Available cards 1 - <span data-bind="text: cardsCount"></span>)</small>
+			</h2>
+			
+			<button
+				class="btn btn-lg"
+				data-bind="html: (game().new_card ? '<del>' : '') + game().open_cards[0], css: { 'btn-outline-secondary': !( isMyTurn() && !game().new_card ), 'btn-primary': isMyTurn() && !game().new_card }"
+				disabled></button>
+			
+			<button
+				class="btn btn-lg"
+				data-bind="text: game().new_card ? (isMyTurn() || roomSettings().show_new_card ? game().new_card : '??') : '--', css: { 'btn-outline-secondary': !( isMyTurn() && game().new_card ), 'btn-success': isMyTurn() && game().new_card }"
+				disabled></button>
+			
+			<button
+				type="submit" 
+				class="btn btn-lg btn-outline-info" 
+				name="action" 
+				value="new_card"
+				data-bind="click: doAction, enable: !(winner() || game().new_card || !isMyTurn())"
+				disabled>New card (<span data-bind="text: game().closed_cards?.length || '∞'"></span>)</button>
+			
+			<button
+				type="submit" 
+				class="btn btn-lg btn-outline-warning" 
+				name="selected_card" 
+				value="-1"
+				data-bind="click: doAction, enable: !(winner() || !game().new_card || !isMyTurn())"
+				disabled>SKIP</button>
+			
+			<div data-bind="if: game().open_cards && (winner() || roomSettings().show_open_cards)">
+				<h4 class="mt-3">Open cards</h4>
+				<div class="btn-group -vertical -btn-group-lg -ms-1" role="group" data-bind="foreach: game().open_cards">
+					
+					<button
+						type="submit"
+						class="btn btn-outline-primary"
+						disabled
+						data-bind="text: $data"
+						></button>
+						
+				</div>
+			</div>
+			
+			<div data-bind="if: game().closed_cards && (winner() || roomSettings().show_closed_cards)">
+				<h4 class="mt-3">Closed cards</h4>
+				<div class="btn-group -vertical -btn-group-lg -ms-1" role="group" data-bind="foreach: game().closed_cards">
+						
+					<button
+						type="submit"
+						class="btn btn-outline-primary"
+						disabled
+						data-bind="text: $data"
+						></button>
+						
+				</div>
+			</div>
+				
+			<h2 class="mt-3">
+				<span class="position-relative">
+					Me
+					<span data-bind="if: playerEmoji()">
+						<img
+							class="single-emoji"
+							data-bind="attr: { alt: playerEmoji().code, src: playerEmoji().src }"
+							/>
+					</span>
+					
+					<span
+						data-bind="visible: winner() === playerId()"
+						class="badge text-bg-success">WIN</span>
+					<span
+						data-bind="visible: winner() && winner() !== playerId()"
+						class="badge text-bg-danger">LOSE</span>
+					<div
+						data-bind="visible: !winner() && isMyTurn()"
+						class="spinner-grow spinner-grow-sm text-danger" role="status"></div>
+				</span>,
+				Score: <span data-bind="text: playerScores()[playerId()]"></span>, <span>---</span>
+			</h2>
+			
+			<!-- <div class="o-cards-wrapper" role="group" data-bind="foreach: myCards()">
+				
+				<button
+					type="button"
+					class="o-card position-relative btn --btn-lg"
+					name="selected_card"
+					data-bind="click: doAction, value: index, enable: $parent.isMyTurn() && !$parent.winner(), css: { 'btn-outline-primary': sequence === 0, 'btn-primary': sequence === 1, 'btn-info': sequence === 2 }"
+					>
+						<span
+							class="position-absolute top-0 start-50 translate-middle badge rounded-pill"
+							data-bind="text: score, css: { 'bg-success': isCorrect, 'bg-secondary': !isCorrect }"></span>
+						<span class="fs-4" data-bind="text: number"></span>
+						
+					</button>
+				
+			</div> -->
+			
+			<div class="o-cards-wrapper" role="group" data-bind="class: `o-cards-${skin()}`, foreach: myCards()">
+				
+				<div
+					class="o-card"
+					name="selected_card"
+					data-action-name="selected_card"
+					data-bind="
+						attr: {
+							'data-action-value': index,
+							'data-action-disabled': !$root.isMyTurn() || $root.winner(),
+						},
+						click: doAction,
+						value: index,
+						css: {
+							'disabled': !$root.isMyTurn() || $root.winner(),
+							'o-card-normal': sequence === 0,
+							'o-card-sequence': sequence !== 0,
+							'o-card-sequence-odd': sequence === 1,
+							'o-card-sequence-even': sequence === 2,
+							'o-card-correct': isCorrect
+						},
+						class: `o-card-${$index() + 1}`
+					"
+					>
+						<div
+							class="o-card-badge"
+							data-bind="text: score"></div>
+						<div
+							class="o-card-value"
+							data-bind="text: number"></div>
+				</div>
+				
+			</div>
+		</div>
+		
+		<div data-bind="if: room() && view() === 'game'">
+			<h2 class="mt-3">Opponents</h2>
+
+			<div class="table-responsive">
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th scope="col">#</th>
+							<th scope="col">Name</th>
+							<th scope="col">Current Score</th>
+							<th scope="col">Total Score</th>
+						</tr>
+					</thead>
+					<tbody data-bind="foreach: opponents">
+						<tr>
+							<th data-bind="text: index"></th>
+							<td>
+								<span data-bind="if: emoji">
+									<img
+										class="single-emoji"
+										data-bind="attr: { alt: emoji.code, src: emoji.src }"
+										/>
+								</span>
+								<span data-bind="text: name"></span>
+								<span data-bind="visible: playerId === $parent.playerId()" class="badge text-bg-info">ME</span>
+								<div data-bind="visible: $root.game() && !$root.winner() && playerId === $root.game().turn" class="spinner-grow spinner-grow-sm text-danger" role="status"></div>
+							</td>
+							<td>
+								<span data-bind="text: $root.winner() || playerId === $parent.playerId() ? currentScore : '?'"></span>
+								<span data-bind="visible: playerId === $parent.winner()" class="badge text-bg-warning">WIN</span>
+							</td>
+							<td>---</td>
+						</tr>
+						<tr data-bind="if: $parent.winner() && cards /*&& playerId !== $parent.playerId()*/">
+							<td colspan="4">
+			
+								<div class="o-cards-wrapper o-cards-mini" role="group" data-bind="foreach: cards">
+									
+									<div
+										class="o-card"
+										name="selected_card"
+										data-bind="
+											css: {
+												'disabled': !$root.isMyTurn() || $root.winner(),
+												'o-card-normal': sequence === 0,
+												'o-card-sequence': sequence !== 0,
+												'o-card-sequence-odd': sequence === 1,
+												'o-card-sequence-even': sequence === 2,
+												'o-card-correct': isCorrect
+											},
+											class: `o-card-${$index() + 1}`
+										"
+										>
+											<div
+												class="o-card-badge"
+												data-bind="text: score"></div>
+											<div
+												class="o-card-value"
+												data-bind="text: number"></div>
+										</div>
+									
+								</div>
+							
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</div>
+		
+		<div data-bind="if: game() && view() === 'game'">
+			<h2>Mood</h2>
+			
+			<div aria-label="Emoji picker" class="emoji-picker" role="grid" data-bind="foreach: emoji">
+				<button
+					name="player_emojy"
+					data-bind="click: () => updateProfile('player_emoji', code), attr: { value: code }"
+					>
+					<img data-bind="attr: { alt: code, src: src }" />
+				</button>
+			</div>
+		</div>
+				
+		<div data-bind="if: room() && view() === 'history'">
+			<h2 class="mt-3">History</h2>
+			<div class="table-responsive">
+				<table class="table table-sm">
+					<thead>
+						<tr>
+							<th scope="col">#</th>
+							<th scope="col">Player</th>
+							<th scope="col">Score</th>
+							<th scope="col">Cards</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+												<th scope="row" rowspan="3">21</th>
+												<td>#1</td>
+							<td>45</td>
+							<td>3, 10, 15, 26, 30, 35, 36, 39, 45, 17</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>35</td>
+							<td>6, 7, 22, 23, 37, 38, 44, 13, 47, 49</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>125</td>
+							<td>2, 9, 12, 24, 27, 28, 29, 32, 34, 43</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">20</th>
+												<td>#1</td>
+							<td>20</td>
+							<td>1, 4, 13, 45, 43, 27, 29, 10, 44, 50</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>75</td>
+							<td>8, 14, 15, 21, 23, 25, 26, 33, 34, 40</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>25</td>
+							<td>9, 16, 17, 18, 32, 20, 6, 22, 31, 38</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">19</th>
+												<td>#1</td>
+							<td>75</td>
+							<td>4, 8, 9, 18, 24, 30, 32, 33, 39, 44</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>15</td>
+							<td>12, 14, 50, 19, 26, 28, 45, 22, 5, 35</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>15</td>
+							<td>2, 6, 20, 11, 15, 17, 36, 34, 40, 48</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">18</th>
+												<td>#1</td>
+							<td>10</td>
+							<td>1, 27, 12, 24, 28, 31, 36, 37, 23, 49</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>175</td>
+							<td>6, 9, 13, 20, 25, 26, 41, 42, 43, 44</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>40</td>
+							<td>2, 7, 11, 29, 30, 38, 39, 40, 35, 50</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">17</th>
+												<td>#1</td>
+							<td>125</td>
+							<td>11, 12, 25, 26, 31, 34, 35, 36, 39, 48</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>15</td>
+							<td>2, 7, 46, 13, 50, 43, 18, 45, 27, 44</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>10</td>
+							<td>4, 42, 24, 15, 16, 3, 20, 28, 41, 47</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">16</th>
+												<td>#1</td>
+							<td>5</td>
+							<td>42, 4, 8, 17, 18, 19, 20, 36, 37, 6</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>125</td>
+							<td>2, 12, 15, 26, 39, 40, 45, 46, 47, 50</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>30</td>
+							<td>1, 3, 24, 25, 30, 34, 32, 14, 38, 49</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">15</th>
+												<td>#1</td>
+							<td>25</td>
+							<td>4, 8, 10, 28, 29, 25, 38, 40, 43, 9</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>5</td>
+							<td>13, 6, 7, 15, 16, 44, 49, 12, 34, 35</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>75</td>
+							<td>3, 5, 19, 21, 31, 33, 36, 42, 46, 47</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">14</th>
+												<td>#1</td>
+							<td>20</td>
+							<td>13, 18, 20, 44, 28, 29, 31, 32, 42, 47</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>75</td>
+							<td>6, 9, 15, 17, 21, 22, 39, 41, 46, 48</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>30</td>
+							<td>2, 8, 19, 25, 26, 27, 24, 33, 34, 43</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">13</th>
+												<td>#1</td>
+							<td>20</td>
+							<td>1, 11, 14, 21, 5, 25, 29, 33, 34, 40</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>75</td>
+							<td>12, 13, 19, 22, 27, 35, 37, 44, 48, 49</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>10</td>
+							<td>8, 9, 6, 42, 20, 24, 28, 38, 45, 46</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">12</th>
+												<td>#1</td>
+							<td>5</td>
+							<td>30, 7, 46, 24, 26, 15, 40, 43, 48, 50</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>10</td>
+							<td>17, 45, 8, 2, 25, 11, 21, 32, 19, 12</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>5</td>
+							<td>29, 10, 20, 13, 1, 23, 6, 5, 34, 9</td>
+						</tr>
+																	<tr>
+												<th scope="row" rowspan="3">11</th>
+												<td>#1</td>
+							<td>10</td>
+							<td>3, 34, 4, 21, 37, 43, 9, 36, 32, 35</td>
+						</tr>
+										<tr>
+												<td>#2</td>
+							<td>10</td>
+							<td>17, 18, 1, 29, 14, 5, 23, 44, 27, 38</td>
+						</tr>
+										<tr>
+												<td>#3</td>
+							<td>15</td>
+							<td>19, 39, 48, 28, 12, 16, 20, 2, 30, 42</td>
+						</tr>
+													
+					</tbody>
+				</table>
+			</div>
+		</div>
+
+
+
+		
+		<div data-bind="if: player()">
+			<h4 class="mt-3">Player: #<span data-bind="text: playerId()"></span></h4>
+					
+			<div class="input-group mb-3">
+				<input
+					type="text"
+					required
+					minlength="3"
+					maxlength="15"
+					pattern="^[a-zA-Z]+[a-zA-Z0-9 -_]*[a-zA-Z0-9]$"
+					name="player_name"
+					data-bind="attr: { value: player().displayName }"
+					class="form-control" />
+				
+				<button type="submit" name="action" value="update_player" class="btn btn-danger">
+					Update
+				</button>
+			</div>
+		</div>
+		
+		
+		
+		<div class="mt-4" data-bind="if: view() === 'rules'">
+			<h3 class="text-center">How to Play Rack-O Online</h3>
+			<ul class="list-unstyled">
+				<li class="mb-2">The objective of Rack-O is to be the first player to score 500 points or more by arranging your cards in numerical order from low to high.</li>
+				<li class="mb-2">Rack-O cards are numbered from 1 to 60. If 4 are playing, use all 60 cards. If 3 are playing use cards 1 to 50, and if 2 are playing use cards 1 to 40 .</li>
+				<li class="mb-2">The game is played online with other players. You can join a game room or create your own.</li>
+				<li class="mb-2">The cards are shuffled and dealt automatically by the computer. You can see your cards on the screen, arranged from left to right.</li>
+				<li class="mb-2">To draw a card, click on the stockpile or the discard pile. To exchange a card, drag and drop it to the desired position. To discard a card, drag and drop it to the discard pile.</li>
+				<li class="mb-2">The goal is to arrange the cards from low to high, starting from the leftmost card and ending with the rightmost card.</li>
+				<li class="mb-2">If the stockpile runs out, the discard pile is turned over and used as the new stockpile.</li>
+				<li class="mb-2">The round ends when one player gets a Rack-O, which means they have all ten cards in numerical order. They announce "Rack-O" and score points for their cards.</li>
+				<li class="mb-2">The player who gets a Rack-O scores 75 points, plus bonus points for any runs of three or more consecutive cards. A run of 3 is worth 50 points, a run of 4 is worth 100 points, a run of 5 is worth 200 points, and a run of 6 or more is worth 400 points.</li>
+				<li class="mb-2">The other players score 5 points for each card that is in order from low to high, starting from the leftmost card and ending where the sequence is broken.</li>
+				<li class="mb-2">A new round begins automatically after a few seconds. The game continues until one player reaches or exceeds 500 points.</li>
+			</ul>
+		</div>
+
+
+
+
+		<div data-bind="if: rooms() && view() === 'rooms'">
+			<h2><span>Rooms</span></h2>
+			
+			<div class="rooms row" role="grid" data-bind="foreach: rooms()">
+				<!-- <button data-bind="using: ({ roomId: roomId, ...rooms()[roomId] }), click: () => setPlayerEmojy(code)">
+					<h6 data-bind="text: roomId"></h6>
+					
+				</button> -->
+				
+				<div class="col-sm-6 mb-3 mb-sm-0">
+					<div class="card" data-bind="css: { 'border-primary': $parent.roomId() === roomId }">
+						<div class="card-body">
+							<h5 class="card-title" data-bind="text: roomId"></h5>
+							
+							<p class="card-text">
+								Players: <strong data-bind="text: playersCount"></strong> <span data-bind="visible: isOpen" class="btn btn-success btn-sm">Open</span>
+							</p>
+							<p class="card-text">
+								Games: <strong data-bind="text: playedGamesCount"></strong>
+							</p>
+							<p class="card-text">
+								Organizer: <strong data-bind="text: organizer === $parent.playerId() ? 'ME' : organizer"></strong>
+							</p>
+							<p class="card-text">
+								Turn: <strong data-bind="text: turn === $parent.playerId() ? 'ME' : turn"></strong>
+							</p>
+							
+							<button class="btn btn-primary" data-bind="text: $parent.roomId() === roomId ? 'Playing' : 'Play', enable: $parent.roomId() !== roomId, click: select"></button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		
+		
+		<div class="mt-4">
+			<h2 class="mt-3">Debug</h2>
+			<code>
+				<pre data-bind="html: debug"></pre>
+			</code>
+		</div>
+	</div>
+	
+	<div id="firebaseui-auth-container"></div>
+	
+	<script
+		src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+		integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4"
+		crossorigin="anonymous"></script>
+		
+	<script type="module">
+		function copyInput(inputId) {
+		  // Get the text field
+		  const copyText = document.getElementById(inputId);
+
+		  // Select the text field
+		  copyText.select();
+		  copyText.setSelectionRange(0, 99999); // For mobile devices
+
+		   // Copy the text inside the text field
+		  navigator.clipboard.writeText(copyText.value);
+
+		  // Alert the copied text
+		  alert("Copied the text: " + copyText.value);
+		}
+		
+		function shareInput(inputId, isUrl) {
+		  // Get the text field
+		  const copyText = document.getElementById(inputId);
+		  
+		  navigator.share({
+			  title: 'Rack-O Game Room',
+			  [isUrl ? 'url' : 'text']: copyText.value,
+		  });
+		}
+	
+		function score(cards, playersCount) {
+			let l = -1;
+			let s = 0;
+			
+			let f = 1;
+			let q = 1;
+			
+			for (let c of cards) {
+				if (c < l) {
+					break;
+				}
+				
+				if (c == l + 1) {
+					q++;
+				} else {
+					if (q > f) {
+						f = q;
+					}
+					
+					q = 1;
+				}
+				
+				if (q > f) {
+					f = q;
+				}
+				
+				l = c;
+				s++;
+			}
+			
+			if (playersCount === 2) {
+				return s * 5 + (s === 10 && f > 2 ? 25 * 2 ** Math.max(f - 3, 0) : 0);
+			} else {
+				return s * 5 + (s === 10 ? 25 * ((f > 2 ? 2 ** Math.max(f - 2, 0) : 0) + 1) : 0);
+			}
+		}
+		
+		window.doAction = function doAction(scope, { currentTarget }) {
+			const { playerId, roomId } = state;
+			const { name, value, tagName, dataset: { actionName, actionValue, actionDisabled } } = currentTarget;
+			
+			if (actionDisabled === 'true') {
+				return;
+			}
+			
+			fetch(`/api.php?room=${roomId()}&player=${playerId()}&${actionName || name}=${actionValue || value}`)
+				.then(res => res.json())
+				.then(res => {
+					console.log('action', res);
+				}, ex => {
+					console.error('action', ex);
+				});
+		};
+		
+ 		var state = { };
+		
+		state.view = ko.observable('login');
+		
+		state.playerProfiles = ko.observable({});
+		state.player = ko.observable(null);
+		state.playerId = ko.computed(function () {
+			return this.player()?.uid ?? null;
+		}, state);
+		state.playerProfile = ko.computed(function () {
+			const playerId = this.playerId();
+			const profiles = this.playerProfiles();
+			
+			const profile = profiles[playerId];
+			
+			return playerId && profile
+				? profile
+				: null;
+		}, state);
+		
+		state.skins = ko.observable([ 'piano', 'classic', 'mini' ]);
+		state.skin = ko.computed(function() {
+			return this.playerProfile() && this.playerProfile().skin || 'piano';
+		}, state);
+		
+		state.emoji = ko.observable([]);
+		state.playerEmoji = ko.computed(function() {
+			return this.playerProfile() && this.emoji().find(e => e.code === this.playerProfile().player_emoji);
+		}, state);
+		
+		state.rooms = ko.observable([]);
+		
+		state.roomId = ko.observable(null);
+		state.room = ko.computed(function() {
+			return this.roomId() ? this.rooms().find(room => room.roomId === this.roomId()) : null;
+		}, state);
+		state.roomSettings = ko.observable({});
+		state.game = ko.observable(null); //ko.computed(function() { return this.room() ? this.room().game : null; }, state);
+		state.isMyTurn = ko.computed(function() {
+			return !!this.game() && this.game().turn === this.playerId();
+		}, state);
+		state.history = ko.observable(null); //ko.computed(function() { return this.room() ? this.room().history : null; }, state);
+		
+		
+		state.playerCards = ko.computed(function() {
+			const game = this.game();
+			
+			if (!game) {
+				return null;
+			}
+		
+			const playerCards = {};
+		
+			for (let [playerId, cards] of Object.entries(game.player_cards)) {
+				let sequence = 1;
+				let l = 0;
+				
+				playerCards[playerId] = cards.map((n, i) => {
+					const nc = i < 9 ? cards[i + 1] : -1;
+					const pc = i > 0 ? cards[i - 1] : -1;
+					
+					if (n === nc - 1 && n !== pc + 1) {
+						sequence = sequence === 1 ? 2 : 1;
+					}
+		
+					const card = {
+						index: i,
+						score: (i + 1) * 5,
+						isCorrect: n > l,
+						number: n,
+						sequence: (n === nc - 1 || n === pc + 1) ? sequence : 0,
+					};
+					
+					l = n > l ? n : 99;
+					
+					return card;
+				});
+			}
+			
+			return playerCards;
+		}, state);
+		
+		state.myCards = ko.computed(function() {
+			const playerId = this.playerId();
+			const playerCards = this.playerCards();
+			
+			if (!playerId || !playerCards) {
+				return [];
+			}
+			
+			return playerCards[playerId];
+		}, state);
+		
+		state.playersCount = ko.computed(function() {
+			const room = this.room();
+			
+			if (!room) {
+				return 0;
+			}
+		
+			return Object.keys(room.players).length;
+		}, state);
+		state.playerScores = ko.computed(function() {
+			const scores = {};
+			
+			const game = this.game();
+			
+			if (game) {
+				const playerCards = game.player_cards;
+				const playersCount = Object.keys(playerCards).length;
+			
+				for (let playerId in playerCards) {
+					const cards = playerCards[playerId];
+					const playerScore = score(cards, playersCount);
+					
+					scores[playerId] = playerScore;
+				}
+			}
+		
+			return scores;
+		}, state);
+		state.opponents = ko.computed(function() {
+			const room = this.room();
+			const playerId = this.playerId();
+			const profiles = this.playerProfiles();
+			const scores = this.playerScores();
+			const emoji = this.emoji();
+			const playerCards = this.playerCards();
+			
+			const opponents = room
+				? room.players
+				: playerId
+				? [playerId]
+				: [];
+			
+			return opponents.map((id, i) => ({
+				index: i + 1,
+				playerId: id,
+				name: profiles[id] ? profiles[id].player_name : id,
+				emoji: profiles[id] && emoji.find(e => e.code === profiles[id].player_emoji),
+				currentScore: scores && scores[id] || 0,
+				cards: playerCards && playerCards[id] || null,
+			}));
+		}, state);
+		state.cardsCount = ko.computed(function() {
+			return 20 + 10 * this.opponents().length;
+		}, state);
+		
+		state.winner = ko.computed(function() {
+			const playerScores = this.playerScores();
+			const playersCount = Object.keys(playerScores).length;
+		
+			for (let playerId in playerScores) {
+				const playerScore = playerScores[playerId];
+				
+				if (playerScore > 50 || playerScore === 50 && playersCount > 2) {
+					return playerId;
+				}
+			}
+			
+			return false;
+		}, state);
+		
+		state.debug = ko.computed(function() {
+			return JSON.stringify({
+				view: this.view(),
+				playerId: this.playerId(),
+				playerProfile: this.playerProfile(),
+				playerEmoji: this.playerEmoji(),
+				skin: this.skin(),
+				isMyTurn: this.isMyTurn(),
+				roomId: this.roomId(),
+				room: !!this.room(),
+				roomSettings: this.roomSettings(),
+				cardsCount: this.cardsCount(),
+				playersCount: this.playersCount(),
+				playerScores: this.playerScores(),
+				winner: this.winner(),
+				myCards: this.myCards(),
+			}, undefined, 4);
+		}, state);
+		
+		ko.applyBindings(state, document.getElementById('root'));
+		
+	
+		// Import the functions you need from the SDKs you need
+		import { initializeApp } from "https://www.gstatic.com/firebasejs/10.2.0/firebase-app.js";
+		import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.2.0/firebase-analytics.js";
+		import {
+			getDatabase,
+			ref,
+			onValue,
+			get,
+			child,
+			set,
+			push,
+			update,
+			runTransaction,
+			increment,
+			onChildAdded,
+			onChildChanged,
+			onChildRemoved,
+			query,
+			limitToLast,
+			orderByChild,
+			orderByKey,
+			orderByValue,
+			off,
+			equalTo,
+		} from "https://www.gstatic.com/firebasejs/10.2.0/firebase-database.js";
+		import {
+			getAuth,
+			onAuthStateChanged,
+			updateProfile,
+			createUserWithEmailAndPassword,
+			signInWithEmailAndPassword,
+		} from "https://www.gstatic.com/firebasejs/10.2.0/firebase-auth.js";
+		// TODO: Add SDKs for Firebase products that you want to use
+		// https://firebase.google.com/docs/web/setup#available-libraries
+
+		// Your web app's Firebase configuration
+		// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+		const firebaseConfig = {
+			apiKey: "AIzaSyAolpssoE4nkdtCkEOrYQN4Fu2eSrIGllI",
+			authDomain: "rack-o.firebaseapp.com",
+			projectId: "rack-o",
+			storageBucket: "rack-o.appspot.com",
+			messagingSenderId: "562308595902",
+			appId: "1:562308595902:web:575ace075cf349a6aa1eef",
+			measurementId: "G-PD6TCN0DZG",
+			databaseURL: 'https://rack-o-default-rtdb.europe-west1.firebasedatabase.app',
+		};
+
+		// Initialize Firebase
+		const app = initializeApp(firebaseConfig);
+		const analytics = getAnalytics(app);
+		const auth = getAuth();
+		const user = auth.currentUser;
+		
+		// Database
+		const db = getDatabase();
+		const dbEmojiRef = ref(db, 'emoji');
+		const dbRoomsRef = ref(db, 'rooms');
+		
+		
+		function go_to(player, room = false, invitation_id = false) {
+			let header = '/';
+			
+			if (player) {
+				header += `?player=${player}`;
+			
+				if (room) {
+					header += `&room=${room}`;
+				}
+			
+				if (invitation_id) {
+					header += `&invitation_id=${invitation_id}`;
+				}
+			}
+			
+			window.location = header;
+		}
+		
+		function registerPlayerProfile(playerId) {
+			if (playerId in state.playerProfiles()) {
+				return;
+			}
+			
+			state.playerProfiles({ ...state.playerProfiles(), [playerId]: null });
+			
+			onValue(ref(db, `players/${playerId}`), (snapshot) => {
+				if (snapshot.exists()) {
+					state.playerProfiles({ ...state.playerProfiles(), [playerId]: snapshot.val() });
+				}
+			}, (error) => {
+				console.error('db:emoji', error);
+			});
+		}
+		
+		onAuthStateChanged(auth, (user) => {
+			if (!user) {
+				return;
+			}
+			
+			state.player(user);
+			
+			registerPlayerProfile(user.uid);
+			
+			state.view('rooms');
+			
+			off(dbRoomsRef);
+			
+			onValue(query(dbRoomsRef, orderByChild(`players/${state.playerId()}`), equalTo(true)), (snapshot) => {
+				if (snapshot.exists()) {
+					const rooms = snapshot.val();
+					
+					state.rooms(
+						Object
+							.entries(rooms)
+							.map(([roomId, room]) => ({
+								roomId: roomId,
+								organizer: room.organizer,
+								players: Object.keys(room.players),
+								playersCount: Object.keys(room.players).length,
+								playedGamesCount: room.history ? room.history.length : 0,
+								isOpen: !room.game,
+								turn: room.game ? room.game.turn : room.organizer,
+								select: () => {
+									if (state.roomId()) {
+										off(ref(db, `rooms/${state.roomId()}/game`));
+										off(ref(db, `rooms/${state.roomId()}/history`));
+										off(ref(db, `rooms/${state.roomId()}/settings`));
+									}
+									
+									state.roomId(roomId);
+									state.view('game');
+									
+									for (const playerId in room.players) {
+										registerPlayerProfile(playerId);
+									}
+														
+									onValue(ref(db, `rooms/${roomId}/game`), (snapshot) => {
+										if (snapshot.exists()) {
+											state.game(snapshot.val());
+										}
+									}, (error) => {
+										console.error('db:emoji', error);
+									});
+									
+									onValue(ref(db, `rooms/${roomId}/history`), (snapshot) => {
+										if (snapshot.exists()) {
+											state.history(snapshot.val());
+										}
+									}, (error) => {
+										console.error('db:emoji', error);
+									});
+									
+									onValue(ref(db, `rooms/${roomId}/settings`), (snapshot) => {
+										if (snapshot.exists()) {
+											state.roomSettings(snapshot.val());
+											console.log('db:roomSettings', snapshot.val());
+										} else {
+											console.log('db:roomSettings', "No data available");
+										}
+									}, (error) => {
+										console.error('db:roomSettings', error);
+									});
+									
+									window.updateRoomSettings = function updateProfile(prop, value) {
+										set(ref(db, `rooms/${roomId}/settings/${prop}`), value);
+									};
+								}
+							}))
+					);
+					
+					console.log('db:rooms', snapshot.val());
+				} else {
+					state.rooms([]);
+					console.log('db:rooms', "No data available");
+				}
+			}, (error) => {
+				console.error('db:emoji', error);
+			}, { onlyOnce: true });
+			
+			window.updateProfile = function updateProfile(prop, value) {
+				set(ref(db, `players/${user.uid}/${prop}`), value);
+			};
+			
+			console.log('onAuthStateChanged', user);
+		});
+		
+		get(dbEmojiRef, { onlyOnce: true }).then((snapshot) => {
+			if (snapshot.exists()) {
+				state.emoji(snapshot.val());
+				console.log('db:emoji', snapshot.val());
+			} else {
+				console.log('db:emoji', "No data available");
+			}
+		}).catch((error) => {
+			console.error('db:emoji', error);
+		});
+		
+		/*
+		// Registration form
+		const registrationForm = document.getElementById('registration-form');
+		registrationForm.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const email = document.getElementById('reg-email').value;
+			const password = document.getElementById('reg-password').value;
+			
+			createUserWithEmailAndPassword(auth, email, password)
+				.then((userCredential) => {
+					// Registration successful
+					console.log("Registration successful!", userCredential);
+				})
+				.catch((error) => {
+					console.error("Registration error:", error.message);
+					
+					alert(error.message);
+				});
+		});
+
+		// Login form
+		const loginForm = document.getElementById('login-form');
+		loginForm.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const email = document.getElementById('login-email').value;
+			const password = document.getElementById('login-password').value;
+
+			signInWithEmailAndPassword(auth, email, password)
+				.then((userCredential) => {
+					// Login successful
+					console.log("Login successful!", userCredential);
+				})
+				.catch((error) => {
+					console.error("Login error:", error.message);
+					
+					alert(error.message);
+				});
+		});
+		*/
+		
+		/*
+		const debEmojiRef = ref(db, 'rooms/' + '9A573BBF-452E-4208-9434-0E07C6555CD9');
+		
+		onValue(debEmojiRef, (snapshot) => {
+		  const data = snapshot.val();
+		  console.log(snapshot, data);
+		});
+		*/
+		
+	
+		// Registration form
+		const registrationForm = document.getElementById('registration-form');
+		registrationForm.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const email = document.getElementById('reg-email').value;
+			const password = document.getElementById('reg-password').value;
+			
+			createUserWithEmailAndPassword(auth, email, password)
+				.then((userCredential) => {
+					// Registration successful
+					console.log("Registration successful!", userCredential);
+				})
+				.catch((error) => {
+					console.error("Registration error:", error.message);
+					
+					alert(error.message);
+				});
+		});
+
+		// Login form
+		const loginForm = document.getElementById('login-form');
+		loginForm.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const email = document.getElementById('login-email').value;
+			const password = document.getElementById('login-password').value;
+
+			signInWithEmailAndPassword(auth, email, password)
+				.then((userCredential) => {
+					// Login successful
+					console.log("Login successful!", userCredential);
+				})
+				.catch((error) => {
+					console.error("Login error:", error.message);
+					
+					alert(error.message);
+				});
+		});
+		
+		
+	</script>
+	
+	<script>
+	const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]')
+	const popoverList = [...popoverTriggerList].map(popoverTriggerEl => new bootstrap.Popover(popoverTriggerEl))
+	</script>
+	
+	
+</body>
+</html>

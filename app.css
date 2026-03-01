@@ -1,0 +1,401 @@
+
+.emoji-picker {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.emoji-picker > button {
+    border: none;
+    background: none;
+}
+
+.emoji-picker > button:hover {
+    border-radius: 3px;
+    background: gray;
+}
+
+.emoji-picker > button > img {
+    display: block;
+}
+
+
+
+.o-cards-wrapper {
+	margin-bottom: 15px;
+}
+
+
+
+
+
+
+
+
+/*
+
+SKIN: Classic
+
+*/
+
+.o-cards-wrapper.o-cards-classic {
+    margin-top: 24px;
+}
+
+.o-cards-wrapper.o-cards-classic .o-card {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    margin-bottom: 60px;
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+    caption-side: bottom;
+    box-sizing: border-box;
+    margin: 0;
+    color: #0d6efd;
+    border: 2px solid #0d6efd;
+	background-color: #fff;
+    transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+	
+}
+
+.o-cards-wrapper.o-cards-classic .o-card.o-card-sequence-even {
+	background-color: #abf1ff;
+}
+
+.o-cards-wrapper.o-cards-classic .o-card.o-card-sequence-odd {
+	background-color: #abffcd;
+}
+
+.o-cards-wrapper.o-cards-classic .o-card .o-card-badge {
+	border-radius: 8px;
+	background-color: rgb(108, 117, 125);
+	color: white;
+	position: absolute;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	padding: 1px 8px;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.o-cards-wrapper.o-cards-classic .o-card.o-card-correct .o-card-badge {
+	background-color: green;
+}
+
+.o-cards-wrapper.o-cards-classic .o-card .o-card-value {
+	font-size: 24px;
+	font-weight: 700;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+}
+
+@media only screen and (max-width: 767px) {
+	.o-cards-wrapper.o-cards-classic {
+		margin-bottom: 50px;
+	}
+	
+    .o-cards-wrapper.o-cards-classic .o-card:nth-child(even) {
+        transform: translateY(50px);
+        margin-left: -30px;
+        margin-right: -30px;
+    }
+}
+
+@media only screen and (min-width: 768px) {
+}
+
+
+
+
+
+
+
+/*
+
+SKIN: Mini
+
+*/
+
+.o-cards-wrapper.o-cards-mini {
+    margin-top: 24px;
+    display: flex;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card {
+    width: 40px;
+    height: 50px;
+    border-radius: 7px;
+    position: relative;
+    cursor: pointer;
+    caption-side: bottom;
+    box-sizing: border-box;
+    color: #0d6efd;
+    border: 1px solid #6c757d;
+    background-color: #fff;
+    transition: color .15s ease-in-out,background-color .15s ease-in-out,border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+    text-align: center;
+    overflow: hidden;
+    margin-left: 1px;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card:not([data-action-disabled]):hover {
+	box-shadow: 0 3px 7px 1px #777;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card:not([data-action-disabled]):active {
+	box-shadow: 0 3px 7px 1px #070, inset 0px -190px 7px 0px #9de19d;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card.o-card-correct {
+	border-color: green;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card.o-card-sequence-even {
+	background-color: #abf1ff;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card.o-card-sequence-even + .o-card-sequence-even {
+	margin-left: -1px;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card.o-card-sequence-odd {
+	background-color: #abffcd;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card .o-card-badge {
+	background-color: #6c757d;
+	color: white;
+	font-size: 11px;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card.o-card-correct .o-card-badge {
+	background-color: green;
+}
+
+.o-cards-wrapper.o-cards-mini .o-card .o-card-value {
+	font-size: 19px;
+}
+
+@media only screen and (max-width: 767px) {
+	.o-cards-wrapper.o-cards-mini {
+		
+	}
+	
+    .o-cards-wrapper.o-cards-mini .o-card {
+		width: 36px;
+		height: 48px;
+	}
+
+	.o-cards-wrapper.o-cards-mini .o-card .o-card-badge {
+		font-size: 11px;
+	}
+	
+	.o-cards-wrapper.o-cards-mini .o-card .o-card-value {
+		font-size: 17px;
+	}
+}
+
+@media only screen and (min-width: 768px) {
+}
+
+
+
+
+
+
+
+
+
+/*
+
+SKIN: PIANO
+
+*/
+
+.o-cards-wrapper.o-cards-piano {
+    display: flex;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card {
+	flex-shrink: 0;
+    flex-grow: 0;
+	
+    border-width: 1px;
+    border-style: none;
+    border-radius: 2px 2px 5px 5px;
+	
+	border-top: 3px solid #d2d2d2;
+    
+	width: 9.7%;
+    height: 180px;
+	margin-right: 0.3%;
+    
+    padding: 0;
+	
+    text-align: center;
+    
+    position: relative;
+	
+	background: white;
+	box-shadow: 0 2px 4px 0 #999;
+
+	transition: box-shadow 0.3s;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card:not([data-action-disabled]):hover {
+	box-shadow: 0 3px 7px 1px #777;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card:not([data-action-disabled]):active {
+	box-shadow: 0 3px 7px 1px #070, inset 0px -190px 7px 0px #9de19d;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-correct {
+	border-top: 3px solid green;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-sequence {
+}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-sequence.o-card-sequence-odd .o-card-value {
+	color: #0dcaf0;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-sequence.o-card-sequence-even .o-card-value {
+	color: #0d6efd;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card-badge {
+	
+}
+
+.o-cards-wrapper.o-cards-piano .o-card-value {
+    flex-grow: 1;
+    /* background: #f7f7f7; */
+    font-size: 32px;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 13px;
+}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-correct .o-card-badge {}
+
+.o-cards-wrapper.o-cards-piano .o-card.o-card-correct .o-card-value {
+}
+
+@media only screen and (max-width: 767px) {
+    .o-cards-wrapper.o-cards-piano {
+        
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card {
+        height: 260px;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-1,
+	.o-cards-wrapper.o-cards-piano .o-card-3,
+	.o-cards-wrapper.o-cards-piano .o-card-5,
+	.o-cards-wrapper.o-cards-piano .o-card-7,
+	.o-cards-wrapper.o-cards-piano .o-card-8,
+	.o-cards-wrapper.o-cards-piano .o-card-10 {
+        margin-right: 0.6666%;
+        color: #434343;
+        width: 16%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-1 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-3 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-5 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-7 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-8 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-10 .o-card-value {
+		padding-top: 170px
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-2,
+	.o-cards-wrapper.o-cards-piano .o-card-4,
+	.o-cards-wrapper.o-cards-piano .o-card-6,
+	.o-cards-wrapper.o-cards-piano .o-card-9 {
+        background: #141414;
+        box-shadow: 0 0 4px 0 #444;
+        color: #d5d5d5;
+        width: 10%;
+        height: 180px;
+        z-index: 1;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-2 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-4 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-6 .o-card-value,
+	.o-cards-wrapper.o-cards-piano .o-card-9 .o-card-value {
+		font-size: 26px;
+	}
+
+    .o-cards-wrapper.o-cards-piano .o-card-1 {
+        padding-right: 8%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-2 {
+        margin-left: -8%;
+        margin-right: -2%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-3 {
+	    padding-left: 2%;
+	    padding-right: 5%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-4 {
+	    margin-left: -5%;
+	    margin-right: -5%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-5 {
+	    padding-left: 5%;
+	    padding-right: 2%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-6 {
+	    margin-left: -2%;
+	    margin-right: -8%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-7 {
+	    padding-left: 8%;
+	    padding-right: 0%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-8 {
+	    padding-left: 0%;
+	    padding-right: 8%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-9 {
+	    margin-left: -8%;
+	    margin-right: -2%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-10 {
+	    padding-left: 2%;
+	    padding-right: 0%;
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card.o-card-correct {
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card.o-card-sequence {
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card-badge {
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card.o-card-correct .o-card-badge {
+    }
+
+    .o-cards-wrapper.o-cards-piano .o-card.o-card-correct .o-card-value {
+    }
+}
