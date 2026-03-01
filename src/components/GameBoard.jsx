@@ -81,7 +81,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, playerScores, perform
 
                         <button
                             className="btn-premium btn-primary btn-new-game"
-                            onClick={() => performAction('action', { value: 'new_game' })}
+                            onClick={() => performAction('new_game')}
                         >
                             <i className="bi bi-plus-circle"></i> NEW GAME
                         </button>

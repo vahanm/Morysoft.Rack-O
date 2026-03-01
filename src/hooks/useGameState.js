@@ -149,9 +149,15 @@ export function useGameState() {
         const queryParams = new URLSearchParams({
             room: roomId || '',
             player: user.uid,
-            [action]: params.value || '',
+            action: action,
             ...params
         });
+
+        // Special case: if params has a 'value', we might also want to set [action]=value 
+        // for legacy support in api-actions.php (like selected_card)
+        if (params.value !== undefined) {
+            queryParams.set(action, params.value);
+        }
 
         setLoading(true);
         setError(null);
