@@ -11,3 +11,5 @@ node_modules
 rack-o-firebase-adminsdk-*
 
 dist
+*.cache
+*.log
