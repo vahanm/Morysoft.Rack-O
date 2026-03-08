@@ -34,7 +34,7 @@ function App() {
     const userEmoji = (userProfile && emojiArray && emojiArray.find) ? emojiArray.find(e => e.code === userProfile.player_emoji) : null;
 
     // Calculate Scores
-    const playersIds = game?.players ? Object.keys(game.players) : (rooms?.find(r => r.roomId === roomId)?.players ? Object.keys(rooms.find(r => r.roomId === roomId).players) : []);
+    const playersIds = game?.players ? Object.keys(game.players) : (game?.player_cards ? Object.keys(game.player_cards) : (rooms?.find(r => r.roomId === roomId)?.players ? Object.keys(rooms.find(r => r.roomId === roomId).players) : []));
     const playersCount = playersIds.length;
 
     const roundScores = {};

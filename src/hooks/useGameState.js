@@ -73,6 +73,15 @@ export function useGameState() {
         return () => off(roomsRef);
     }, [user]);
 
+    // Auto-register player profiles from rooms
+    useEffect(() => {
+        rooms.forEach(room => {
+            if (room.players) {
+                Object.keys(room.players).forEach(uid => registerProfile(uid));
+            }
+        });
+    }, [rooms]);
+
     // Specific Room Listener
     useEffect(() => {
         if (!roomId) {

@@ -82,6 +82,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
     }
 
     const myCards = game.player_cards[user.uid] || [];
+    const playersIds = game.players ? Object.keys(game.players) : (game.player_cards ? Object.keys(game.player_cards) : (roomInfo?.players ? Object.keys(roomInfo.players) : []));
     const isMyTurn = game.turn === user.uid;
     const winner = game.winner || false;
     const settings = roomInfo?.settings || {
@@ -201,7 +202,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     <div>
                         <h2 className="game-title">{roomInfo?.display_name || roomInfo?.roomId || 'Game Table'}</h2>
                         <div className="game-subtitle">
-                            Available Cards: 1 - {20 + (Object.keys(game.players || {}).length * 10)}
+                            Available Cards: 1 - {20 + (playersIds.length * 10)}
                         </div>
                     </div>
 
@@ -306,7 +307,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             <div className="glass-panel opponents-section">
                 <h3 className="section-title">Players Status</h3>
                 <div className="player-status-grid">
-                    {Object.entries(game.players || {}).map(([id]) => (
+                    {playersIds.map((id) => (
                         <div
                             key={id}
                             className={`player-status-card ${id === user.uid ? 'local-player' : ''} ${game.turn === id ? 'active-turn' : ''}`}
