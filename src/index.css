@@ -1004,7 +1004,11 @@ main {
 }
 
 .share-copy-btn {
-  padding: 0 1rem;
+  padding: 0 1rem !important;
+  aspect-ratio: 1/1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .organizer-hint {

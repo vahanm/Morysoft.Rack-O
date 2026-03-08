@@ -16,6 +16,22 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             alert("Invite link copied to clipboard!");
         };
 
+        const handleShare = async () => {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Rack-O Online',
+                        text: `Join my Rack-O game: ${roomInfo?.display_name || 'Game Lobby'}`,
+                        url: shareUrl
+                    });
+                } catch (err) {
+                    console.error("Error sharing:", err);
+                }
+            } else {
+                handleCopyLink();
+            }
+        };
+
         return (
             <div className="container shadow-lg lobby-container glass-panel">
                 <h2 className="lobby-title">{roomInfo?.display_name || 'Game Lobby'}</h2>
@@ -66,9 +82,14 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                                         value={shareUrl}
                                         className="form-input share-url-input"
                                     />
-                                    <button className="btn-premium btn-primary share-copy-btn" onClick={handleCopyLink}>
+                                    <button className="btn-premium btn-primary share-copy-btn" onClick={handleCopyLink} title="Copy Link">
                                         <i className="bi bi-clipboard"></i>
                                     </button>
+                                    {navigator.share && (
+                                        <button className="btn-premium btn-secondary share-copy-btn" onClick={handleShare} title="Share Link">
+                                            <i className="bi bi-share"></i>
+                                        </button>
+                                    )}
                                 </div>
                                 <p className="share-hint">Share this link or QR code with your friends to join</p>
                             </div>
