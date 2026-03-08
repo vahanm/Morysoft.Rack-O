@@ -18,5 +18,17 @@ export default defineConfig({
                 secure: false
             }
         }
+    },
+    build: {
+        chunkSizeWarningLimit: 1000,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    vendor: ['react', 'react-dom', 'react-router-dom'],
+                    firebase: ['firebase/app', 'firebase/auth', 'firebase/database'],
+                    ui: ['framer-motion', 'lucide-react', 'clsx', 'tailwind-merge']
+                }
+            }
+        }
     }
 })
