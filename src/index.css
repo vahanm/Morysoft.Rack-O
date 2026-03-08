@@ -1449,3 +1449,28 @@ main {
   margin-bottom: 1rem;
   font-style: italic;
 }
+
+/* Auth Modal & Loading */
+.loading-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 50vh;
+  opacity: 0.5;
+  font-style: italic;
+}
+
+.auth-modal-overlay {
+  z-index: 2000;
+}
+
+.auth-modal-overlay .login-container {
+  min-height: auto;
+  padding: 0;
+  width: 100%;
+}
+
+.auth-modal-overlay .auth-footer-note {
+  margin-top: 1.5rem;
+}
+

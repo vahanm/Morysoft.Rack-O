@@ -37,16 +37,8 @@ function App() {
         }
     }, [user, roomId, navigate]);
 
-    // Handle auth redirection
-    useEffect(() => {
-        if (!loading) {
-            if (!user && location.pathname !== '/login') {
-                navigate('/login');
-            } else if (user && location.pathname === '/login') {
-                navigate('/rooms');
-            }
-        }
-    }, [user, loading, location.pathname, navigate]);
+    const isPublicRoute = location.pathname === '/rules';
+    const showAuthModal = !user && !isPublicRoute;
 
     const userProfile = (user && playerProfiles) ? playerProfiles[user.uid] : null;
     const emojiArray = Array.isArray(emoji) ? emoji : (emoji ? Object.values(emoji) : []);
@@ -90,17 +82,6 @@ function App() {
 
             <main>
                 <Routes>
-                    <Route path="/login" element={
-                        !user ? (
-                            <LoginView
-                                login={login}
-                                register={register}
-                                loading={loading}
-                                error={error}
-                            />
-                        ) : <Navigate to="/rooms" />
-                    } />
-
                     <Route path="/rooms" element={
                         user ? (
                             <RoomList
@@ -111,7 +92,7 @@ function App() {
                                 playerProfiles={playerProfiles}
                                 joinRoom={joinRoom}
                             />
-                        ) : <Navigate to="/login" />
+                        ) : null
                     } />
 
                     <Route path="/game/:id" element={
@@ -128,7 +109,7 @@ function App() {
                                 loading={loading}
                                 performAction={performAction}
                             />
-                        ) : <Navigate to="/login" />
+                        ) : null
                     } />
 
                     <Route path="/profile" element={
@@ -154,7 +135,7 @@ function App() {
                                     </button>
                                 </div>
                             </div>
-                        ) : <Navigate to="/login" />
+                        ) : null
                     } />
 
                     <Route path="/settings" element={
@@ -165,25 +146,38 @@ function App() {
                                     <p className="settings-placeholder">Customization and theme options coming soon.</p>
                                 </div>
                             </div>
-                        ) : <Navigate to="/login" />
+                        ) : null
                     } />
 
                     <Route path="/rules" element={<RulesView />} />
 
-                    <Route path="/" element={<Navigate to={user ? "/rooms" : "/login"} />} />
+                    <Route path="/" element={<Navigate to="/rooms" />} />
                 </Routes>
+
+                {showAuthModal && (
+                    <div className="modal-overlay auth-modal-overlay">
+                        <LoginView
+                            login={login}
+                            register={register}
+                            loading={loading}
+                            error={error}
+                        />
+                    </div>
+                )}
             </main>
 
-            {user && (
-                <BottomNavigation
-                    roomId={roomId}
-                />
-            )}
+            {
+                user && (
+                    <BottomNavigation
+                        roomId={roomId}
+                    />
+                )
+            }
 
             <footer className={`app-footer ${user ? 'app-footer-spacing' : 'app-footer-no-spacing'}`}>
                 RACK-O ONLINE &bull; 2026 EDITION &bull; REACT POWERED
             </footer>
-        </div>
+        </div >
     );
 }
 
