@@ -247,12 +247,16 @@ body {
 .rack-container {
   display: flex;
   gap: 0.4rem;
-  justify-content: center;
+  justify-content: space-between;
   flex-wrap: nowrap;
   width: 100%;
 }
 
-
+.rack-container>* {
+  flex-shrink: 1;
+  flex-grow: 1;
+  flex-basis: 0;
+}
 
 .grid-auto {
   display: grid;
@@ -1398,8 +1402,8 @@ main {
   }
 
   .rack-container {
-    flex-wrap: wrap;
     gap: 0.3rem;
+    overflow: visible;
   }
 
   .container {
@@ -1454,8 +1458,9 @@ main {
   }
 
   .game-card {
-    width: 30px;
-    aspect-ratio: 1 / 3;
+    width: auto;
+    aspect-ratio: unset;
+    height: 100px;
     border-radius: 4px;
   }
 
