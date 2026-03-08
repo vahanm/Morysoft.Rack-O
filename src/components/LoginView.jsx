@@ -21,78 +21,40 @@ const LoginView = ({ login, register, loading, error }) => {
     };
 
     return (
-        <div className="container" style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '80vh'
-        }}>
-            <div className="glass-panel" style={{
-                padding: '3rem',
-                maxWidth: '450px',
-                width: '100%',
-                textAlign: 'center',
-                boxShadow: '0 20px 40px rgba(0,0,0,0.4)'
-            }}>
-                <h1 style={{
-                    marginBottom: '0.5rem',
-                    fontWeight: 800,
-                    letterSpacing: '-1px',
-                    background: 'linear-gradient(135deg, #6c5ce7, #00d2d3)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    fontFamily: 'Outfit'
-                }}>
+        <div className="container login-container">
+            <div className="glass-panel login-card">
+                <h1 className="login-title">
                     {isRegistering ? 'JOIN THE GAME' : 'WELCOME BACK'}
                 </h1>
-                <p style={{ opacity: 0.6, marginBottom: '2.5rem', fontSize: '0.9rem' }}>
+                <p className="login-subtitle">
                     {isRegistering
                         ? 'Create an account to start playing Rack-O online.'
                         : 'Login to access your rooms and current games.'}
                 </p>
 
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                    <div style={{ textAlign: 'left' }}>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, opacity: 0.5, marginBottom: '0.5rem', display: 'block', textTransform: 'uppercase' }}>
+                <form onSubmit={handleSubmit} className="login-form">
+                    <div className="form-field">
+                        <label className="form-label">
                             Email Address
                         </label>
                         <input
                             type="email"
                             placeholder="Enter your email"
-                            style={{
-                                width: '100%',
-                                padding: '0.8rem 1rem',
-                                borderRadius: '8px',
-                                background: 'rgba(255,255,255,0.05)',
-                                border: '1px solid var(--glass-border)',
-                                color: 'white',
-                                outline: 'none',
-                                transition: 'border-color 0.3s'
-                            }}
+                            className="form-input-login"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             required
                         />
                     </div>
 
-                    <div style={{ textAlign: 'left' }}>
-                        <label style={{ fontSize: '0.75rem', fontWeight: 700, opacity: 0.5, marginBottom: '0.5rem', display: 'block', textTransform: 'uppercase' }}>
+                    <div className="form-field">
+                        <label className="form-label">
                             Password
                         </label>
                         <input
                             type="password"
                             placeholder="••••••••"
-                            style={{
-                                width: '100%',
-                                padding: '0.8rem 1rem',
-                                borderRadius: '8px',
-                                background: 'rgba(255,255,255,0.05)',
-                                border: '1px solid var(--glass-border)',
-                                color: 'white',
-                                outline: 'none',
-                                transition: 'border-color 0.3s'
-                            }}
+                            className="form-input-login"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             required
@@ -100,21 +62,13 @@ const LoginView = ({ login, register, loading, error }) => {
                     </div>
 
                     {error && (
-                        <div style={{
-                            color: '#ff7675',
-                            fontSize: '0.8rem',
-                            background: 'rgba(255,118,117,0.1)',
-                            padding: '0.5rem',
-                            borderRadius: '6px',
-                            border: '1px solid rgba(255,118,117,0.2)'
-                        }}>
+                        <div className="auth-error">
                             {error}
                         </div>
                     )}
 
                     <button
-                        className="btn-premium btn-primary"
-                        style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem' }}
+                        className="btn-premium btn-primary btn-auth-main"
                         disabled={loading}
                     >
                         {loading ? (
@@ -125,10 +79,9 @@ const LoginView = ({ login, register, loading, error }) => {
                     </button>
                 </form>
 
-                <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--glass-border)' }}>
+                <div className="auth-toggle-section">
                     <button
-                        className="btn-premium btn-secondary"
-                        style={{ width: '100%', justifyContent: 'center', fontSize: '0.8rem' }}
+                        className="btn-premium btn-secondary btn-auth-toggle"
                         onClick={() => setIsRegistering(!isRegistering)}
                     >
                         {isRegistering ? 'ALREADY HAVE AN ACCOUNT? LOGIN' : 'NEW PLAYER? REGISTER HERE'}
@@ -136,7 +89,7 @@ const LoginView = ({ login, register, loading, error }) => {
                 </div>
             </div>
 
-            <p style={{ fontSize: '0.75rem', marginTop: '2rem', opacity: 0.3, letterSpacing: '1px' }}>
+            <p className="auth-footer-note">
                 SECURE AUTHENTICATION POWERED BY FIREBASE
             </p>
         </div>

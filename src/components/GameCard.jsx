@@ -24,19 +24,15 @@ const GameCard = ({
             onClick={() => !disabled && !isLoading && onClick(index)}
             disabled={disabled || isLoading}
             style={{
-                opacity: (disabled || (isLoading && !showSpinner)) ? 0.6 : 1,
-                border: isCorrect ? '2px solid #00d2d3' : (showSpinner ? '2px solid var(--secondary-glow)' : '1px solid rgba(255,255,255,0.1)')
+                '--card-opacity': (disabled || (isLoading && !showSpinner)) ? 0.6 : 1,
+                '--card-border': isCorrect ? '2px solid #00d2d3' : (showSpinner ? '2px solid var(--secondary-glow)' : '1px solid rgba(255,255,255,0.1)'),
+                '--content-filter': isLoading ? 'blur(2px)' : 'none',
+                '--content-opacity': showSpinner ? 0.3 : 1
             }}
         >
-            <div
-                className="card-content-wrapper"
-                style={{
-                    filter: isLoading ? 'blur(2px)' : 'none',
-                    opacity: showSpinner ? 0.3 : 1
-                }}
-            >
+            <div className="card-content-wrapper">
                 <div className="card-badge">
-                    {score} PTS
+                    {score} <span className="card-badge-unit">PTS</span>
                 </div>
                 <div className="card-number">
                     {number}

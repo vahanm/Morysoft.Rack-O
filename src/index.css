@@ -94,6 +94,9 @@ body {
 
 /* Card Design Engine */
 .game-card {
+  opacity: var(--card-opacity, 1);
+  border: var(--card-border, 1px solid rgba(255, 255, 255, 0.1));
+  /* ... existing properties ... */
   aspect-ratio: 2/3;
   width: 100px;
   background: var(--card-gradient);
@@ -109,9 +112,14 @@ body {
   cursor: pointer;
   user-select: none;
   min-width: 0;
-  /* Allow shrinking */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.card-content-wrapper {
+  transition: all 0.3s ease;
+  filter: var(--content-filter, none);
+  opacity: var(--content-opacity, 1);
 }
 
 .game-card .card-number {
@@ -166,6 +174,10 @@ body {
 
   .game-card .card-number {
     font-size: 1.2rem;
+  }
+
+  .card-badge-unit {
+    display: none;
   }
 }
 
@@ -921,9 +933,6 @@ main {
   pointer-events: none;
 }
 
-.card-content-wrapper {
-  transition: filter 0.3s ease;
-}
 
 .card-loader-overlay {
   position: absolute;
@@ -1138,12 +1147,276 @@ main {
   background: linear-gradient(135deg, #2d3436 0%, #000000 100%) !important;
 }
 
-.game-card.seq-1,
-.game-card.seq-2 {
-  border-radius: 10px 0 0 10px;
+.game-card.seq-1:first-child,
+.game-card.seq-2:first-child,
+.game-card.seq-1:has(+.seq-1),
+.game-card.seq-2:has(+.seq-2) {
+  border-top-right-radius: 0px;
+  border-bottom-right-radius: 0px;
 }
 
 .game-card.seq-1+.game-card.seq-1,
 .game-card.seq-2+.game-card.seq-2 {
-  border-radius: 0 10px 10px 0;
+  border-top-left-radius: 0px;
+  border-bottom-left-radius: 0px;
+}
+
+
+/* Winner Overlays Refinements */
+.match-winner-title {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  color: white;
+}
+
+.match-winner-name {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  color: #feca57;
+}
+
+.match-winner-stats {
+  font-size: 1.2rem;
+  opacity: 1;
+  margin-bottom: 3rem;
+  color: white;
+}
+
+.btn-match-new {
+  font-size: 1.2rem !important;
+  padding: 1.2rem 3rem !important;
+  background: white !important;
+  color: #6c5ce7 !important;
+  font-weight: 800 !important;
+}
+
+.champion-icon-main {
+  font-size: 6rem;
+  color: #feca57;
+}
+
+.champion-icon-sub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2.5rem;
+  color: white;
+}
+
+.winner-overlay-icon {
+  font-size: 4rem;
+  color: var(--secondary-glow);
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.round-winner-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.round-winner-subtitle {
+  opacity: 0.8;
+  margin-bottom: 2rem;
+}
+
+.btn-next-round {
+  font-size: 1.2rem !important;
+  padding: 1rem 2rem !important;
+}
+
+/* Lobby & Status Refinements */
+.share-hint {
+  font-size: 0.8rem;
+  opacity: 0.5;
+}
+
+.lobby-spinner {
+  margin-right: 10px;
+}
+
+.waiting-msg {
+  opacity: 0.7;
+}
+
+.player-name-local {
+  color: var(--secondary-glow);
+}
+
+.player-name-other {
+  color: white;
+}
+
+.mini-progress-fill {
+  background: var(--secondary-glow);
+  height: 100%;
+  width: var(--progress-width, 0%);
+  transition: width 0.3s ease;
+}
+
+/* App Wide */
+.app-footer-spacing {
+  margin-bottom: 80px;
+}
+
+.app-footer-no-spacing {
+  margin-bottom: 0;
+}
+
+/* Login View Styling */
+.login-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+}
+
+.login-card {
+  padding: 3rem;
+  max-width: 450px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.login-title {
+  margin-bottom: 0.5rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #6c5ce7, #00d2d3);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: 'Outfit';
+}
+
+.login-subtitle {
+  opacity: 0.6;
+  margin-bottom: 2.5rem;
+  font-size: 0.9rem;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.form-field {
+  text-align: left;
+}
+
+.form-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0.5;
+  margin-bottom: 0.5rem;
+  display: block;
+  text-transform: uppercase;
+}
+
+.form-input-login {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
+  color: white;
+  outline: none;
+  transition: border-color 0.3s;
+}
+
+.form-input-login:focus {
+  border-color: var(--primary-glow);
+}
+
+.auth-error {
+  color: #ff7675;
+  font-size: 0.8rem;
+  background: rgba(255, 118, 117, 0.1);
+  padding: 0.5rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 118, 117, 0.2);
+}
+
+.btn-auth-main {
+  width: 100% !important;
+  justify-content: center !important;
+  margin-top: 0.5rem !important;
+}
+
+.auth-toggle-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--glass-border);
+}
+
+.btn-auth-toggle {
+  width: 100% !important;
+  justify-content: center !important;
+  font-size: 0.8rem !important;
+}
+
+.auth-footer-note {
+  font-size: 0.75rem;
+  margin-top: 2rem;
+  opacity: 0.3;
+  letter-spacing: 1px;
+}
+
+/* RoomList Styling */
+.room-list-container {
+  padding-top: 2rem;
+}
+
+.room-list-header-wrapper {
+  margin-bottom: 1rem;
+}
+
+.room-join-input-panel {
+  padding: 1rem 1.5rem;
+  margin-bottom: 2rem;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  border: 1px solid var(--glass-border) !important;
+}
+
+.join-input-wrapper {
+  flex-grow: 1;
+}
+
+.form-input-compact {
+  margin: 0 !important;
+  padding: 0.6rem 1rem !important;
+}
+
+.btn-join-action {
+  padding: 0.6rem 1.5rem !important;
+  white-space: nowrap;
+}
+
+.settings-group-label {
+  display: block;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.room-icon-accent {
+  color: var(--accent-orange);
+  margin-right: 8px;
+}
+
+.room-id-hint {
+  font-size: 0.7rem;
+  opacity: 0.4;
+  margin-top: -0.8rem;
+  margin-bottom: 1rem;
+  font-style: italic;
 }

@@ -54,7 +54,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                                     <i className="bi bi-clipboard"></i>
                                 </button>
                             </div>
-                            <p style={{ fontSize: '0.8rem', opacity: 0.5 }}>Share this link or QR code with your friends to join</p>
+                            <p className="share-hint">Share this link or QR code with your friends to join</p>
                         </div>
                     )}
                 </div>
@@ -73,8 +73,8 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     </div>
                 ) : (
                     <div className="lobby-invite-status">
-                        <div className="spinner-border spinner-border-sm text-info" role="status" style={{ marginRight: '10px' }}></div>
-                        <span style={{ opacity: 0.7 }}>Waiting for the organizer to start the game...</span>
+                        <div className="spinner-border spinner-border-sm text-info lobby-spinner" role="status"></div>
+                        <span className="waiting-msg">Waiting for the organizer to start the game...</span>
                     </div>
                 )}
             </div>
@@ -161,16 +161,15 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                             <i className="bi bi-star-fill champion-icon-main"></i>
                             <i className="bi bi-trophy-fill champion-icon-sub"></i>
                         </div>
-                        <h2 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '0.5rem', color: 'white' }}>MATCH CHAMPION!</h2>
-                        <h3 style={{ fontSize: '2rem', marginBottom: '1rem', color: '#feca57' }}>
+                        <h2 className="match-winner-title">MATCH CHAMPION!</h2>
+                        <h3 className="match-winner-name">
                             {playerProfiles[matchWinner]?.player_name || matchWinner.slice(0, 8)}
                         </h3>
-                        <p style={{ fontSize: '1.2rem', opacity: 1, marginBottom: '3rem', color: 'white' }}>
+                        <p className="match-winner-stats">
                             First to reach 500 points with a score of <strong>{totalScores[matchWinner]}</strong>!
                         </p>
                         <button
-                            className="btn-premium btn-primary"
-                            style={{ fontSize: '1.2rem', padding: '1.2rem 3rem', background: 'white', color: '#6c5ce7', fontWeight: 800 }}
+                            className="btn-premium btn-primary btn-match-new"
                             onClick={() => performAction('new_set')}
                         >
                             <i className="bi bi-arrow-counterclockwise"></i> START NEW MATCH
@@ -182,14 +181,13 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             {winner && !matchWinner && (
                 <div className="winner-overlay">
                     <div className="glass-panel winner-card">
-                        <i className="bi bi-trophy-fill" style={{ fontSize: '4rem', color: 'var(--secondary-glow)', marginBottom: '1rem', display: 'block' }}></i>
-                        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>RACK-O!</h2>
-                        <h3 style={{ opacity: 0.8, marginBottom: '2rem' }}>
+                        <i className="bi bi-trophy-fill winner-overlay-icon"></i>
+                        <h2 className="round-winner-title">RACK-O!</h2>
+                        <h3 className="round-winner-subtitle">
                             {playerProfiles[winner]?.player_name || winner.slice(0, 8)} won the round!
                         </h3>
                         <button
-                            className="btn-premium btn-primary"
-                            style={{ fontSize: '1.2rem', padding: '1rem 2rem' }}
+                            className="btn-premium btn-primary btn-next-round"
                             onClick={() => performAction('new_game')}
                         >
                             <i className="bi bi-play-circle-fill"></i> START NEXT ROUND
@@ -315,7 +313,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                         >
                             <div className="player-name-wrapper">
                                 {game.turn === id && <i className="bi bi-circle-fill pulse turn-dot"></i>}
-                                <span style={{ color: id === user.uid ? 'var(--secondary-glow)' : 'white' }}>
+                                <span className={id === user.uid ? 'player-name-local' : 'player-name-other'}>
                                     {playerProfiles[id]?.player_name || id.slice(0, 8)} {id === user.uid && '(You)'}
                                 </span>
                             </div>
@@ -346,7 +344,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                                     <div className="mini-progress-container">
                                         <div
                                             className="mini-progress-fill"
-                                            style={{ width: `${(game.player_cards[id]?.length || 0) * 10}%` }}
+                                            style={{ '--progress-width': `${(game.player_cards[id]?.length || 0) * 10}%` }}
                                         ></div>
                                     </div>
                                 )}

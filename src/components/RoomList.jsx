@@ -33,8 +33,8 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
     };
 
     return (
-        <div className="container" style={{ paddingTop: '2rem' }}>
-            <div className="room-list-header" style={{ marginBottom: '1rem' }}>
+        <div className="container room-list-container">
+            <div className="room-list-header room-list-header-wrapper">
                 <h1 className="room-list-title">Available Game Rooms</h1>
                 <button
                     className="btn-premium btn-primary btn-create-room"
@@ -44,20 +44,18 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
                 </button>
             </div>
 
-            <div className="glass-panel" style={{ padding: '1rem 1.5rem', marginBottom: '2rem', display: 'flex', gap: '1rem', alignItems: 'center', border: '1px solid var(--glass-border)' }}>
-                <div style={{ flexGrow: 1 }}>
+            <div className="glass-panel room-join-input-panel">
+                <div className="join-input-wrapper">
                     <input
                         type="text"
-                        className="form-input"
+                        className="form-input form-input-compact"
                         placeholder="Enter Invitation ID..."
-                        style={{ margin: 0, padding: '0.6rem 1rem' }}
                         value={inviteCode}
                         onChange={e => setInviteCode(e.target.value)}
                     />
                 </div>
                 <button
-                    className="btn-premium btn-secondary"
-                    style={{ padding: '0.6rem 1.5rem', whiteSpace: 'nowrap' }}
+                    className="btn-premium btn-secondary btn-join-action"
                     onClick={handleJoinById}
                     disabled={!inviteCode.trim()}
                 >
@@ -82,7 +80,7 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
                             />
                         </div>
 
-                        <label style={{ display: 'block', marginBottom: '1rem', fontSize: '0.9rem', fontWeight: 600, opacity: 0.8 }}>Game Settings</label>
+                        <label className="settings-group-label">Game Settings</label>
                         <div className="settings-grid">
                             {Object.entries(settings).map(([key, value]) => (
                                 <div key={key} className="setting-toggle" onClick={() => toggleSetting(key)}>
@@ -107,11 +105,11 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
                         className={`glass-panel room-card ${room.roomId === roomId ? 'active' : ''}`}
                     >
                         <h3 className="room-name">
-                            <i className="bi bi-door-open-fill" style={{ color: 'var(--accent-orange)', marginRight: '8px' }}></i>
+                            <i className="bi bi-door-open-fill room-icon-accent"></i>
                             {room.display_name || room.roomId}
                         </h3>
                         {room.display_name && (
-                            <div style={{ fontSize: '0.7rem', opacity: 0.4, marginTop: '-0.8rem', marginBottom: '1rem', fontStyle: 'italic' }}>
+                            <div className="room-id-hint">
                                 ID: {room.roomId}
                             </div>
                         )}

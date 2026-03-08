@@ -15,7 +15,6 @@ const BottomNavigation = ({ view, setView, hasActiveGame }) => {
                 className={`nav-item ${view === 'game' ? 'active' : ''}`}
                 onClick={() => setView('game')}
                 disabled={!hasActiveGame}
-                style={{ opacity: hasActiveGame ? 1 : 0.4 }}
             >
                 <i className="bi bi-controller"></i>
                 <span>Game</span>
