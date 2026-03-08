@@ -105,22 +105,22 @@ function App() {
 
                 {view === 'profile' && user && (
                     <div className="container">
-                        <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
-                            <div style={{ marginBottom: '1.5rem' }}>
+                        <div className="glass-panel profile-card">
+                            <div className="profile-avatar-wrapper">
                                 {userEmoji ? (
-                                    <img src={userEmoji.src} alt={userEmoji.code} style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(255,255,255,0.05)', padding: '15px' }} />
+                                    <img src={userEmoji.src} alt={userEmoji.code} className="profile-avatar-img" />
                                 ) : (
-                                    <i className="bi bi-person-circle" style={{ fontSize: '4rem', opacity: 0.2 }}></i>
+                                    <i className="bi bi-person-circle profile-avatar-icon"></i>
                                 )}
                             </div>
                             <h2 className="mb-2">Player Profile</h2>
-                            <div style={{ fontSize: '1.4rem', marginBottom: '2rem', color: 'var(--primary-glow)', fontWeight: 700 }}>
+                            <div className="profile-name">
                                 {userProfile?.player_name || 'Anonymous'}
                             </div>
-                            <div className="glass-panel" style={{ padding: '1rem', background: 'rgba(0,0,0,0.2)', marginBottom: '2rem' }}>
-                                <p style={{ margin: 0, opacity: 0.6, fontSize: '0.9rem' }}>Member since 2026</p>
+                            <div className="glass-panel profile-meta-panel">
+                                <p className="profile-meta-text">Member since 2026</p>
                             </div>
-                            <button className="btn-premium btn-secondary" style={{ width: '100%', maxWidth: '200px', color: '#ff7675' }} onClick={logout}>
+                            <button className="btn-premium btn-secondary profile-logout-btn" onClick={logout}>
                                 <i className="bi bi-box-arrow-right"></i> LOGOUT
                             </button>
                         </div>
@@ -129,9 +129,9 @@ function App() {
 
                 {view === 'settings' && user && (
                     <div className="container">
-                        <div className="glass-panel" style={{ padding: '3rem' }}>
+                        <div className="glass-panel settings-card">
                             <h2 className="mb-4 text-center">App Settings</h2>
-                            <p className="text-center" style={{ opacity: 0.6 }}>Customization and theme options coming soon.</p>
+                            <p className="settings-placeholder">Customization and theme options coming soon.</p>
                         </div>
                     </div>
                 )}
@@ -147,14 +147,7 @@ function App() {
                 />
             )}
 
-            <footer style={{
-                padding: '3rem',
-                textAlign: 'center',
-                fontSize: '0.75rem',
-                opacity: 0.3,
-                letterSpacing: '1px',
-                marginBottom: user ? '80px' : '0'
-            }}>
+            <footer className="app-footer" style={{ marginBottom: user ? '80px' : '0' }}>
                 RACK-O ONLINE &bull; 2026 EDITION &bull; REACT POWERED
             </footer>
         </div>
@@ -165,17 +158,17 @@ function App() {
 
 const RulesView = () => (
     <div className="container">
-        <div className="glass-panel" style={{ padding: '3rem' }}>
-            <h1 style={{ fontWeight: 800, marginBottom: '2rem', textAlign: 'center' }}>How to Play Rack-O Online</h1>
+        <div className="glass-panel rules-card">
+            <h1 className="rules-title">How to Play Rack-O Online</h1>
 
-            <div className="rules-content" style={{ fontSize: '0.95rem', lineHeight: '1.8', opacity: 0.9 }}>
-                <section style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Objective</h3>
+            <div className="rules-content">
+                <section className="rules-section">
+                    <h3 className="rules-section-title">Objective</h3>
                     <p>The first player to reach <strong>500 points</strong> wins! You score points by arranging your 10 cards in numerical order from low (left) to high (right).</p>
                 </section>
 
-                <section style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>The Deck</h3>
+                <section className="rules-section">
+                    <h3 className="rules-section-title">The Deck</h3>
                     <p>The number of cards in the deck scales with the number of players to keep the game balanced:</p>
                     <ul className="accent-list">
                         <li><strong>2 Players:</strong> 40 cards (1 - 40)</li>
@@ -184,22 +177,22 @@ const RulesView = () => (
                     </ul>
                 </section>
 
-                <section style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Scoring Rules</h3>
+                <section className="rules-section">
+                    <h3 className="rules-section-title">Scoring Rules</h3>
                     <p>When someone gets a "Rack-O", the round ends and everyone's scores are calculated based on their racks:</p>
 
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>1. Sequence Points</h4>
+                    <div className="rules-bonus-card">
+                        <h4 className="bonus-title">1. Sequence Points</h4>
                         <p>You score <strong>5 points</strong> for every card that is in ascending order starting from your first slot. The count stops as soon as a card is smaller than the one before it.</p>
                     </div>
 
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px', marginBottom: '1rem' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>2. Rack-O Bonus</h4>
+                    <div className="rules-bonus-card">
+                        <h4 className="bonus-title">2. Rack-O Bonus</h4>
                         <p>In standard games (3+ players), getting all 10 cards in order grants a base bonus of <strong>25 points</strong> (Total 75).</p>
                     </div>
 
-                    <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '12px' }}>
-                        <h4 style={{ fontSize: '1rem', fontWeight: 700 }}>3. Run Bonuses (The Pro Play)</h4>
+                    <div className="rules-bonus-card">
+                        <h4 className="bonus-title">3. Run Bonuses (The Pro Play)</h4>
                         <p>Having consecutive numbers (e.g., 20, 21, 22) within a full Rack-O grants massive additional bonuses:</p>
                         <ul className="accent-list">
                             <li><strong>Run of 3:</strong> +50 points</li>
@@ -207,12 +200,12 @@ const RulesView = () => (
                             <li><strong>Run of 5:</strong> +200 points</li>
                             <li><strong>Run of 6+:</strong> +400 points</li>
                         </ul>
-                        <p style={{ fontSize: '0.8rem', fontStyle: 'italic', marginTop: '10px' }}>* In 2-player games, the Rack-O bonus and runs are calculated with a unique multiplier based on run length (requires run of 3+ for bonus).</p>
+                        <p className="pro-tip">* In 2-player games, the Rack-O bonus and runs are calculated with a unique multiplier based on run length (requires run of 3+ for bonus).</p>
                     </div>
                 </section>
 
                 <section>
-                    <h3 style={{ color: 'var(--secondary-glow)', fontWeight: 700 }}>Gameplay</h3>
+                    <h3 className="rules-section-title">Gameplay</h3>
                     <ul>
                         <li>On your turn, you can draw from the <strong>Stockpile</strong> (unknown) or the <strong>Open Card</strong>.</li>
                         <li>Replace any card in your rack with the drawn card, or discard the drawn card if you don't want it.</li>

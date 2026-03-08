@@ -2,67 +2,36 @@ import React from 'react';
 
 const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji, logout }) => {
     return (
-        <nav className="glass-panel" style={{
-            margin: '1rem',
-            padding: '0.8rem 1.5rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            position: 'sticky',
-            top: '1rem',
-            zIndex: 100,
-            backdropFilter: 'blur(15px)'
-        }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <h2 style={{
-                    margin: 0,
-                    fontSize: '1.2rem',
-                    fontWeight: 800,
-                    color: 'var(--primary-glow)',
-                    background: 'linear-gradient(to right, #6c5ce7, #00d2d3)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    fontFamily: 'Outfit'
-                }}>
-                    RACK-O ONLINE
-                </h2>
+        <nav className="glass-panel navbar-main">
+            <div className="nav-brand">
+                <h2 className="nav-logo">RACK-O ONLINE</h2>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <div className="nav-actions">
                 {playerProfile && (
-                    <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.8rem',
-                        background: 'rgba(255,255,255,0.05)',
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        border: '1px solid var(--glass-border)'
-                    }}>
+                    <div className="nav-user-badge">
                         {playerEmoji && (
                             <img
                                 src={playerEmoji.src}
                                 alt={playerEmoji.code}
-                                style={{ width: '22px', height: '22px' }}
+                                className="nav-user-emoji"
                             />
                         )}
-                        <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{playerProfile.player_name || 'Player'}</span>
+                        <span className="nav-user-name">{playerProfile.player_name || 'Player'}</span>
                     </div>
                 )}
 
                 <button
-                    className="btn-premium btn-secondary"
+                    className="btn-premium btn-secondary nav-btn-round"
                     onClick={() => setView('rules')}
-                    style={{ padding: '0.4rem', borderRadius: '50%', width: '32px', height: '32px', border: 'none' }}
                     title="How to Play"
                 >
                     <i className="bi bi-question-circle"></i>
                 </button>
 
                 <button
-                    className="btn-premium btn-secondary"
+                    className="btn-premium btn-secondary nav-btn-round nav-logout-btn"
                     onClick={logout}
-                    style={{ padding: '0.4rem', borderRadius: '50%', width: '32px', height: '32px', border: 'none', color: '#ff7675' }}
                     title="Logout"
                 >
                     <i className="bi bi-box-arrow-right"></i>

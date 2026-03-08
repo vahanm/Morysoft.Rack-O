@@ -17,42 +17,40 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
         };
 
         return (
-            <div className="container shadow-lg p-5 glass-panel text-center" style={{ marginTop: '2rem' }}>
-                <h2 style={{ fontWeight: 800, marginBottom: '0.5rem' }}>{roomInfo?.display_name || 'Game Lobby'}</h2>
+            <div className="container shadow-lg lobby-container glass-panel">
+                <h2 className="lobby-title">{roomInfo?.display_name || 'Game Lobby'}</h2>
 
-                <div style={{ fontSize: '1.1rem', marginBottom: '2rem', opacity: 0.8 }}>
-                    <p style={{ fontSize: '0.9rem', opacity: 0.6 }}>Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
+                <div className="lobby-info">
+                    <p className="invitation-id">Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
                     <p>Players joined: <strong>{playersCount} / 4</strong></p>
                 </div>
 
-                <div className="sharing-section" style={{ marginBottom: '2.5rem', background: 'rgba(255,255,255,0.03)', padding: '1.5rem', borderRadius: '15px', border: '1px solid var(--glass-border)' }}>
+                <div className="sharing-section">
                     <button
-                        className="btn-premium btn-secondary"
-                        style={{ marginBottom: '1rem', fontSize: '0.85rem' }}
+                        className="btn-premium btn-secondary lobby-invite-btn"
                         onClick={() => setShowShare(!showShare)}
                     >
                         <i className="bi bi-share-fill"></i> {showShare ? 'HIDE INVITE INFO' : 'INVITE FRIENDS'}
                     </button>
 
                     {showShare && (
-                        <div className="share-controls" style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
-                            <div style={{ background: 'white', padding: '10px', borderRadius: '10px' }}>
+                        <div className="share-controls">
+                            <div className="qr-container">
                                 <img
                                     src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`}
                                     alt="Room QR Code"
-                                    style={{ display: 'block' }}
+                                    className="qr-image"
                                 />
                             </div>
 
-                            <div style={{ display: 'flex', gap: '0.5rem', width: '100%', maxWidth: '400px' }}>
+                            <div className="share-input-group">
                                 <input
                                     type="text"
                                     readOnly
                                     value={shareUrl}
-                                    className="form-input"
-                                    style={{ margin: 0, fontSize: '0.8rem', flexGrow: 1 }}
+                                    className="form-input share-url-input"
                                 />
-                                <button className="btn-premium btn-primary" style={{ padding: '0 1rem' }} onClick={handleCopyLink}>
+                                <button className="btn-premium btn-primary share-copy-btn" onClick={handleCopyLink}>
                                     <i className="bi bi-clipboard"></i>
                                 </button>
                             </div>
@@ -63,7 +61,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
 
                 {isOrganizer ? (
                     <div>
-                        <p style={{ marginBottom: '1.5rem', opacity: 0.6 }}>As the organizer, you can start the game once players have joined.</p>
+                        <p className="organizer-hint">As the organizer, you can start the game once players have joined.</p>
                         <button
                             className="btn-premium btn-primary"
                             disabled={playersCount < 2}
@@ -71,10 +69,10 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                         >
                             <i className="bi bi-play-fill"></i> START GAME
                         </button>
-                        {playersCount < 2 && <p style={{ fontSize: '0.8rem', marginTop: '10px', color: 'var(--accent-orange)' }}>Need at least 2 players to start</p>}
+                        {playersCount < 2 && <p className="start-error-msg">Need at least 2 players to start</p>}
                     </div>
                 ) : (
-                    <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.02)', borderRadius: '12px' }}>
+                    <div className="lobby-invite-status">
                         <div className="spinner-border spinner-border-sm text-info" role="status" style={{ marginRight: '10px' }}></div>
                         <span style={{ opacity: 0.7 }}>Waiting for the organizer to start the game...</span>
                     </div>
@@ -155,28 +153,13 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
     };
 
     return (
-        <div className="container" style={{ paddingTop: '2rem', position: 'relative' }}>
+        <div className="container game-board-main">
             {matchWinner && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'linear-gradient(45deg, rgba(108, 92, 231, 0.95), rgba(0, 210, 211, 0.95))',
-                    backdropFilter: 'blur(12px)',
-                    zIndex: 2000,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    padding: '2rem'
-                }}>
-                    <div className="glass-panel" style={{ padding: '4rem', maxWidth: '600px', border: '3px solid white', boxShadow: '0 0 50px rgba(255,255,255,0.3)' }}>
-                        <div style={{ position: 'relative', display: 'inline-block', marginBottom: '2rem' }}>
-                            <i className="bi bi-star-fill" style={{ fontSize: '6rem', color: '#feca57' }}></i>
-                            <i className="bi bi-trophy-fill" style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', fontSize: '2.5rem', color: 'white' }}></i>
+                <div className="match-winner-overlay">
+                    <div className="glass-panel match-champion-card">
+                        <div className="champion-icon-wrapper">
+                            <i className="bi bi-star-fill champion-icon-main"></i>
+                            <i className="bi bi-trophy-fill champion-icon-sub"></i>
                         </div>
                         <h2 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '0.5rem', color: 'white' }}>MATCH CHAMPION!</h2>
                         <h3 style={{ fontSize: '2rem', marginBottom: '1rem', color: '#feca57' }}>
@@ -197,23 +180,8 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             )}
 
             {winner && !matchWinner && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    background: 'rgba(0,0,0,0.8)',
-                    backdropFilter: 'blur(8px)',
-                    zIndex: 1000,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    padding: '2rem'
-                }}>
-                    <div className="glass-panel" style={{ padding: '3rem', maxWidth: '500px', border: '2px solid var(--secondary-glow)' }}>
+                <div className="winner-overlay">
+                    <div className="glass-panel winner-card">
                         <i className="bi bi-trophy-fill" style={{ fontSize: '4rem', color: 'var(--secondary-glow)', marginBottom: '1rem', display: 'block' }}></i>
                         <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: '0.5rem' }}>RACK-O!</h2>
                         <h3 style={{ opacity: 0.8, marginBottom: '2rem' }}>
@@ -230,7 +198,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 </div>
             )}
 
-            <div className="glass-panel" style={{ padding: '2rem', marginBottom: '2rem' }}>
+            <div className="glass-panel main-board-panel">
                 <div className="game-board-header">
                     <div>
                         <h2 className="game-title">{roomInfo?.display_name || roomInfo?.roomId || 'Game Table'}</h2>
@@ -240,10 +208,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     </div>
 
                     <div className="game-controls">
-                        <div className={`turn-indicator glass-panel ${isMyTurn ? 'pulse' : ''}`} style={{
-                            color: isMyTurn ? 'var(--secondary-glow)' : 'rgba(255,255,255,0.4)',
-                            border: isMyTurn ? '1px solid var(--secondary-glow)' : '1px solid var(--glass-border)'
-                        }}>
+                        <div className={`turn-indicator glass-panel ${isMyTurn ? 'active pulse' : 'waiting'}`}>
                             {isMyTurn ? <><i className="bi bi-star-fill"></i> YOUR TURN</> : 'WAITING...'}
                         </div>
 
@@ -259,34 +224,30 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 {/* Table Cards */}
                 <div className="table-cards-container">
                     <div
-                        className="glass-panel stockpile-card"
+                        className={`glass-panel stockpile-card ${isMyTurn && !game.new_card && !loading ? 'active' : 'disabled'}`}
                         onClick={() => !game.new_card && isMyTurn && !loading && performAction('new_card')}
-                        style={{
-                            opacity: isMyTurn && !game.new_card && !loading ? 1 : 0.6,
-                            cursor: isMyTurn && !game.new_card && !loading ? 'pointer' : 'default',
-                            position: 'relative'
-                        }}>
+                    >
                         {loading && !game.new_card ? (
                             <div className="spinner-border spinner-border-sm text-info" role="status"></div>
                         ) : (
                             <>
                                 <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
                                 {settings.show_closed_cards && game.closed_cards?.length > 0 ? (
-                                    <div className="text-accent" style={{ fontSize: '0.9rem' }}>Top: {game.closed_cards[0]}</div>
+                                    <div className="text-accent stockpile-top-info">Top: {game.closed_cards[0]}</div>
                                 ) : 'STOCKPILE'}
-                                <div style={{ fontWeight: 800 }}>{game.closed_cards?.length || 0}</div>
+                                <div className="stockpile-count">{game.closed_cards?.length || 0}</div>
                             </>
                         )}
                     </div>
 
-                    <div className="game-card table-card open-card" style={{ background: 'var(--card-gradient)' }}>
+                    <div className="game-card table-card open-card">
                         <div className="card-badge">OPEN</div>
                         <div className="card-number">{settings.show_open_cards ? (game.open_cards?.[0] || '?') : '??'}</div>
                     </div>
 
                     {game.new_card && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                            <div className="game-card table-card new-draw-card" style={{ background: 'linear-gradient(135deg, #00d2d3 0%, #01a3a4 100%)' }}>
+                        <div className="new-draw-container">
+                            <div className="game-card table-card new-draw-card">
                                 <div className="card-badge">NEW DRAW</div>
                                 <div className="card-number">
                                     {isMyTurn || settings.show_new_card ? game.new_card : '??'}
@@ -294,9 +255,8 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                             </div>
                             {isMyTurn && (
                                 <button
-                                    className="btn-premium btn-secondary"
+                                    className="btn-premium btn-secondary discard-btn"
                                     disabled={loading}
-                                    style={{ fontSize: '0.7rem', padding: '0.5rem', width: '100%', borderColor: '#ff7675', color: '#ff7675' }}
                                     onClick={() => performAction('selected_card', { value: -1 })}
                                 >
                                     {loading ? (
@@ -347,33 +307,26 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             {/* Players Status Section */}
             <div className="glass-panel opponents-section">
                 <h3 className="section-title">Players Status</h3>
-                <div className="opponents-list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
+                <div className="player-status-grid">
                     {Object.entries(game.players || {}).map(([id]) => (
                         <div
                             key={id}
                             className={`player-status-card ${id === user.uid ? 'local-player' : ''} ${game.turn === id ? 'active-turn' : ''}`}
-                            style={{
-                                padding: '1rem 1.2rem',
-                                border: game.turn === id ? '2px solid var(--accent-orange)' : '1px solid var(--glass-border)',
-                                position: 'relative',
-                                background: id === user.uid ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.02)',
-                                borderRadius: '15px'
-                            }}
                         >
-                            <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                {game.turn === id && <i className="bi bi-circle-fill pulse" style={{ color: 'var(--accent-orange)', fontSize: '0.6rem' }}></i>}
+                            <div className="player-name-wrapper">
+                                {game.turn === id && <i className="bi bi-circle-fill pulse turn-dot"></i>}
                                 <span style={{ color: id === user.uid ? 'var(--secondary-glow)' : 'white' }}>
                                     {playerProfiles[id]?.player_name || id.slice(0, 8)} {id === user.uid && '(You)'}
                                 </span>
                             </div>
 
-                            <div className="player-stats" style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.75rem', opacity: 0.8, marginBottom: '0.8rem' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <div className="player-stats">
+                                <div className="stat-row">
                                     <span>Total Score:</span>
-                                    <strong style={{ color: 'var(--primary-glow)' }}>{totalScores[id] || 0}</strong>
+                                    <strong className="player-score-total">{totalScores[id] || 0}</strong>
                                 </div>
                                 {settings.show_player_score && (
-                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                    <div className="stat-row">
                                         <span>Round Score:</span>
                                         <strong>{roundScores[id] || 0}</strong>
                                     </div>
@@ -382,35 +335,19 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
 
                             <div className="player-mini-rack">
                                 {settings.show_player_cards ? (
-                                    <div style={{ display: 'flex', gap: '3px', overflow: 'hidden' }}>
+                                    <div className="mini-rack">
                                         {game.player_cards[id]?.map((c, idx) => (
-                                            <div
-                                                key={idx}
-                                                className="mini-card"
-                                                style={{
-                                                    flex: 1,
-                                                    height: '18px',
-                                                    background: 'rgba(255,255,255,0.1)',
-                                                    borderRadius: '3px',
-                                                    fontSize: '0.6rem',
-                                                    textAlign: 'center',
-                                                    lineHeight: '18px',
-                                                    color: 'rgba(255,255,255,0.9)',
-                                                    border: '1px solid rgba(255,255,255,0.05)'
-                                                }}
-                                            >
+                                            <div key={idx} className="mini-card">
                                                 {c}
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
-                                    <div className="mini-progress-bar-container" style={{ background: 'rgba(255,255,255,0.05)', height: '6px', borderRadius: '3px', overflow: 'hidden' }}>
-                                        <div style={{
-                                            width: `${(game.player_cards[id]?.length || 0) * 10}%`,
-                                            height: '100%',
-                                            background: 'var(--secondary-glow)',
-                                            transition: 'width 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
-                                        }}></div>
+                                    <div className="mini-progress-container">
+                                        <div
+                                            className="mini-progress-fill"
+                                            style={{ width: `${(game.player_cards[id]?.length || 0) * 10}%` }}
+                                        ></div>
                                     </div>
                                 )}
                             </div>
