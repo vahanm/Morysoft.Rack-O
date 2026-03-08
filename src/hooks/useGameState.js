@@ -181,7 +181,7 @@ export function useGameState() {
         setLoading(true);
         setError(null);
         try {
-            const response = await fetch(`/api.php?${queryParams.toString()}`);
+            const response = await fetch(`https://rack-o.mory-soft.com/api.php?${queryParams.toString()}`);
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
