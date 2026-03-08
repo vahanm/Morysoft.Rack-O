@@ -23,6 +23,28 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 <div className="lobby-info">
                     <p className="invitation-id">Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
                     <p>Players joined: <strong>{playersCount} / 4</strong></p>
+
+                    {roomInfo?.settings && (
+                        <div className="lobby-settings-preview">
+                            <span className="settings-preview-label">Game Settings</span>
+                            <div className="settings-badges">
+                                {Object.entries(roomInfo.settings).map(([key, enabled]) => {
+                                    const labels = {
+                                        show_closed_cards: 'CLOSED',
+                                        show_new_card: 'NEW',
+                                        show_open_cards: 'OPEN',
+                                        show_player_cards: 'OPP C',
+                                        show_player_score: 'OPP S'
+                                    };
+                                    return (
+                                        <div key={key} className={`setting-badge ${enabled ? 'enabled' : ''}`} title={key.replace(/_/g, ' ')}>
+                                            {labels[key] || key.split('_').pop().toUpperCase()}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {isOrganizer ? (
