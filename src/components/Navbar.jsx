@@ -1,15 +1,17 @@
-import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
-const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji, logout }) => {
+const Navbar = ({ rooms, roomId, playerProfile, playerEmoji, logout }) => {
+    const navigate = useNavigate();
+
     return (
         <nav className="glass-panel navbar-main">
-            <div className="nav-brand">
+            <div className="nav-brand" onClick={() => navigate('/rooms')} style={{ cursor: 'pointer' }}>
                 <h2 className="nav-logo">RACK-O ONLINE</h2>
             </div>
 
             <div className="nav-actions">
                 {playerProfile && (
-                    <div className="nav-user-badge">
+                    <div className="nav-user-badge" onClick={() => navigate('/profile')} style={{ cursor: 'pointer' }}>
                         {playerEmoji && (
                             <img
                                 src={playerEmoji.src}
@@ -23,7 +25,7 @@ const Navbar = ({ view, rooms, roomId, setView, playerProfile, playerEmoji, logo
 
                 <button
                     className="btn-premium btn-secondary nav-btn-round"
-                    onClick={() => setView('rules')}
+                    onClick={() => navigate('/rules')}
                     title="How to Play"
                 >
                     <i className="bi bi-question-circle"></i>

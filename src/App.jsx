@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useGameState } from './hooks/useGameState';
 import Navbar from './components/Navbar';
 import RoomList from './components/RoomList';
@@ -10,8 +11,11 @@ import './App.css';
 
 function App() {
     const state = useGameState();
+    const navigate = useNavigate();
+    const location = useLocation();
+
     const {
-        user, view, setView, rooms, roomId, game, history,
+        user, rooms, roomId, game, history,
         roomSettings, playerProfiles, emoji, selectRoom,
         performAction, joinRoom, loading, error, logout, login, register
     } = state;
@@ -23,16 +27,26 @@ function App() {
             console.log("Attempting to join room from URL:", joinId);
             joinRoom(joinId)
                 .then(() => {
-                    // Success - clear URL
                     window.history.replaceState({}, document.title, window.location.pathname);
+                    navigate(`/game/${joinId}`);
                 })
                 .catch(err => {
                     console.error("Failed to join from URL:", err);
-                    // Failure - also clear URL to stop retrying
                     window.history.replaceState({}, document.title, window.location.pathname);
                 });
         }
-    }, [user, roomId]);
+    }, [user, roomId, navigate]);
+
+    // Handle auth redirection
+    useEffect(() => {
+        if (!loading) {
+            if (!user && location.pathname !== '/login') {
+                navigate('/login');
+            } else if (user && location.pathname === '/login') {
+                navigate('/rooms');
+            }
+        }
+    }, [user, loading, location.pathname, navigate]);
 
     const userProfile = (user && playerProfiles) ? playerProfiles[user.uid] : null;
     const emojiArray = Array.isArray(emoji) ? emoji : (emoji ? Object.values(emoji) : []);
@@ -57,16 +71,17 @@ function App() {
         .sort((a, b) => b[1] - a[1])[0];
     const gameMatchWinner = matchWinnerEntry ? matchWinnerEntry[0] : null;
 
-    console.log("[App] State:", { view, hasUser: !!user, roomId, roomsCount: rooms?.length });
+    const handleSelectRoom = (id) => {
+        selectRoom(id);
+        navigate(`/game/${id}`);
+    };
 
     return (
         <div className="App dark-theme">
             {user && (
                 <Navbar
-                    view={view}
                     rooms={rooms}
                     roomId={roomId}
-                    setView={setView}
                     playerProfile={userProfile}
                     playerEmoji={userEmoji}
                     logout={logout}
@@ -74,81 +89,94 @@ function App() {
             )}
 
             <main>
-                {view === 'login' && !user && (
-                    <LoginView
-                        login={login}
-                        register={register}
-                        loading={loading}
-                        error={error}
-                    />
-                )}
+                <Routes>
+                    <Route path="/login" element={
+                        !user ? (
+                            <LoginView
+                                login={login}
+                                register={register}
+                                loading={loading}
+                                error={error}
+                            />
+                        ) : <Navigate to="/rooms" />
+                    } />
 
-                {view === 'rooms' && user && (
-                    <RoomList
-                        rooms={rooms}
-                        roomId={roomId}
-                        onSelectRoom={selectRoom}
-                        performAction={performAction}
-                        playerProfiles={playerProfiles}
-                        joinRoom={joinRoom}
-                    />
-                )}
+                    <Route path="/rooms" element={
+                        user ? (
+                            <RoomList
+                                rooms={rooms}
+                                roomId={roomId}
+                                onSelectRoom={handleSelectRoom}
+                                performAction={performAction}
+                                playerProfiles={playerProfiles}
+                                joinRoom={joinRoom}
+                            />
+                        ) : <Navigate to="/login" />
+                    } />
 
-                {view === 'game' && user && (
-                    <GameBoard
-                        game={game}
-                        roomInfo={rooms ? rooms.find(r => r.roomId === roomId) : null}
-                        user={user}
-                        playerProfiles={playerProfiles}
-                        roundScores={roundScores}
-                        totalScores={totalScores}
-                        matchWinner={gameMatchWinner}
-                        loading={loading}
-                        performAction={performAction}
-                    />
-                )}
+                    <Route path="/game/:id" element={
+                        user ? (
+                            <GameBoardWrapper
+                                game={game}
+                                rooms={rooms}
+                                selectRoom={selectRoom}
+                                user={user}
+                                playerProfiles={playerProfiles}
+                                roundScores={roundScores}
+                                totalScores={totalScores}
+                                matchWinner={gameMatchWinner}
+                                loading={loading}
+                                performAction={performAction}
+                            />
+                        ) : <Navigate to="/login" />
+                    } />
 
-                {view === 'profile' && user && (
-                    <div className="container">
-                        <div className="glass-panel profile-card">
-                            <div className="profile-avatar-wrapper">
-                                {userEmoji ? (
-                                    <img src={userEmoji.src} alt={userEmoji.code} className="profile-avatar-img" />
-                                ) : (
-                                    <i className="bi bi-person-circle profile-avatar-icon"></i>
-                                )}
+                    <Route path="/profile" element={
+                        user ? (
+                            <div className="container">
+                                <div className="glass-panel profile-card">
+                                    <div className="profile-avatar-wrapper">
+                                        {userEmoji ? (
+                                            <img src={userEmoji.src} alt={userEmoji.code} className="profile-avatar-img" />
+                                        ) : (
+                                            <i className="bi bi-person-circle profile-avatar-icon"></i>
+                                        )}
+                                    </div>
+                                    <h2 className="mb-2">Player Profile</h2>
+                                    <div className="profile-name">
+                                        {userProfile?.player_name || 'Anonymous'}
+                                    </div>
+                                    <div className="glass-panel profile-meta-panel">
+                                        <p className="profile-meta-text">Member since 2026</p>
+                                    </div>
+                                    <button className="btn-premium btn-secondary profile-logout-btn" onClick={logout}>
+                                        <i className="bi bi-box-arrow-right"></i> LOGOUT
+                                    </button>
+                                </div>
                             </div>
-                            <h2 className="mb-2">Player Profile</h2>
-                            <div className="profile-name">
-                                {userProfile?.player_name || 'Anonymous'}
-                            </div>
-                            <div className="glass-panel profile-meta-panel">
-                                <p className="profile-meta-text">Member since 2026</p>
-                            </div>
-                            <button className="btn-premium btn-secondary profile-logout-btn" onClick={logout}>
-                                <i className="bi bi-box-arrow-right"></i> LOGOUT
-                            </button>
-                        </div>
-                    </div>
-                )}
+                        ) : <Navigate to="/login" />
+                    } />
 
-                {view === 'settings' && user && (
-                    <div className="container">
-                        <div className="glass-panel settings-card">
-                            <h2 className="mb-4 text-center">App Settings</h2>
-                            <p className="settings-placeholder">Customization and theme options coming soon.</p>
-                        </div>
-                    </div>
-                )}
+                    <Route path="/settings" element={
+                        user ? (
+                            <div className="container">
+                                <div className="glass-panel settings-card">
+                                    <h2 className="mb-4 text-center">App Settings</h2>
+                                    <p className="settings-placeholder">Customization and theme options coming soon.</p>
+                                </div>
+                            </div>
+                        ) : <Navigate to="/login" />
+                    } />
 
-                {view === 'rules' && <RulesView />}
+                    <Route path="/rules" element={<RulesView />} />
+
+                    <Route path="/" element={<Navigate to={user ? "/rooms" : "/login"} />} />
+                </Routes>
             </main>
 
             {user && (
                 <BottomNavigation
-                    view={view}
-                    setView={setView}
-                    hasActiveGame={!!roomId}
+                    roomId={roomId}
                 />
             )}
 
@@ -158,6 +186,22 @@ function App() {
         </div>
     );
 }
+
+// Wrapper to sync roomId from URL
+const GameBoardWrapper = ({ game, rooms, selectRoom, ...props }) => {
+    const { id } = useParams();
+    useEffect(() => {
+        if (id) selectRoom(id);
+    }, [id, selectRoom]);
+
+    return (
+        <GameBoard
+            game={game}
+            roomInfo={rooms ? rooms.find(r => r.roomId === id) : null}
+            {...props}
+        />
+    );
+};
 
 
 

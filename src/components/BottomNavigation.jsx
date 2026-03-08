@@ -1,40 +1,44 @@
-import React from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 
-const BottomNavigation = ({ view, setView, hasActiveGame }) => {
+const BottomNavigation = ({ roomId }) => {
+    const navigate = useNavigate();
+    const hasActiveGame = !!roomId;
+
     return (
         <nav className="bottom-nav">
-            <button
-                className={`nav-item ${view === 'rooms' ? 'active' : ''}`}
-                onClick={() => setView('rooms')}
+            <NavLink
+                to="/rooms"
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             >
                 <i className="bi bi-grid-fill"></i>
                 <span>Rooms</span>
-            </button>
+            </NavLink>
 
             <button
-                className={`nav-item ${view === 'game' ? 'active' : ''}`}
-                onClick={() => setView('game')}
+                className={`nav-item ${window.location.pathname.includes('/game/') ? 'active' : ''}`}
+                onClick={() => hasActiveGame && navigate(`/game/${roomId}`)}
                 disabled={!hasActiveGame}
+                title={!hasActiveGame ? "No active game" : "Go to game"}
             >
                 <i className="bi bi-controller"></i>
                 <span>Game</span>
             </button>
 
-            <button
-                className={`nav-item ${view === 'profile' ? 'active' : ''}`}
-                onClick={() => setView('profile')}
+            <NavLink
+                to="/profile"
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             >
                 <i className="bi bi-person-fill"></i>
                 <span>Profile</span>
-            </button>
+            </NavLink>
 
-            <button
-                className={`nav-item ${view === 'settings' ? 'active' : ''}`}
-                onClick={() => setView('settings')}
+            <NavLink
+                to="/settings"
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             >
                 <i className="bi bi-gear-fill"></i>
                 <span>Settings</span>
-            </button>
+            </NavLink>
         </nav>
     );
 };

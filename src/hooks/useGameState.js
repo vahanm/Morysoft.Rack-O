@@ -17,7 +17,6 @@ import { auth, db } from "../services/firebase";
 
 export function useGameState() {
     const [user, setUser] = useState(null);
-    const [view, setView] = useState('login');
     const [rooms, setRooms] = useState([]);
     const [roomId, setRoomId] = useState(null);
     const [game, setGame] = useState(null);
@@ -33,10 +32,7 @@ export function useGameState() {
         return onAuthStateChanged(auth, (u) => {
             setUser(u);
             if (u) {
-                setView('rooms');
                 registerProfile(u.uid);
-            } else {
-                setView('login');
             }
         });
     }, []);
@@ -117,7 +113,6 @@ export function useGameState() {
 
     const selectRoom = (id) => {
         setRoomId(id);
-        setView('game');
     };
 
     const joinRoom = async (inviteId) => {
@@ -214,8 +209,6 @@ export function useGameState() {
 
     return {
         user,
-        view,
-        setView,
         rooms,
         roomId,
         game,
