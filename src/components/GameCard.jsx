@@ -41,12 +41,6 @@ const GameCard = ({
                 <div className="card-number">
                     {number}
                 </div>
-
-                {isCorrect && (
-                    <div className="correct-indicator">
-                        <i className="bi bi-check-circle-fill"></i>
-                    </div>
-                )}
             </div>
 
             {showSpinner && (

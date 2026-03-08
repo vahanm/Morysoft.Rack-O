@@ -114,6 +114,25 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+.game-card .card-number {
+  font-size: 2.5rem;
+  font-weight: 800;
+  font-family: 'Outfit';
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.game-card .card-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 0.65rem;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 @media (max-width: 1024px) {
   .game-card {
     width: 80px;
@@ -155,25 +174,6 @@ body {
     transform: translateY(-8px) rotate(-1deg);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   }
-}
-
-.game-card .card-number {
-  font-size: 2.5rem;
-  font-weight: 800;
-  font-family: 'Outfit';
-  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-}
-
-.game-card .card-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 0.65rem;
-  background: rgba(0, 0, 0, 0.2);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 700;
-  opacity: 0.7;
 }
 
 /* Layout Utilities */
@@ -1136,4 +1136,14 @@ main {
 
 .seq-normal {
   background: linear-gradient(135deg, #2d3436 0%, #000000 100%) !important;
+}
+
+.game-card.seq-1,
+.game-card.seq-2 {
+  border-radius: 10px 0 0 10px;
+}
+
+.game-card.seq-1+.game-card.seq-1,
+.game-card.seq-2+.game-card.seq-2 {
+  border-radius: 0 10px 10px 0;
 }
