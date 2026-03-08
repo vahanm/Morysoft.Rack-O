@@ -25,52 +25,44 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     <p>Players joined: <strong>{playersCount} / 4</strong></p>
                 </div>
 
-                <div className="sharing-section">
-                    <button
-                        className="btn-premium btn-secondary lobby-invite-btn"
-                        onClick={() => setShowShare(!showShare)}
-                    >
-                        <i className="bi bi-share-fill"></i> {showShare ? 'HIDE INVITE INFO' : 'INVITE FRIENDS'}
-                    </button>
-
-                    {showShare && (
-                        <div className="share-controls">
-                            <div className="qr-container">
-                                <img
-                                    src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`}
-                                    alt="Room QR Code"
-                                    className="qr-image"
-                                />
-                            </div>
-
-                            <div className="share-input-group">
-                                <input
-                                    type="text"
-                                    readOnly
-                                    value={shareUrl}
-                                    className="form-input share-url-input"
-                                />
-                                <button className="btn-premium btn-primary share-copy-btn" onClick={handleCopyLink}>
-                                    <i className="bi bi-clipboard"></i>
-                                </button>
-                            </div>
-                            <p className="share-hint">Share this link or QR code with your friends to join</p>
-                        </div>
-                    )}
-                </div>
-
                 {isOrganizer ? (
-                    <div>
-                        <p className="organizer-hint">As the organizer, you can start the game once players have joined.</p>
-                        <button
-                            className="btn-premium btn-primary"
-                            disabled={playersCount < 2}
-                            onClick={() => performAction('new_game')}
-                        >
-                            <i className="bi bi-play-fill"></i> START GAME
-                        </button>
-                        {playersCount < 2 && <p className="start-error-msg">Need at least 2 players to start</p>}
-                    </div>
+                    <>
+                        <div className="sharing-section">
+                            <div className="share-controls">
+                                <div className="qr-container">
+                                    <img
+                                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shareUrl)}`}
+                                        alt="Room QR Code"
+                                        className="qr-image"
+                                    />
+                                </div>
+
+                                <div className="share-input-group">
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        value={shareUrl}
+                                        className="form-input share-url-input"
+                                    />
+                                    <button className="btn-premium btn-primary share-copy-btn" onClick={handleCopyLink}>
+                                        <i className="bi bi-clipboard"></i>
+                                    </button>
+                                </div>
+                                <p className="share-hint">Share this link or QR code with your friends to join</p>
+                            </div>
+                        </div>
+                        <div>
+                            <p className="organizer-hint">As the organizer, you can start the game once players have joined.</p>
+                            <button
+                                className="btn-premium btn-primary"
+                                disabled={playersCount < 2}
+                                onClick={() => performAction('new_game')}
+                            >
+                                <i className="bi bi-play-fill"></i> START GAME
+                            </button>
+                            {playersCount < 2 && <p className="start-error-msg">Need at least 2 players to start</p>}
+                        </div>
+                    </>
                 ) : (
                     <div className="lobby-invite-status">
                         <div className="spinner-border spinner-border-sm text-info lobby-spinner" role="status"></div>

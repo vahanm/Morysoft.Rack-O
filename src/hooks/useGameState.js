@@ -168,7 +168,7 @@ export function useGameState() {
 
     const performAction = async (action, params = {}) => {
         if (!user) return;
-        if (!roomId && action !== 'new_room' && action !== 'update_player') return;
+        if (!roomId && !['new_room', 'update_player', 'join_room'].includes(action)) return;
 
         const queryParams = new URLSearchParams({
             room: roomId || '',

@@ -19,13 +19,18 @@ function App() {
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         const joinId = urlParams.get('join');
-        if (joinId && user && !roomId) {
+        if (joinId && user && roomId !== joinId) {
             console.log("Attempting to join room from URL:", joinId);
-            joinRoom(joinId).catch(err => {
-                console.error("Failed to join from URL:", err);
-                // Clear the URL parameter so it doesn't keep trying
-                window.history.replaceState({}, document.title, window.location.pathname);
-            });
+            joinRoom(joinId)
+                .then(() => {
+                    // Success - clear URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                })
+                .catch(err => {
+                    console.error("Failed to join from URL:", err);
+                    // Failure - also clear URL to stop retrying
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                });
         }
     }, [user, roomId]);
 
