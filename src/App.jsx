@@ -84,7 +84,12 @@ function App() {
             )}
 
             <main>
-                <Suspense fallback={<div className="loading-placeholder">Loading...</div>}>
+                <Suspense fallback={
+                    <div className="loading-placeholder">
+                        <div className="loading-spinner-rings"></div>
+                        <span>Initializing Rack-O...</span>
+                    </div>
+                }>
                     <Routes>
                         <Route path="/rooms" element={
                             user ? (

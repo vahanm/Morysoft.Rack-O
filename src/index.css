@@ -277,11 +277,26 @@ body {
 
 .is-top-card {
   border-color: var(--primary-glow) !important;
-  background: rgba(108, 92, 231, 0.15) !important;
+  background: rgba(108, 92, 231, 0.25) !important;
   color: white !important;
-  box-shadow: 0 0 15px rgba(108, 92, 231, 0.2);
+  box-shadow: 0 0 15px rgba(108, 92, 231, 0.4);
   position: relative;
   font-weight: 800;
+  animation: top-card-glow 2s infinite ease-in-out;
+}
+
+@keyframes top-card-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgba(108, 92, 231, 0.3);
+    transform: scale(1);
+  }
+
+  50% {
+    box-shadow: 0 0 20px rgba(108, 92, 231, 0.6);
+    transform: scale(1.05);
+  }
 }
 
 .is-top-card::after {
@@ -1401,11 +1416,49 @@ main {
 /* Auth Modal & Loading */
 .loading-placeholder {
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
-  height: 50vh;
-  opacity: 0.5;
-  font-style: italic;
+  height: 60vh;
+  gap: 1.5rem;
+  color: var(--primary-glow);
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+
+.loading-spinner-rings {
+  width: 50px;
+  height: 50px;
+  border: 3px solid rgba(108, 92, 231, 0.1);
+  border-top: 3px solid var(--primary-glow);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  position: relative;
+}
+
+.loading-spinner-rings::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  border: 3px solid rgba(0, 210, 211, 0.1);
+  border-top: 3px solid var(--secondary-glow);
+  border-radius: 50%;
+  animation: spin 1.5s linear infinite reverse;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .auth-modal-overlay {

@@ -39,6 +39,15 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 <div className="lobby-info">
                     <p className="invitation-id">Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
                     <p>Players joined: <strong>{playersCount} / 4</strong></p>
+                    <div className="lobby-players-list">
+                        {roomInfo?.players && Object.keys(roomInfo.players).map(uid => (
+                            <div key={uid} className="lobby-player-tag">
+                                {uid === roomInfo.organizer && <i className="bi bi-person-workspace organizer-icon" title="Organizer"></i>}
+                                <span>{playerProfiles[uid]?.player_name || 'Joining...'}</span>
+                                {uid === user.uid && <small> (You)</small>}
+                            </div>
+                        ))}
+                    </div>
 
                     {roomInfo?.settings && (
                         <div className="lobby-settings-preview">
