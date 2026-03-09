@@ -304,6 +304,20 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     )}
                 </div>
 
+                {/* Discard History */}
+                {settings.show_open_cards && game.open_cards?.length > 1 && (
+                    <div className="discard-history-section">
+                        <h4 className="section-title history-title">Discard History</h4>
+                        <div className="discard-history-list">
+                            {game.open_cards.slice(1).map((num, i) => (
+                                <div key={i} className="history-card">
+                                    {num}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {/* My Hand */}
                 <h3 className="section-title rack-header">
                     YOUR RACK {settings.show_player_score && (
