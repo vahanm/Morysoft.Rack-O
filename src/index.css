@@ -1581,12 +1581,17 @@ main {
     border-right: none;
   }
 
+  .room-card.active {
+    border-left: none;
+    border-right: none;
+  }
+
   .navbar-main {
     top: 0;
     margin-top: 0;
   }
 
-  .game-board-main.container {
+  .container {
     padding: 1rem 0;
   }
 
