@@ -255,6 +255,20 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     </div>
                 </div>
 
+                {/* Stockpile History (at top) */}
+                {settings.show_closed_cards && game.closed_cards?.length > 0 && (
+                    <div className="history-section at-top">
+                        <h4 className="section-title history-title">Stockpile Sequence</h4>
+                        <div className="history-list stockpile-list">
+                            {game.closed_cards.map((num, i) => (
+                                <div key={i} className={`history-card stockpile-hist-card ${i === 0 ? 'is-top-card' : ''}`}>
+                                    {num}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {/* Table Cards */}
                 <div className="table-cards-container">
                     <div
@@ -266,9 +280,7 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                         ) : (
                             <>
                                 <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
-                                {settings.show_closed_cards && game.closed_cards?.length > 0 ? (
-                                    <div className="text-accent stockpile-top-info">Top: {game.closed_cards[0]}</div>
-                                ) : 'STOCKPILE'}
+                                RACK-O DECK
                                 <div className="stockpile-count">{game.closed_cards?.length || 0}</div>
                             </>
                         )}
@@ -304,13 +316,13 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     )}
                 </div>
 
-                {/* Discard History */}
+                {/* Discard History (at bottom) */}
                 {settings.show_open_cards && game.open_cards?.length > 1 && (
-                    <div className="discard-history-section">
+                    <div className="history-section at-bottom">
                         <h4 className="section-title history-title">Discard History</h4>
-                        <div className="discard-history-list">
+                        <div className="history-list discard-list">
                             {game.open_cards.slice(1).map((num, i) => (
-                                <div key={i} className="history-card">
+                                <div key={i} className="history-card discard-hist-card">
                                     {num}
                                 </div>
                             ))}

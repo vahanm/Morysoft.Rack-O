@@ -214,10 +214,18 @@ body {
   font-size: 3rem;
 }
 
-.discard-history-section {
-  margin-top: -1.5rem;
+.history-section {
   margin-bottom: 3rem;
   text-align: center;
+}
+
+.history-section.at-top {
+  margin-top: -1rem;
+  margin-bottom: 2rem;
+}
+
+.history-section.at-bottom {
+  margin-top: -1.5rem;
 }
 
 .history-title {
@@ -227,7 +235,7 @@ body {
   margin-bottom: 0.5rem !important;
 }
 
-.discard-history-list {
+.history-list {
   display: flex;
   gap: 0.5rem;
   justify-content: center;
@@ -253,8 +261,41 @@ body {
 
 .history-card:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 1);
+  transform: translateY(-2px);
+}
+
+.stockpile-hist-card:hover {
   border-color: var(--primary-glow);
+  box-shadow: 0 0 10px rgba(108, 92, 231, 0.3);
+}
+
+.discard-hist-card:hover {
+  border-color: var(--secondary-glow);
+  box-shadow: 0 0 10px rgba(0, 210, 211, 0.3);
+}
+
+.is-top-card {
+  border-color: var(--primary-glow) !important;
+  background: rgba(108, 92, 231, 0.15) !important;
+  color: white !important;
+  box-shadow: 0 0 15px rgba(108, 92, 231, 0.2);
+  position: relative;
+  font-weight: 800;
+}
+
+.is-top-card::after {
+  content: 'TOP';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--primary-glow);
+  color: white;
+  font-size: 0.4rem;
+  padding: 1px 4px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
 }
 
 .section-title {
@@ -1533,7 +1574,7 @@ main {
     gap: 0.1rem;
   }
 
-  .discard-history-section {
+  .history-section {
     margin-bottom: 2rem;
   }
 
