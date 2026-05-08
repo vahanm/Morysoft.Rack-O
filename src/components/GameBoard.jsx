@@ -352,25 +352,29 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     {myCards.map((num, i) => {
                         const { sequence, isCorrect } = getCardStatus(num, i, myCards);
                         return (
-                            <GameCard
-                                key={i}
-                                number={num}
-                                index={i}
-                                score={(i + 1) * 5}
-                                isCorrect={isCorrect}
-                                sequence={sequence}
-                                disabled={!isMyTurn || !!winner}
-                                isLoading={loading}
-                                showSpinner={pendingIndex === i}
-                                onClick={async (idx) => {
-                                    setPendingIndex(idx);
-                                    try {
-                                        await performAction('selected_card', { value: idx });
-                                    } finally {
-                                        setPendingIndex(null);
-                                    }
-                                }}
-                            />
+                            <div key={i} className="rack-slot" style={{ zIndex: 10 - i }}>
+                                <div className="rack-slot-score">{i === 0 ? '5' : (i === 1 ? '10' : (i + 1) * 5)}</div>
+                                <GameCard
+                                    number={num}
+                                    index={i}
+                                    score={(i + 1) * 5}
+                                    isCorrect={isCorrect}
+                                    sequence={sequence}
+                                    disabled={!isMyTurn || !!winner}
+                                    isLoading={loading}
+                                    showSpinner={pendingIndex === i}
+                                    maxCards={20 + (playersIds.length * 10)}
+                                    isRackCard={true}
+                                    onClick={async (idx) => {
+                                        setPendingIndex(idx);
+                                        try {
+                                            await performAction('selected_card', { value: idx });
+                                        } finally {
+                                            setPendingIndex(null);
+                                        }
+                                    }}
+                                />
+                            </div>
                         );
                     })}
                 </div>

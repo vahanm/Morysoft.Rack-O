@@ -9,13 +9,17 @@ const GameCard = ({
     disabled,
     isLoading,
     showSpinner,
-    onClick
+    onClick,
+    maxCards = 60,
+    isRackCard = false
 }) => {
     const getSequenceClass = (seq) => {
         if (seq === 1) return 'seq-1';
         if (seq === 2) return 'seq-2';
         return 'seq-normal';
     };
+
+    const marginLeftPct = isRackCard ? ((number - 1) / Math.max(1, maxCards - 1)) * 85 : 0;
 
     return (
         <button
@@ -30,11 +34,13 @@ const GameCard = ({
                 '--content-opacity': showSpinner ? 0.3 : 1
             }}
         >
-            <div className="card-content-wrapper">
-                <div className="card-badge">
-                    {score} <span className="card-badge-unit">PTS</span>
-                </div>
-                <div className="card-number">
+            <div className="card-content-wrapper" style={isRackCard ? { width: '100%', display: 'flex' } : {}}>
+                {!isRackCard && (
+                    <div className="card-badge">
+                        {score} <span className="card-badge-unit">PTS</span>
+                    </div>
+                )}
+                <div className="card-number" style={isRackCard ? { marginLeft: `${marginLeftPct}%`, fontSize: '1.4rem', lineHeight: '1' } : {}}>
                     {number}
                 </div>
             </div>
