@@ -15,6 +15,7 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
     const handleCreateRoom = () => {
         performAction('new_room', {
             display_name: roomDisplayName,
+            created_at: new Date().toISOString(),
             ...settings
         });
         setIsModalOpen(false);
@@ -123,6 +124,12 @@ const RoomList = ({ rooms, roomId, onSelectRoom, performAction, playerProfiles, 
                                 <i className="bi bi-person-badge"></i>
                                 <span>Organizer: <strong>{playerProfiles?.[room.organizer]?.player_name || 'Anonymous'}</strong></span>
                             </div>
+                            {room.created_at && (
+                                <div className="detail-item">
+                                    <i className="bi bi-calendar-event"></i>
+                                    <span>Created: <strong>{new Date(room.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong></span>
+                                </div>
+                            )}
                         </div>
 
                         <div className="settings-badges">

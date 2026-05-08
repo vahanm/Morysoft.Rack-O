@@ -39,6 +39,9 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 <div className="lobby-info">
                     <p className="invitation-id">Invitation ID: <strong>{roomInfo?.roomId}</strong></p>
                     <p>Players joined: <strong>{playersCount} / 4</strong></p>
+                    {roomInfo?.created_at && (
+                        <p className="room-created-at">Created: <strong>{new Date(roomInfo.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong></p>
+                    )}
                     <div className="lobby-players-list">
                         {roomInfo?.players && Object.keys(roomInfo.players).map(uid => (
                             <div key={uid} className="lobby-player-tag">

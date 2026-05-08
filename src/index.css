@@ -769,7 +769,8 @@ main {
   opacity: 0.8;
 }
 
-.invitation-id {
+.invitation-id,
+.room-created-at {
   font-size: 0.9rem;
   opacity: 0.6;
 }
