@@ -183,10 +183,6 @@ function App() {
                     />
                 )
             }
-
-            <footer className={`app-footer ${user ? 'app-footer-spacing' : 'app-footer-no-spacing'}`}>
-                RACK-O ONLINE &bull; 2026 EDITION &bull; REACT POWERED
-            </footer>
         </div >
     );
 }

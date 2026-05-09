@@ -6,7 +6,7 @@ const Navbar = ({ rooms, roomId, playerProfile, playerEmoji, logout }) => {
     return (
         <nav className="glass-panel navbar-main">
             <div className="nav-brand" onClick={() => navigate('/rooms')} style={{ cursor: 'pointer' }}>
-                <h2 className="nav-logo">RACK-O ONLINE</h2>
+                <h2 className="nav-logo">RACK-O</h2>
             </div>
 
             <div className="nav-actions">

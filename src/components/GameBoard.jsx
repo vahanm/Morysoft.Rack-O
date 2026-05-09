@@ -244,6 +244,9 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 </div>
             )}
 
+            <div className={`turn-indicator glass-panel ${isMyTurn ? 'active pulse' : 'waiting'}`}>
+                {isMyTurn ? <><i className="bi bi-star-fill"></i> YOUR TURN</> : 'WAITING...'}
+            </div>
             <div className="glass-panel main-board-panel">
                 <div className="game-board-header">
                     <div>
@@ -254,10 +257,6 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                     </div>
 
                     <div className="game-controls">
-                        <div className={`turn-indicator glass-panel ${isMyTurn ? 'active pulse' : 'waiting'}`}>
-                            {isMyTurn ? <><i className="bi bi-star-fill"></i> YOUR TURN</> : 'WAITING...'}
-                        </div>
-
                         <button
                             className="btn-premium btn-primary btn-new-game"
                             onClick={() => performAction('new_game')}
@@ -274,6 +273,20 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                         <div className="history-list stockpile-list">
                             {game.closed_cards.map((num, i) => (
                                 <div key={i} className={`history-card stockpile-hist-card ${i === 0 ? 'is-top-card' : ''}`}>
+                                    {num}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Discard History (at bottom) */}
+                {settings.show_open_cards && game.open_cards?.length > 1 && (
+                    <div className="history-section at-bottom">
+                        <h4 className="section-title history-title">Discard History</h4>
+                        <div className="history-list discard-list">
+                            {game.open_cards.slice(1).map((num, i) => (
+                                <div key={i} className="history-card discard-hist-card">
                                     {num}
                                 </div>
                             ))}
@@ -327,20 +340,6 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                         </div>
                     )}
                 </div>
-
-                {/* Discard History (at bottom) */}
-                {settings.show_open_cards && game.open_cards?.length > 1 && (
-                    <div className="history-section at-bottom">
-                        <h4 className="section-title history-title">Discard History</h4>
-                        <div className="history-list discard-list">
-                            {game.open_cards.slice(1).map((num, i) => (
-                                <div key={i} className="history-card discard-hist-card">
-                                    {num}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
 
                 {/* My Hand */}
                 <h3 className="section-title rack-header">

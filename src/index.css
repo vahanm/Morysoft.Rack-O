@@ -177,9 +177,16 @@ body {
 }
 
 .turn-indicator {
-  padding: 0.5rem 1rem;
-  font-size: 0.9rem;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8rem;
   font-weight: 700;
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  border-radius: 20px;
 }
 
 .btn-new-game {
@@ -384,7 +391,7 @@ body {
   justify-content: flex-start;
   align-items: flex-start;
   padding-top: 8px;
-  box-shadow: 0 -4px 10px rgba(0,0,0,0.3);
+  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.3);
 }
 
 .rack-container .card-content-wrapper {
@@ -1619,14 +1626,15 @@ main {
   .navbar-main {
     top: 0;
     margin-top: 0;
+    margin-bottom: 1px;
   }
 
   .container {
-    padding: 1rem 0;
+    padding: 1px 0;
   }
 
   .main-board-panel {
-    padding: 0.7rem;
+    padding: 1px 0.7rem;
   }
 
   .game-card {
