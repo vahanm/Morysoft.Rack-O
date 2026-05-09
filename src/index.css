@@ -185,7 +185,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 1000;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
   border-radius: 20px;
 }
 
@@ -950,8 +950,18 @@ main {
   font-size: 0.7rem !important;
   padding: 0.5rem !important;
   width: 100%;
+  background: #ff7675 !important;
   border-color: #ff7675 !important;
-  color: #ff7675 !important;
+  color: white !important;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(255, 118, 117, 0.3);
+}
+
+.discard-btn:hover {
+  background: #d63031 !important;
+  border-color: #d63031 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(255, 118, 117, 0.4);
 }
 
 .correct-indicator {
@@ -1521,7 +1531,7 @@ main {
 
 /* Hover devices */
 @media (hover: hover) {
-  .game-card:hover {
+  .game-card:not(:disabled):not(.disabled):hover {
     transform: translateY(-8px) rotate(-1deg);
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
   }

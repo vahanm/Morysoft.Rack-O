@@ -295,40 +295,26 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 )}
 
                 {/* Table Cards */}
-                <div className="table-cards-container">
-                    <div
-                        className={`glass-panel stockpile-card ${isMyTurn && !game.new_card && !loading ? 'active' : 'disabled'}`}
-                        onClick={() => !game.new_card && isMyTurn && !loading && performAction('new_card')}
-                    >
-                        {loading && !game.new_card ? (
-                            <div className="spinner-border spinner-border-sm text-info" role="status"></div>
-                        ) : (
-                            <>
-                                <i className="bi bi-stack" style={{ fontSize: '2rem', marginBottom: '0.5rem' }}></i>
-                                RACK-O DECK
-                                <div className="stockpile-count">{game.closed_cards?.length || 0}</div>
-                            </>
-                        )}
-                    </div>
-
-                    <div className="game-card table-card open-card">
-                        <div className="card-badge">OPEN</div>
-                        <div className="card-number">{settings.show_open_cards ? (game.open_cards?.[0] || '?') : '??'}</div>
-                    </div>
-
+                <div className="table-cards-container rack-container">
                     {game.new_card && (
-                        <div className="new-draw-container">
-                            <div className="game-card table-card new-draw-card">
-                                <div className="card-badge">NEW DRAW</div>
-                                <div className="card-number">
-                                    {isMyTurn || settings.show_new_card ? game.new_card : '??'}
-                                </div>
-                            </div>
+                        <div className="rack-slot" style={{ zIndex: 12 }}>
+                            <div className="rack-slot-score" style={{ fontSize: '0.8rem', color: '#00d2d3' }}>NEW</div>
+                            <GameCard
+                                number={isMyTurn || settings.show_new_card ? game.new_card : '??'}
+                                index={-2}
+                                sequence={1}
+                                disabled={!isMyTurn}
+                                isLoading={false}
+                                maxCards={20 + (playersIds.length * 10)}
+                                isRackCard={true}
+                                style={{ boxShadow: 'none' }}
+                            />
                             {isMyTurn && (
                                 <button
                                     className="btn-premium btn-secondary discard-btn"
                                     disabled={loading}
                                     onClick={() => performAction('selected_card', { value: -1 })}
+                                    style={{ position: 'absolute', bottom: '10px', right: '10px', width: 'auto', padding: '0.4rem 0.8rem', fontSize: '0.75rem', zIndex: 20 }}
                                 >
                                     {loading ? (
                                         <div className="spinner-border spinner-border-sm" role="status"></div>
@@ -339,6 +325,38 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                             )}
                         </div>
                     )}
+
+                    <div className="rack-slot" style={{ zIndex: 11 }}>
+                        <div className="rack-slot-score" style={{ fontSize: '0.8rem' }}>OPEN</div>
+                        <GameCard
+                            number={settings.show_open_cards ? (game.open_cards?.[0] || '?') : '??'}
+                            index={-1}
+                            sequence={0}
+                            disabled={true}
+                            isLoading={false}
+                            maxCards={20 + (playersIds.length * 10)}
+                            isRackCard={true}
+                            style={{ boxShadow: 'none' }}
+                        />
+                    </div>
+
+                    <div className="rack-slot" style={{ zIndex: 10 }}>
+                        <div className="rack-slot-score" style={{ fontSize: '0.8rem' }}>DECK</div>
+                        <div
+                            className={`game-card ${isMyTurn && !game.new_card && !loading ? 'active' : 'disabled'} seq-normal`}
+                            onClick={() => !game.new_card && isMyTurn && !loading && performAction('new_card')}
+                            style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'flex-start', padding: '10px 20px', borderRadius: '12px', opacity: (isMyTurn && !game.new_card && !loading) ? 1 : 0.6, cursor: (isMyTurn && !game.new_card && !loading) ? 'pointer' : 'default', borderStyle: 'dashed' }}
+                        >
+                            {loading && !game.new_card ? (
+                                <div className="spinner-border spinner-border-sm text-info" role="status"></div>
+                            ) : (
+                                <div style={{ display: 'flex', width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}><i className="bi bi-stack" style={{ marginRight: '8px' }}></i> DECK</span>
+                                    <span style={{ fontSize: '1.2rem', color: 'var(--primary-glow)' }}>{game.closed_cards?.length || 0}</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
                 {/* My Hand */}

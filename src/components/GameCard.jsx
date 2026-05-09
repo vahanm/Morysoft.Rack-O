@@ -10,6 +10,7 @@ const GameCard = ({
     isLoading,
     showSpinner,
     onClick,
+    style,
     maxCards = 60,
     isRackCard = false
 }) => {
@@ -19,15 +20,16 @@ const GameCard = ({
         return 'seq-normal';
     };
 
-    const marginLeftPct = isRackCard ? ((number - 1) / Math.max(1, maxCards - 1)) * 85 : 0;
+    const marginLeftPct = isRackCard && typeof number === 'number' ? ((number - 1) / Math.max(1, maxCards - 1)) * 85 : 0;
 
     return (
         <button
             type="button"
             className={`game-card ${disabled ? 'disabled' : ''} ${isCorrect ? 'correct' : ''} ${isLoading ? 'loading' : ''} ${getSequenceClass(sequence)}`}
-            onClick={() => !disabled && !isLoading && onClick(index)}
+            onClick={() => !disabled && !isLoading && onClick && onClick(index)}
             disabled={disabled || isLoading}
             style={{
+                ...style,
                 '--card-opacity': (disabled || (isLoading && !showSpinner)) ? 0.6 : 1,
                 '--card-border': isCorrect ? '2px solid #00d2d3' : (showSpinner ? '2px solid var(--secondary-glow)' : '1px solid rgba(255,255,255,0.1)'),
                 '--content-filter': isLoading ? 'blur(2px)' : 'none',
