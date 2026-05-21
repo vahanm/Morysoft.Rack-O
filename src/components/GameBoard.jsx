@@ -131,6 +131,22 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
     const myCards = game.player_cards[user.uid] || [];
     const playersIds = game.players ? Object.keys(game.players) : (game.player_cards ? Object.keys(game.player_cards) : (roomInfo?.players ? Object.keys(roomInfo.players) : []));
     const isMyTurn = game.turn === user.uid;
+    const turnPlayerName = playerProfiles[game.turn]?.player_name || (game.turn ? game.turn.slice(0, 8) : 'Someone');
+    let turnsBeforeMeText = "";
+
+    if (!isMyTurn && playersIds.length > 1) {
+        const myIndex = playersIds.indexOf(user.uid);
+        const currentTurnIndex = playersIds.indexOf(game.turn);
+        if (myIndex !== -1 && currentTurnIndex !== -1) {
+            const turnsBeforeMe = (myIndex - currentTurnIndex + playersIds.length) % playersIds.length - 1;
+            if (turnsBeforeMe === 0) {
+                turnsBeforeMeText = "You are next!";
+            } else {
+                turnsBeforeMeText = `${turnsBeforeMe} player${turnsBeforeMe > 1 ? 's' : ''} before you`;
+            }
+        }
+    }
+
     const winner = game.winner || false;
     const settings = roomInfo?.settings || {
         show_closed_cards: false,
@@ -159,7 +175,6 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 isCorrect = cumulativeCorrect;
             }
 
-            // Consecutive Run logic (for alternating colors)
             if (current === prev + 1 || current === next - 1) {
                 if (!inRun && current === next - 1) {
                     colorIndex = (colorIndex + 1) % 2;
@@ -170,27 +185,15 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             }
         }
 
-        // Final sequence coloring bit
         const nc = i < 9 ? cards[i + 1] : -1;
         const pc = i > 0 ? cards[i - 1] : -1;
-        let sequence = 0;
-        if (n === nc - 1 || n === pc + 1) {
-            // We need to keep the state for THIS specific card
-            // actually, the color index logic needs careful tracking. 
-            // simplest: use (colorIndex + 1) for the run color.
-        }
-
-        // Simpler consecutive logic for now:
+        
         let runColor = 0;
-        let lastRunEnd = -1;
         for (let j = 0; j <= i; j++) {
             if (cards[j] === cards[j - 1] + 1) {
                 // still in same run
             } else if (cards[j] === cards[j + 1] - 1) {
-                // start of new run
                 runColor = (runColor + 1) % 2;
-            } else {
-                // not in run
             }
         }
 
@@ -245,7 +248,14 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
             )}
 
             <div className={`turn-indicator glass-panel ${isMyTurn ? 'active pulse' : 'waiting'}`}>
-                {isMyTurn ? <><i className="bi bi-star-fill"></i> YOUR TURN</> : 'WAITING...'}
+                {isMyTurn ? (
+                    <><i className="bi bi-star-fill"></i> YOUR TURN</>
+                ) : (
+                    <span>
+                        <i className="bi bi-person-fill"></i> {turnPlayerName}'s turn
+                        {turnsBeforeMeText && <small style={{ opacity: 0.8, marginLeft: '8px' }}>({turnsBeforeMeText})</small>}
+                    </span>
+                )}
             </div>
             <div className="glass-panel main-board-panel">
                 <div className="game-board-header">
