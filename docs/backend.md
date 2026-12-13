@@ -2,8 +2,9 @@
 
 Status: **design approved 2026-12-13; being built on `feature/backend-v2`.** Done: the tables
 (`server/api/private/schema.php`), the rules module (`rules.php`), the API endpoints (`server/api/v1/`, service in
-`game.php`, views in `live.php`), with tests (`npm run test:server`). Not built: the Firebase writer (the views are
-made, nothing is sent yet), account deletion, the app, the import. Not deployed anywhere. The running game still uses
+`game.php`, views in `live.php`), the Firebase writer and account deletion (`firebase.php`), the database rules
+(`database.rules.json`), with tests (`npm run test:server`). Not built: the app, the import. Not deployed anywhere;
+the rules are not deployed either. The running game still uses
 the 2023 API (`architecture.md`).
 Decisions behind it: `decisions.md` (2026-12-13).
 
@@ -160,8 +161,15 @@ live/
 
 - The API answers with the same views: `{table, hand}` (and `history` for `room.php`).
 - Lobby: `members` and `table/room` exist, `round` is null.
-- When a match ends, or a room has been idle for 30 days, PHP deletes `live/rooms/{code}` and `live/hands/{code}`.
-  The history is read from the API.
+- Every publish sends the room's whole live state in one `PATCH` (`firebase_live_write`): members, table, hands and
+  each member's `users/{uid}/rooms/{code}` entry (`{name, status, my_turn, organizer, players, updated}`); players
+  who left get their entry removed. So any later publish repairs an earlier one that failed.
+- A failed write never undoes the saved change: it is logged, `live_move_no` stays behind, and `room.php` (which the
+  app reads when it opens a room) sends it again.
+- A closed room (the last member left) is removed from `live/`. The history is read from the API. Rooms that stay
+  open but idle are not cleaned up yet (`planned.md`).
+- PHP signs in to Google with the service account (JWT bearer grant, scopes: Realtime Database, Identity Toolkit),
+  and keeps the access token until a minute before it expires (memory and `private/cache/`).
 
 ### Database rules
 ```json
@@ -177,8 +185,13 @@ live/
   }
 }
 ```
-Kept in the repo as `database.rules.json` and deployed with `firebase deploy --only database` (the user deploys).
-The old top-level `rooms`, `players`, `emoji` nodes are removed after the import.
+Kept in the repo as `database.rules.json`, with its own config `firebase.database.json`, so the hosting deploy
+(`npm run deploy`, `firebase.json`) never deploys the rules. The user deploys them:
+`firebase deploy --only database --config firebase.database.json --project {project}`.
+**Deploying them to `rack-o` stops the 2023 game**, whose app reads the top-level `rooms`, `players` and `emoji`:
+deploy them there only when the new app goes live. The old nodes are removed after the import. Not tested in the
+Firebase emulator (it needs Java, not installed); a test checks the file's structure (deny by default, reads only,
+each read needs a login).
 
 ## API (PHP, `server/api/v1/`, one file per endpoint as in the studio backend)
 Every request: `Authorization: Bearer {Firebase ID token}`. PHP checks the RS256 signature against Google's public keys
@@ -201,7 +214,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `POST round-start.php` `{code}` | organizer: deal to the members (2 or more); starts a match when none is open |
 | `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
-| `POST account-delete.php` | delete the player (see Privacy) *(not built: needs the Firebase admin calls)* |
+| `POST account-delete.php` | delete the player (see Privacy); 409 `round_in_play` (with the room `code`) while a round of theirs is played; 502 `login_not_deleted` when the game data is gone but Firebase refused, so the app asks again |
 
 - Answers: 200 with the views (`{table, hand}`), or an error `{error: reason}`: 400 `bad_request`, `bad_name`,
   `bad_emoji`; 401 `unauthorized`; 403 `not_organizer`; 404 `room_not_found` (also for rooms the player is not in);
@@ -251,9 +264,11 @@ PHP's built-in server. The app has no rules code: scores come in the views (`sco
 ## Privacy
 - Stored: Firebase uid, name, emoji, rooms, moves and scores (MariaDB); email and password hash (Firebase Auth);
   short-lived live views (Firebase). No analytics.
-- Account deletion: delete the Firebase Auth user (Admin API), delete `players`, replace the uid in the history with
-  a placeholder (`deleted-{n}`) so other players' totals stay, remove the live nodes. Within 30 days of a request
-  (studio rule); in-app button calls `account-delete.php`.
+- Account deletion (`delete_account`, `account-delete.php`): refused while one of the player's rooms has a round in
+  play (no round loses a player); leaves every room (organizer role passed on, empty rooms closed); replaces the uid
+  everywhere in the history with one random placeholder (`deleted-` + 12 hex) so other players' scores and totals
+  stay; deletes the profile; removes `live/users/{uid}` and republishes the rooms; deletes the Firebase Auth account
+  (Identity Toolkit `accounts:delete`). Requests by email: within 30 days (studio rule); the app gets a button.
 
 ## Moving from today's data
 A one-off import script reads the current Firebase `rooms` and `players`: profiles → `players`; rooms → `rooms`,

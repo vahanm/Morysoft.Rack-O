@@ -18,3 +18,5 @@ dist
 server/api/private/config.php
 .local/
 server/api/private/cache/
+server/api/private/service-account*.json
+server/api/private/*adminsdk*.json

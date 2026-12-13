@@ -21,6 +21,9 @@ const SETTINGS = [
     'show_scores' => true,
 ];
 
+// A deleted account's uid is replaced in the history by this prefix and a random id (delete_account).
+const DELETED_PREFIX = 'deleted-';
+
 // ---- Database helpers ----
 
 function q(string $sql, array $args = []): PDOStatement
@@ -345,6 +348,8 @@ function room_detail(string $uid, array $input): array
 {
     $room = find_room(input_code($input));
     require_member($room, $uid, false);
+    // The app reads room.php when it opens a room: a good moment to repair a live view that failed to send.
+    republish_if_behind($room);
     return room_state((int) $room['id'], $uid) + ['history' => room_history((int) $room['id'])];
 }
 
@@ -361,7 +366,9 @@ function room_history(int $roomId): array
     $players = [];
     foreach (rows("SELECT rp.uid, rp.seat, rp.left_at, COALESCE(p.name, 'Player') AS name, p.emoji
             FROM room_players rp LEFT JOIN players p ON p.uid = rp.uid WHERE rp.room_id = ? ORDER BY rp.seat", [$roomId]) as $row) {
-        $players[$row['uid']] = ['name' => $row['name'], 'emoji' => $row['emoji'], 'left' => $row['left_at'] !== null];
+        $deleted = strpos($row['uid'], DELETED_PREFIX) === 0;
+        $players[$row['uid']] = ['name' => $deleted ? null : $row['name'], 'emoji' => $deleted ? null : $row['emoji'],
+            'left' => $row['left_at'] !== null, 'deleted' => $deleted];
     }
     $matches = [];
     foreach (rows('SELECT * FROM matches WHERE room_id = ? ORDER BY number', [$roomId]) as $match) {
@@ -571,4 +578,62 @@ function stop_round(string $uid, array $input): array
     });
     publish_room($roomId);
     return room_state($roomId, $uid);
+}
+
+// ---- Account deletion (docs/backend.md, Privacy) ----
+
+// Deletes the player: leaves every room (refused while one of them has a round in play, so no round loses a
+// player), replaces the uid in the history with a placeholder so other players' totals stay, deletes the profile,
+// removes the live entries and deletes the Firebase Auth account (email and password).
+function delete_account(string $uid): array
+{
+    $placeholder = DELETED_PREFIX . bin2hex(random_bytes(6));
+    $roomIds = transaction(function () use ($uid, $placeholder): array {
+        $roomIds = [];
+        foreach (rows('SELECT room_id FROM room_players WHERE uid = ? AND left_at IS NULL', [$uid]) as $row) {
+            $room = one('SELECT * FROM rooms WHERE id = ?' . for_update(), [(int) $row['room_id']]);
+            if (round_in_play($room)) {
+                throw new ApiError(409, 'round_in_play', ['code' => $room['code']]);
+            }
+            q('UPDATE room_players SET left_at = ? WHERE room_id = ? AND uid = ?', [utc_now(), (int) $room['id'], $uid]);
+            $members = active_members((int) $room['id']);
+            if (!$members) {
+                q('UPDATE rooms SET closed_at = ? WHERE id = ?', [utc_now(), (int) $room['id']]);
+            } elseif ($room['organizer_uid'] === $uid) {
+                q('UPDATE rooms SET organizer_uid = ? WHERE id = ?', [$members[0]['uid'], (int) $room['id']]);
+            }
+            $roomIds[] = (int) $room['id'];
+        }
+        foreach ([
+            'UPDATE room_players SET uid = ? WHERE uid = ?',
+            'UPDATE round_hands SET uid = ? WHERE uid = ?',
+            'UPDATE moves SET uid = ? WHERE uid = ?',
+            'UPDATE rounds SET winner_uid = ? WHERE winner_uid = ?',
+            'UPDATE rounds SET turn_uid = ? WHERE turn_uid = ?',
+            'UPDATE matches SET winner_uid = ? WHERE winner_uid = ?',
+            'UPDATE rooms SET organizer_uid = ? WHERE organizer_uid = ?',
+        ] as $sql) {
+            q($sql, [$placeholder, $uid]);
+        }
+        q('DELETE FROM players WHERE uid = ?', [$uid]);
+        return $roomIds;
+    });
+    foreach ($roomIds as $roomId) {
+        publish_room($roomId);
+    }
+    if (firebase_settings() !== null) {
+        try {
+            firebase_forget_user($uid);
+        } catch (Throwable $e) {
+            error_log('rack-o live: forgetting a deleted user: ' . $e->getMessage());
+        }
+        try {
+            firebase_delete_user($uid);
+        } catch (Throwable $e) {
+            // The game data is gone; the app asks again so the login is deleted too.
+            error_log('rack-o: deleting a Firebase account: ' . $e->getMessage());
+            throw new ApiError(502, 'login_not_deleted');
+        }
+    }
+    return ['deleted' => true];
 }

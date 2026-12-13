@@ -113,18 +113,22 @@ function hand_view(array $data, string $uid): ?array
     ];
 }
 
-// Sends the room's views to the live channel. Until the Firebase writer is built (next step in docs/planned.md)
-// nothing is sent unless a writer is set; tests set one to see what would be written. A writer gets
-// (room data, table view, hand views by uid).
+// Who sends the views: firebase_live_write (firebase.php) when Firebase is configured, nothing otherwise. Tests
+// may set their own writer to see what would be sent. A writer gets (room data, table view, hand views by uid).
 function live_writer(?callable $writer = null, bool $reset = false): ?callable
 {
     static $current = null;
     if ($writer !== null || $reset) {
         $current = $writer;
     }
-    return $current;
+    if ($current !== null) {
+        return $current;
+    }
+    return firebase_settings() !== null ? 'firebase_live_write' : null;
 }
 
+// Sends the room's whole live state (so any later publish repairs an earlier failed one). A failure never undoes
+// the change that was saved: it is logged, live_move_no stays behind, and the next publish of the room sends it.
 function publish_room(int $roomId): void
 {
     $writer = live_writer();
@@ -136,8 +140,22 @@ function publish_room(int $roomId): void
     foreach ($data['round']['players'] ?? [] as $uid) {
         $hands[$uid] = hand_view($data, $uid);
     }
-    $writer($data, table_view($data), $hands);
+    try {
+        $writer($data, table_view($data), $hands);
+    } catch (Throwable $e) {
+        error_log('rack-o live: room ' . $data['room']['code'] . ': ' . $e->getMessage());
+        return;
+    }
     if ($data['round'] !== null) {
         q('UPDATE rounds SET live_move_no = ? WHERE id = ?', [$data['round']['move_no'], (int) $data['round']['row']['id']]);
+    }
+}
+
+// Publishes again when the last publish of the room's round failed (live_move_no behind move_no).
+function republish_if_behind(array $room): void
+{
+    $round = latest_round($room);
+    if ($round !== null && (int) $round['live_move_no'] < (int) $round['move_no'] && live_writer() !== null) {
+        publish_room((int) $room['id']);
     }
 }
