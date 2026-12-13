@@ -1,6 +1,9 @@
 # Backend design (v2)
 
-Status: **design approved 2026-12-13, not built.** The running game still uses the 2023 API (`architecture.md`).
+Status: **design approved 2026-12-13; being built on `feature/backend-v2`.** Done: the tables
+(`server/api/private/schema.php`) and the rules module (`server/api/private/rules.php`), with tests (`npm run
+test:server`). Not built: the API, the live writes, the app. The running game still uses the 2023 API
+(`architecture.md`).
 Decisions behind it: `decisions.md` (2026-12-13).
 
 ## Principle
@@ -23,7 +26,9 @@ app ──POST /api/v1/move.php (Bearer ID token)──► PHP ──transaction
 ## MariaDB tables
 InnoDB, `utf8mb4`, times in UTC (`DATETIME`). PHP 7.4 compatible, as the studio backend. Cards are numbers 1–60;
 lists of cards are JSON arrays in `TEXT` columns (small, always read whole). Schema style as in the studio backend
-(`Morysoft.Studio/site/server/api/private/schema.php`): add columns, never rename or drop.
+(`Morysoft.Studio/site/server/api/private/schema.php`): add columns, never rename or drop. The code is
+`server/api/private/schema.php`; `ensure_schema()` (`db.php`) creates what is missing and is safe to run again.
+Auto-increment ids are `BIGINT UNSIGNED`, as are the columns that point to them.
 
 ### `players`: one row per Firebase account that has used the game
 | Column | Type | Notes |
@@ -88,6 +93,7 @@ Unique `(room_id, number)`.
 | `number` | `SMALLINT UNSIGNED NOT NULL` | in the match |
 | `players` | `TINYINT UNSIGNED NOT NULL` | 2–4 at the deal |
 | `deck_size` | `TINYINT UNSIGNED NOT NULL` | `20 + 10 × players` |
+| `seed` | `INT UNSIGNED NOT NULL` | shuffle seed (`random_int`); with `moves` it replays the round |
 | `status` | `VARCHAR(10) NOT NULL` | `playing`, `won`, `ended` (stopped without a winner) |
 | `turn_uid` | `VARCHAR(128) NULL` | NULL once over |
 | `move_no` | `INT UNSIGNED NOT NULL DEFAULT 0` | moves so far; the app sends the number it saw, a stale or repeated request is refused |
@@ -170,7 +176,7 @@ live/
 Kept in the repo as `database.rules.json` and deployed with `firebase deploy --only database` (the user deploys).
 The old top-level `rooms`, `players`, `emoji` nodes are removed after the import.
 
-## API (PHP, `api/v1/`, one file per endpoint as in the studio backend)
+## API (PHP, `server/api/v1/`, one file per endpoint as in the studio backend)
 Every request: `Authorization: Bearer {Firebase ID token}`. PHP checks the RS256 signature against Google's public keys
 (`securetoken@system.gserviceaccount.com`, cached as their `Cache-Control` says), `aud` = `rack-o`,
 `iss` = `https://securetoken.google.com/rack-o`, `exp`, `auth_time`, and takes `sub` as the uid. JSON in and out; CORS only for the game's own origins.
@@ -200,12 +206,26 @@ Every request: `Authorization: Bearer {Firebase ID token}`. PHP checks the RS256
    request for that room (or a retry) writes the view again.
 
 ### Rules module
-`api/private/rules.php`: pure functions (deal with a seed, legal moves, apply, score), no database or HTTP, tested
-with PHPUnit. The app has no rules code: scores come in the live view (`round_score`, `total`).
+`server/api/private/rules.php` (namespace `RackO\Rules`): pure functions, no database, HTTP or clock.
+- `deal(players, seed, first)`: shuffle with the seed, 10 cards each in seat order, one discard, the rest the deck.
+- `apply_move(round, uid, move)` → `[round, move record]`: `draw`, `swap` (`source` `drawn` or `discard`, `slot`
+  0–9), `discard`. Refusals throw `RuleError` with a short `reason` (`not_your_turn`, `already_drawn`,
+  `nothing_drawn`, `bad_slot`, `no_discard`, `nothing_to_draw`, `round_over`, `not_in_round`, `bad_move`), which the
+  API returns and the app translates.
+- `end_round`, `score`, `round_scores`, `match_winner` (highest total at or above the target; a tie goes to the
+  earlier seat, as the 2023 app did).
+- The shuffle is xorshift32 + Fisher-Yates, made of integer steps only, so a seed gives the same deck on every PHP
+  version (PHP's `shuffle()` has changed between versions). A test pins the order for one seed: never change it,
+  or stored rounds no longer replay.
+
+Tests: `server/tests/` (`npm run test:server`; plain PHP, no Composer; SQLite in memory for the schema). They check
+the scores against the 2023 numbers, every refusal, the win in the same move, and 1,200 random rounds that never lose
+or copy a card. The app has no rules code: scores come in the live view (`round_score`, `total`).
 
 ## Hosting and environments
 - API on the studio host (cPanel, PHP 8.x, MariaDB), in the game's site folder under `api/`. Databases
-  `parapam_racko` (production) and `parapam_racko_test` (test); config in `api/private/config.php`, never committed.
+  `parapam_racko` (production) and `parapam_racko_test` (test); config in `server/api/private/config.php` (copy
+`config.example.php`), never committed. The database names are proposals until the user creates them in cPanel.
 - Test never shares production data: the test API uses the test database and a separate Firebase project (to create).
 - Deploy by its own script, like the studio backend; production by the user only.
 

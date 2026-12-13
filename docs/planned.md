@@ -5,7 +5,7 @@
   `home.php`, `manifest.json`, titles and share texts in our own words; decide which rules to change.
 - **Build backend v2** (`backend.md`), which secures the API (Firebase ID token checked in PHP) and hides private
   data (deck only in MariaDB, each rack readable only by its player). Order: MariaDB tables and the rules module
-  with tests → API endpoints → live writes and database rules → the app reads the live views and calls the new API →
+  with tests (done 2026-12-13, `feature/backend-v2`) → API endpoints → live writes and database rules → the app reads the live views and calls the new API →
   import of today's data (the user checks it) → remove the 2023 API and the old Firebase nodes.
   Open: a separate Firebase project for the test environment; where the API lives once the game has its own slug.
 - **Privacy**: remove Firebase Analytics or put it behind the studio consent; account deletion; privacy policy,

@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-13 | Rules v2 (`rules.php`): the winning swap ends the round in the same move; no move after a win; no "pass" without drawing (the 2023 API took `selected_card=-1` before a draw as a pass); a stopped round puts a drawn card back on the discards; seeded shuffle | active (not built into the live game) | Fixes the known rule issues; the app never offered a pass |
 | 2026-12-13 | Backend v2: MariaDB + PHP on the studio host is the master copy (players, rooms, matches, rounds, moves, history); Firebase Realtime Database only carries live views of games in play, written by PHP, read by players (`backend.md`) | active (not built) | Server-side rules and hidden racks and deck; data on our own host; live updates without building them; no Firebase paid plan |
 | 2026-12-13 | Login stays Firebase Auth (email and password); PHP checks the ID token, the Firebase uid is the player id; the email is not copied to MariaDB | active (not built) | Existing accounts keep working; least work. Own accounts (with Firebase custom tokens) stay possible later without changing the data split |
 | 2026-12-13 | Rules only on the server (PHP rules module, tested); the app gets scores in the live view | active (not built) | One implementation instead of PHP + JS copies |
