@@ -1,0 +1,143 @@
+<?php
+// The views each player may see (docs/backend.md, live channel), and publishing them. The same views are the API's
+// answers, so the app shows the same thing whether it reads Firebase or the API.
+// Never in a view: the deck order (unless the room shows it), another player's rack (unless the room shows racks or
+// the round is over), another player's drawn card (unless the room shows it).
+declare(strict_types=1);
+
+use function RackO\Rules\score;
+
+// Everything the views need about a room, read from the database.
+function room_data(int $roomId): array
+{
+    $room = one('SELECT * FROM rooms WHERE id = ?', [$roomId]);
+    $round = $room['current_round_id'] === null ? null : load_round((int) $room['current_round_id']);
+    $match = $round === null ? null : one('SELECT * FROM matches WHERE id = ?', [(int) $round['row']['match_id']]);
+    $totals = [];
+    if ($match !== null) {
+        foreach (rows('SELECT h.uid, SUM(h.score) AS total FROM round_hands h JOIN rounds r ON r.id = h.round_id
+                WHERE r.match_id = ? AND h.score IS NOT NULL GROUP BY h.uid', [(int) $match['id']]) as $row) {
+            $totals[$row['uid']] = (int) $row['total'];
+        }
+    }
+    return ['room' => $room, 'members' => active_members($roomId), 'round' => $round, 'match' => $match, 'totals' => $totals];
+}
+
+// What everyone in the room sees.
+function table_view(array $data): array
+{
+    $room = $data['room'];
+    $settings = [];
+    foreach (array_keys(SETTINGS) as $key) {
+        $settings[$key] = (bool) $room[$key];
+    }
+    $seats = [];
+    foreach ($data['members'] as $member) {
+        $seats[] = [
+            'uid' => $member['uid'],
+            'seat' => (int) $member['seat'],
+            'name' => $member['name'],
+            'emoji' => $member['emoji'],
+            'total' => $data['totals'][$member['uid']] ?? 0,
+        ];
+    }
+    $view = [
+        'room' => [
+            'code' => $room['code'],
+            'name' => $room['name'],
+            'organizer' => $room['organizer_uid'],
+            'max_players' => (int) $room['max_players'],
+            'target_score' => (int) $room['target_score'],
+            'closed' => $room['closed_at'] !== null,
+            'settings' => $settings,
+        ],
+        'seats' => $seats,
+        'match' => null,
+        'round' => null,
+    ];
+    if ($data['match'] !== null) {
+        $view['match'] = ['number' => (int) $data['match']['number'], 'winner' => $data['match']['winner_uid']];
+    }
+    $round = $data['round'];
+    if ($round === null) {
+        return $view;
+    }
+    $over = $round['status'] !== 'playing';
+    $count = count($round['players']);
+    $players = [];
+    foreach ($round['players'] as $uid) {
+        $player = ['cards' => count($round['racks'][$uid])];
+        if ($settings['show_scores'] || $over) {
+            $player['score'] = score($round['racks'][$uid], $count);
+        }
+        if ($settings['show_racks'] || $over) {
+            $player['rack'] = $round['racks'][$uid];
+        }
+        $players[$uid] = $player;
+    }
+    $view['round'] = [
+        'number' => (int) $round['row']['number'],
+        'status' => $round['status'],
+        'move_no' => $round['move_no'],
+        'turn' => $round['turn'],
+        'winner' => $round['winner'],
+        'deck_size' => (int) $round['row']['deck_size'],
+        'deck_count' => count($round['deck']),
+        'discard_top' => $round['discards'][0] ?? null,
+        'has_drawn' => $round['drawn'] !== null,
+        'players' => $players,
+    ];
+    if ($settings['show_drawn'] && $round['drawn'] !== null) {
+        $view['round']['drawn'] = $round['drawn'];
+    }
+    if ($settings['show_discards']) {
+        $view['round']['discards'] = $round['discards'];
+    }
+    if ($settings['show_deck']) {
+        $view['round']['deck'] = $round['deck'];
+    }
+    return $view;
+}
+
+// What only $uid sees: their rack, its score and the card they drew. Null when they are not in the round.
+function hand_view(array $data, string $uid): ?array
+{
+    $round = $data['round'];
+    if ($round === null || !isset($round['racks'][$uid])) {
+        return null;
+    }
+    return [
+        'cards' => $round['racks'][$uid],
+        'score' => score($round['racks'][$uid], count($round['players'])),
+        'drawn' => $round['turn'] === $uid ? $round['drawn'] : null,
+    ];
+}
+
+// Sends the room's views to the live channel. Until the Firebase writer is built (next step in docs/planned.md)
+// nothing is sent unless a writer is set; tests set one to see what would be written. A writer gets
+// (room data, table view, hand views by uid).
+function live_writer(?callable $writer = null, bool $reset = false): ?callable
+{
+    static $current = null;
+    if ($writer !== null || $reset) {
+        $current = $writer;
+    }
+    return $current;
+}
+
+function publish_room(int $roomId): void
+{
+    $writer = live_writer();
+    if ($writer === null) {
+        return;
+    }
+    $data = room_data($roomId);
+    $hands = [];
+    foreach ($data['round']['players'] ?? [] as $uid) {
+        $hands[$uid] = hand_view($data, $uid);
+    }
+    $writer($data, table_view($data), $hands);
+    if ($data['round'] !== null) {
+        q('UPDATE rounds SET live_move_no = ? WHERE id = ?', [$data['round']['move_no'], (int) $data['round']['row']['id']]);
+    }
+}

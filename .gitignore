@@ -17,3 +17,4 @@ dist
 # Backend v2: server config and local databases
 server/api/private/config.php
 .local/
+server/api/private/cache/

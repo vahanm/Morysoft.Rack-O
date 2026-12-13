@@ -1,7 +1,7 @@
 <?php
 // Copy to config.php (never committed; .gitignore). Test and production differ only in this file.
 return [
-    // 'production' or 'test'. Test never uses the production database or Firebase project (docs/backend.md).
+    // 'production', 'test' or 'local' (a PC only). Test never uses the production database or Firebase project.
     'environment' => 'test',
     'db' => [
         'host' => 'localhost',
@@ -10,4 +10,10 @@ return [
         'password' => '',
         // Local only, instead of the four above: 'dsn' => 'sqlite:' . __DIR__ . '/../../../.local/racko.sqlite',
     ],
+    // The Firebase project whose ID tokens are accepted (aud and iss of the token).
+    'firebase_project' => 'rack-o',
+    // Sites allowed to call the API from a browser (CORS). Apps without an Origin header are not affected.
+    'allowed_origins' => ['https://rack-o.web.app', 'http://localhost:5193'],
+    // Only when 'environment' is 'local': key id => PEM public key, used instead of Google's keys (tests).
+    // 'local_token_keys' => [],
 ];

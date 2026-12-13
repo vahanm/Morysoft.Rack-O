@@ -10,7 +10,8 @@ function config(): array
 {
     static $config = null;
     if ($config === null) {
-        $path = __DIR__ . '/config.php';
+        // RACKO_CONFIG: another config file, for tests and local runs (never set on the server).
+        $path = getenv('RACKO_CONFIG') ?: __DIR__ . '/config.php';
         if (!is_file($path)) {
             throw new RuntimeException('Not configured: copy config.example.php to config.php.');
         }
@@ -84,6 +85,21 @@ function ensure_schema(): void
             $pdo->exec("CREATE INDEX IF NOT EXISTS $index ON $table (" . implode(', ', $columns) . ')');
         }
     }
+}
+
+// Runs ensure_schema() once per SCHEMA_VERSION (schema.php): the first request after a deploy that changed the
+// tables updates them.
+function ensure_schema_current(): void
+{
+    try {
+        if (meta_get('schema_version') === SCHEMA_VERSION) {
+            return;
+        }
+    } catch (PDOException $e) {
+        // No meta table yet: a new database.
+    }
+    ensure_schema();
+    meta_set('schema_version', SCHEMA_VERSION);
 }
 
 function column_type(string $type, bool $sqlite): string

@@ -63,8 +63,10 @@ user's approval before any visible change.
 - Secrets: the Firebase admin key `rack-o-firebase-adminsdk-*.json` (used by `firebase.php`) is kept in OneDrive
   `Projects\Morysoft.Rack-O` and copied next to the code; gitignored, never committed. The web config in
   `src/services/firebase.js` is public by design.
-- Backend v2 (`server/`, branch `feature/backend-v2`): `npm run test:server` runs the rules and schema tests (plain
-  PHP 8 with SQLite loaded for the run; no Composer). Run it before every commit that touches `server/`.
+- Backend v2 (`server/`, branch `feature/backend-v2`): `npm run test:server` runs the rules, schema, token, game
+  service and HTTP tests (plain PHP 8 with SQLite and OpenSSL loaded for the run; no Composer; the HTTP tests start
+  PHP's built-in server on a random port with a temporary database). Run it before every commit that touches
+  `server/`. Server code stays PHP 7.4 compatible (the studio host's minimum).
 - Old versions are kept under the tags `php-2023` (branch `master`) and `react-firebase-2026` (the React app with
   the 2023 API). `main` is the default for new work; `vite` and `master` stay until the user removes them.
 - Agents may build and run locally; never deploy, publish or change Firebase settings without the user.

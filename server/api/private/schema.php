@@ -4,7 +4,10 @@
 // 'AUTO' is an auto-increment primary key (BIGINT); columns that point to one are BIGINT UNSIGNED.
 // 'primary' is a primary key of several columns; 'unique' and 'indexes' map an index name to its columns.
 // Times are UTC DATETIME. Lists of cards are JSON arrays in TEXT columns.
+// Raise SCHEMA_VERSION with every change here: the first API request after the deploy then updates the tables.
 declare(strict_types=1);
+
+const SCHEMA_VERSION = '1';
 
 const SCHEMA = [
     // One row per Firebase account that has used the game. The email stays in Firebase Auth.

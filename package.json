@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test:server": "php -d extension=pdo_sqlite server/tests/run.php",
+    "test:server": "php -d extension=pdo_sqlite -d extension=openssl server/tests/run.php",
     "deploy": "vite build & firebase deploy"
   },
   "keywords": [],

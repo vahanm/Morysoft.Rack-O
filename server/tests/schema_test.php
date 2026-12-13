@@ -1,16 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../api/private/db.php';
-
-// A fresh SQLite database in memory with the schema (run.php loads pdo_sqlite).
-function fresh_db(): PDO
-{
-    $pdo = new PDO('sqlite::memory:');
-    db($pdo);
-    ensure_schema();
-    return $pdo;
-}
+require_once __DIR__ . '/helpers.php';
 
 function test_schema_creates_every_table(): void
 {

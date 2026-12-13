@@ -1,0 +1,574 @@
+<?php
+// The game service: what each endpoint does with the database (docs/backend.md). Every change runs in one
+// transaction that locks the room row first, so two requests for one room never interleave; the rules come from
+// rules.php. After a change, publish_room() writes the live views (live.php). PHP 7.4 compatible.
+declare(strict_types=1);
+
+use function RackO\Rules\apply_move;
+use function RackO\Rules\deal;
+use function RackO\Rules\end_round as rules_end_round;
+use function RackO\Rules\match_winner;
+use function RackO\Rules\round_scores;
+
+// Crockford base32 (no I, L, O, U): room codes are easy to read aloud and type.
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const CODE_LENGTH = 12;
+const SETTINGS = [
+    'show_deck' => false,
+    'show_drawn' => true,
+    'show_discards' => true,
+    'show_racks' => false,
+    'show_scores' => true,
+];
+
+// ---- Database helpers ----
+
+function q(string $sql, array $args = []): PDOStatement
+{
+    $statement = db()->prepare($sql);
+    $statement->execute($args);
+    return $statement;
+}
+
+function one(string $sql, array $args = []): ?array
+{
+    $row = q($sql, $args)->fetch();
+    return $row === false ? null : $row;
+}
+
+function rows(string $sql, array $args = []): array
+{
+    return q($sql, $args)->fetchAll();
+}
+
+function transaction(callable $work)
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $result = $work();
+        $pdo->commit();
+        return $result;
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
+
+// Row lock for the rest of the transaction (MariaDB); SQLite locks the whole file on the first write anyway.
+function for_update(): string
+{
+    return is_sqlite() ? '' : ' FOR UPDATE';
+}
+
+// ---- Input checks ----
+
+// A name typed by a player: trimmed, spaces collapsed, no control characters, 1 to $max characters.
+function clean_text($value, int $max, string $reason): string
+{
+    if (!is_string($value)) {
+        throw new ApiError(400, $reason);
+    }
+    $text = preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', '', $value);
+    $text = $text === null ? null : trim((string) preg_replace('/\s+/u', ' ', $text));
+    if ($text === null || $text === '' || preg_match_all('/./us', $text) > $max) {
+        throw new ApiError(400, $reason);
+    }
+    return $text;
+}
+
+function input_bool(array $input, string $key, bool $default): bool
+{
+    if (!array_key_exists($key, $input)) {
+        return $default;
+    }
+    if (!is_bool($input[$key])) {
+        throw new ApiError(400, 'bad_request');
+    }
+    return $input[$key];
+}
+
+function input_int(array $input, string $key, int $default, int $min, int $max): int
+{
+    if (!array_key_exists($key, $input)) {
+        return $default;
+    }
+    $value = $input[$key];
+    if (!is_int($value) || $value < $min || $value > $max) {
+        throw new ApiError(400, 'bad_request');
+    }
+    return $value;
+}
+
+function input_code(array $input): string
+{
+    $code = strtoupper(trim((string) ($input['code'] ?? '')));
+    if (strlen($code) !== CODE_LENGTH || strspn($code, CODE_ALPHABET) !== CODE_LENGTH) {
+        throw new ApiError(404, 'room_not_found');
+    }
+    return $code;
+}
+
+// ---- Players ----
+
+// Every request makes sure the player has a row; last_seen_at is updated at most once an hour.
+function ensure_player(string $uid): array
+{
+    $player = one('SELECT uid, name, emoji, last_seen_at FROM players WHERE uid = ?', [$uid]);
+    if ($player === null) {
+        try {
+            q('INSERT INTO players (uid, name, emoji, created_at, last_seen_at) VALUES (?, ?, NULL, ?, ?)',
+                [$uid, 'Player ' . random_int(1000, 9999), utc_now(), utc_now()]);
+        } catch (PDOException $e) {
+            // Another request made the row first.
+        }
+        return one('SELECT uid, name, emoji, last_seen_at FROM players WHERE uid = ?', [$uid]);
+    }
+    if (strtotime($player['last_seen_at'] . ' UTC') < time() - 3600) {
+        q('UPDATE players SET last_seen_at = ? WHERE uid = ?', [utc_now(), $uid]);
+    }
+    return $player;
+}
+
+function profile(string $uid): array
+{
+    $player = ensure_player($uid);
+    return ['uid' => $player['uid'], 'name' => $player['name'], 'emoji' => $player['emoji']];
+}
+
+// {name?, emoji?}: emoji null or '' removes it.
+function update_profile(string $uid, array $input): array
+{
+    ensure_player($uid);
+    if (array_key_exists('name', $input)) {
+        q('UPDATE players SET name = ? WHERE uid = ?', [clean_text($input['name'], 40, 'bad_name'), $uid]);
+    }
+    if (array_key_exists('emoji', $input)) {
+        $emoji = $input['emoji'];
+        if ($emoji === '' || $emoji === null) {
+            $emoji = null;
+        } elseif (!is_string($emoji) || strlen($emoji) > 16 || preg_match('/^\S+$/u', $emoji) !== 1) {
+            throw new ApiError(400, 'bad_emoji');
+        }
+        q('UPDATE players SET emoji = ? WHERE uid = ?', [$emoji, $uid]);
+    }
+    // The name shows in the seats of every room the player is in.
+    foreach (rows('SELECT room_id FROM room_players WHERE uid = ? AND left_at IS NULL', [$uid]) as $row) {
+        publish_room((int) $row['room_id']);
+    }
+    return profile($uid);
+}
+
+// ---- Rooms ----
+
+function new_room_code(): string
+{
+    $bytes = random_bytes(CODE_LENGTH);
+    $code = '';
+    for ($i = 0; $i < CODE_LENGTH; $i++) {
+        $code .= CODE_ALPHABET[ord($bytes[$i]) & 31];
+    }
+    return $code;
+}
+
+function find_room(string $code, bool $lock = false): array
+{
+    $room = one('SELECT * FROM rooms WHERE code = ?' . ($lock ? for_update() : ''), [$code]);
+    if ($room === null) {
+        throw new ApiError(404, 'room_not_found');
+    }
+    return $room;
+}
+
+// Active members in seat order, with their names.
+function active_members(int $roomId): array
+{
+    return rows("SELECT rp.uid, rp.seat, COALESCE(p.name, 'Player') AS name, p.emoji
+        FROM room_players rp LEFT JOIN players p ON p.uid = rp.uid
+        WHERE rp.room_id = ? AND rp.left_at IS NULL ORDER BY rp.seat", [$roomId]);
+}
+
+// The member row, or 404 for anyone else (a room's existence is not revealed to non-members).
+function require_member(array $room, string $uid, bool $active = true): array
+{
+    $member = one('SELECT * FROM room_players WHERE room_id = ? AND uid = ?', [(int) $room['id'], $uid]);
+    if ($member === null || ($active && $member['left_at'] !== null)) {
+        throw new ApiError(404, 'room_not_found');
+    }
+    return $member;
+}
+
+function require_organizer(array $room, string $uid): void
+{
+    if ($room['organizer_uid'] !== $uid) {
+        throw new ApiError(403, 'not_organizer');
+    }
+}
+
+function require_open(array $room): void
+{
+    if ($room['closed_at'] !== null) {
+        throw new ApiError(409, 'room_closed');
+    }
+}
+
+// The room's latest round row (in play or finished), or null before the first deal.
+function latest_round(array $room): ?array
+{
+    return $room['current_round_id'] === null ? null
+        : one('SELECT * FROM rounds WHERE id = ?', [(int) $room['current_round_id']]);
+}
+
+function round_in_play(array $room): bool
+{
+    $round = latest_round($room);
+    return $round !== null && $round['status'] === 'playing';
+}
+
+// {name?, max_players?, target_score?, show_deck?, show_drawn?, show_discards?, show_racks?, show_scores?}
+function create_room(string $uid, array $input): array
+{
+    $name = clean_text($input['name'] ?? 'Game', 60, 'bad_name');
+    $maxPlayers = input_int($input, 'max_players', 4, 2, 4);
+    $target = input_int($input, 'target_score', 500, 100, 2000);
+    $settings = [];
+    foreach (SETTINGS as $key => $default) {
+        $settings[$key] = input_bool($input, $key, $default) ? 1 : 0;
+    }
+    $roomId = transaction(function () use ($uid, $name, $maxPlayers, $target, $settings): int {
+        for ($try = 1; ; $try++) {
+            try {
+                q('INSERT INTO rooms (code, name, organizer_uid, max_players, show_deck, show_drawn, show_discards,
+                    show_racks, show_scores, target_score, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                    new_room_code(), $name, $uid, $maxPlayers, $settings['show_deck'], $settings['show_drawn'],
+                    $settings['show_discards'], $settings['show_racks'], $settings['show_scores'], $target, utc_now(),
+                ]);
+                break;
+            } catch (PDOException $e) {
+                if ($try >= 5) {
+                    throw $e;
+                }
+            }
+        }
+        $roomId = (int) db()->lastInsertId();
+        q('INSERT INTO room_players (room_id, uid, seat, joined_at) VALUES (?, ?, 0, ?)', [$roomId, $uid, utc_now()]);
+        return $roomId;
+    });
+    publish_room($roomId);
+    return room_state($roomId, $uid);
+}
+
+// {code}: joins by invite code. Joining again is harmless; a player who left gets their seat back.
+function join_room(string $uid, array $input): array
+{
+    $code = input_code($input);
+    $roomId = transaction(function () use ($uid, $code): int {
+        $room = find_room($code, true);
+        $roomId = (int) $room['id'];
+        $member = one('SELECT * FROM room_players WHERE room_id = ? AND uid = ?', [$roomId, $uid]);
+        if ($member !== null && $member['left_at'] === null) {
+            return $roomId;
+        }
+        require_open($room);
+        if (round_in_play($room)) {
+            throw new ApiError(409, 'round_in_play');
+        }
+        if (count(active_members($roomId)) >= (int) $room['max_players']) {
+            throw new ApiError(409, 'room_full');
+        }
+        if ($member !== null) {
+            q('UPDATE room_players SET left_at = NULL, joined_at = ? WHERE room_id = ? AND uid = ?', [utc_now(), $roomId, $uid]);
+        } else {
+            $seat = (int) one('SELECT COALESCE(MAX(seat), -1) + 1 AS seat FROM room_players WHERE room_id = ?', [$roomId])['seat'];
+            q('INSERT INTO room_players (room_id, uid, seat, joined_at) VALUES (?, ?, ?, ?)', [$roomId, $uid, $seat, utc_now()]);
+        }
+        return $roomId;
+    });
+    publish_room($roomId);
+    return room_state($roomId, $uid);
+}
+
+// {code}: leaves between rounds. The organizer's role passes to the next seat; the last one out closes the room.
+function leave_room(string $uid, array $input): array
+{
+    $code = input_code($input);
+    $roomId = transaction(function () use ($uid, $code): int {
+        $room = find_room($code, true);
+        require_member($room, $uid);
+        if (round_in_play($room)) {
+            throw new ApiError(409, 'round_in_play');
+        }
+        $roomId = (int) $room['id'];
+        q('UPDATE room_players SET left_at = ? WHERE room_id = ? AND uid = ?', [utc_now(), $roomId, $uid]);
+        $members = active_members($roomId);
+        if (!$members) {
+            q('UPDATE rooms SET closed_at = ? WHERE id = ?', [utc_now(), $roomId]);
+        } elseif ($room['organizer_uid'] === $uid) {
+            q('UPDATE rooms SET organizer_uid = ? WHERE id = ?', [$members[0]['uid'], $roomId]);
+        }
+        return $roomId;
+    });
+    publish_room($roomId);
+    return ['left' => true];
+}
+
+// The player's open rooms, newest first.
+function my_rooms(string $uid): array
+{
+    $list = rows("SELECT r.id, r.code, r.name, r.organizer_uid, r.max_players, r.created_at,
+            cr.status AS round_status, cr.turn_uid,
+            (SELECT COUNT(*) FROM room_players m WHERE m.room_id = r.id AND m.left_at IS NULL) AS players
+        FROM rooms r
+        JOIN room_players rp ON rp.room_id = r.id AND rp.uid = ? AND rp.left_at IS NULL
+        LEFT JOIN rounds cr ON cr.id = r.current_round_id
+        WHERE r.closed_at IS NULL ORDER BY r.id DESC LIMIT 100", [$uid]);
+    $rooms = [];
+    foreach ($list as $row) {
+        $rooms[] = [
+            'code' => $row['code'],
+            'name' => $row['name'],
+            'organizer' => $row['organizer_uid'] === $uid,
+            'players' => (int) $row['players'],
+            'max_players' => (int) $row['max_players'],
+            'status' => $row['round_status'] === null ? 'lobby' : ($row['round_status'] === 'playing' ? 'playing' : 'between_rounds'),
+            'my_turn' => $row['round_status'] === 'playing' && $row['turn_uid'] === $uid,
+            'created_at' => $row['created_at'],
+        ];
+    }
+    return ['rooms' => $rooms];
+}
+
+// {code}: the room as the player sees it now, plus its history. Past members can still read the history.
+function room_detail(string $uid, array $input): array
+{
+    $room = find_room(input_code($input));
+    require_member($room, $uid, false);
+    return room_state((int) $room['id'], $uid) + ['history' => room_history((int) $room['id'])];
+}
+
+// What the player sees: the table (everyone in the room) and their own hand (live.php).
+function room_state(int $roomId, string $uid): array
+{
+    $data = room_data($roomId);
+    return ['table' => table_view($data), 'hand' => hand_view($data, $uid)];
+}
+
+// Matches with their rounds' scores, and every player who has been in the room.
+function room_history(int $roomId): array
+{
+    $players = [];
+    foreach (rows("SELECT rp.uid, rp.seat, rp.left_at, COALESCE(p.name, 'Player') AS name, p.emoji
+            FROM room_players rp LEFT JOIN players p ON p.uid = rp.uid WHERE rp.room_id = ? ORDER BY rp.seat", [$roomId]) as $row) {
+        $players[$row['uid']] = ['name' => $row['name'], 'emoji' => $row['emoji'], 'left' => $row['left_at'] !== null];
+    }
+    $matches = [];
+    foreach (rows('SELECT * FROM matches WHERE room_id = ? ORDER BY number', [$roomId]) as $match) {
+        $rounds = [];
+        $totals = [];
+        foreach (rows('SELECT * FROM rounds WHERE match_id = ? ORDER BY number', [(int) $match['id']]) as $round) {
+            $scores = [];
+            foreach (rows('SELECT uid, score FROM round_hands WHERE round_id = ? ORDER BY seat', [(int) $round['id']]) as $hand) {
+                if ($hand['score'] !== null) {
+                    $scores[$hand['uid']] = (int) $hand['score'];
+                    $totals[$hand['uid']] = ($totals[$hand['uid']] ?? 0) + (int) $hand['score'];
+                }
+            }
+            $rounds[] = ['number' => (int) $round['number'], 'status' => $round['status'], 'winner' => $round['winner_uid'],
+                'scores' => $scores, 'started_at' => $round['started_at'], 'ended_at' => $round['ended_at']];
+        }
+        $matches[] = ['number' => (int) $match['number'], 'winner' => $match['winner_uid'], 'totals' => $totals,
+            'rounds' => $rounds, 'started_at' => $match['started_at'], 'ended_at' => $match['ended_at']];
+    }
+    return ['players' => $players, 'matches' => $matches];
+}
+
+// ---- Rounds ----
+
+// A round row and its hands as a rules.php round, plus the row's own fields under 'row'.
+function load_round(int $roundId, bool $lock = false): array
+{
+    $row = one('SELECT * FROM rounds WHERE id = ?' . ($lock ? for_update() : ''), [$roundId]);
+    $racks = [];
+    foreach (rows('SELECT uid, cards FROM round_hands WHERE round_id = ? ORDER BY seat', [$roundId]) as $hand) {
+        $racks[$hand['uid']] = json_decode($hand['cards'], true);
+    }
+    return [
+        'players' => array_keys($racks),
+        'seed' => (int) $row['seed'],
+        'status' => $row['status'],
+        'turn' => $row['turn_uid'],
+        'deck' => json_decode($row['deck'], true),
+        'discards' => json_decode($row['discards'], true),
+        'drawn' => $row['drawn'] === null ? null : (int) $row['drawn'],
+        'racks' => $racks,
+        'move_no' => (int) $row['move_no'],
+        'winner' => $row['winner_uid'],
+        'row' => $row,
+    ];
+}
+
+function save_round(array $round, array $uids): void
+{
+    $over = $round['status'] !== 'playing';
+    q('UPDATE rounds SET status = ?, turn_uid = ?, move_no = ?, deck = ?, discards = ?, drawn = ?, winner_uid = ?, ended_at = ?
+        WHERE id = ?', [
+        $round['status'], $round['turn'], $round['move_no'], json_encode($round['deck']), json_encode($round['discards']),
+        $round['drawn'], $round['winner'], $over ? utc_now() : null, (int) $round['row']['id'],
+    ]);
+    foreach ($uids as $uid) {
+        q('UPDATE round_hands SET cards = ? WHERE round_id = ? AND uid = ?', [json_encode($round['racks'][$uid]), (int) $round['row']['id'], $uid]);
+    }
+}
+
+// A round is over: store every rack's score, and end the match when a total reaches the target.
+function finish_round(array $round, array $room): void
+{
+    $roundId = (int) $round['row']['id'];
+    foreach (round_scores($round) as $uid => $score) {
+        q('UPDATE round_hands SET score = ? WHERE round_id = ? AND uid = ?', [$score, $roundId, (string) $uid]);
+    }
+    $matchId = (int) $round['row']['match_id'];
+    $totals = [];
+    foreach (rows('SELECT h.uid, SUM(h.score) AS total FROM round_hands h JOIN rounds r ON r.id = h.round_id
+            JOIN room_players rp ON rp.room_id = r.room_id AND rp.uid = h.uid
+            WHERE r.match_id = ? AND h.score IS NOT NULL GROUP BY h.uid, rp.seat ORDER BY rp.seat', [$matchId]) as $row) {
+        $totals[$row['uid']] = (int) $row['total'];
+    }
+    $winner = match_winner($totals, (int) $room['target_score']);
+    if ($winner !== null) {
+        q('UPDATE matches SET ended_at = ?, winner_uid = ? WHERE id = ?', [utc_now(), $winner, $matchId]);
+    }
+}
+
+// The first player of a new round: the one after the last round's winner (or after its first player when it had
+// no winner), skipping players who left; the first seat for the room's first round.
+function first_player(array $room, array $members): string
+{
+    $last = latest_round($room);
+    $anchor = null;
+    if ($last !== null) {
+        $anchor = $last['winner_uid'];
+        if ($anchor === null) {
+            $first = one('SELECT uid FROM moves WHERE round_id = ? AND move_no = 1', [(int) $last['id']]);
+            $anchor = $first['uid'] ?? null;
+        }
+    }
+    if ($anchor === null) {
+        return $members[0]['uid'];
+    }
+    $seat = one('SELECT seat FROM room_players WHERE room_id = ? AND uid = ?', [(int) $room['id'], $anchor]);
+    $after = $seat === null ? -1 : (int) $seat['seat'];
+    foreach ($members as $member) {
+        if ((int) $member['seat'] > $after) {
+            return $member['uid'];
+        }
+    }
+    return $members[0]['uid'];
+}
+
+// {code}: the organizer deals a round to the members (2 or more). Starts a match when none is open.
+function start_round(string $uid, array $input): array
+{
+    $code = input_code($input);
+    $roomId = transaction(function () use ($uid, $code): int {
+        $room = find_room($code, true);
+        require_member($room, $uid);
+        require_organizer($room, $uid);
+        require_open($room);
+        if (round_in_play($room)) {
+            throw new ApiError(409, 'round_in_play');
+        }
+        $roomId = (int) $room['id'];
+        $members = active_members($roomId);
+        if (count($members) < 2) {
+            throw new ApiError(409, 'not_enough_players');
+        }
+        $match = one('SELECT * FROM matches WHERE room_id = ? AND ended_at IS NULL ORDER BY number DESC LIMIT 1', [$roomId]);
+        if ($match === null) {
+            $number = (int) one('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM matches WHERE room_id = ?', [$roomId])['n'];
+            q('INSERT INTO matches (room_id, number, started_at) VALUES (?, ?, ?)', [$roomId, $number, utc_now()]);
+            $matchId = (int) db()->lastInsertId();
+        } else {
+            $matchId = (int) $match['id'];
+        }
+        $number = (int) one('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM rounds WHERE match_id = ?', [$matchId])['n'];
+        $seed = random_int(1, 0xFFFFFFFF);
+        $round = deal(array_column($members, 'uid'), $seed, first_player($room, $members));
+        q('INSERT INTO rounds (match_id, room_id, number, players, deck_size, seed, status, turn_uid, move_no, deck, discards,
+            drawn, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, ?)', [
+            $matchId, $roomId, $number, count($members), 20 + 10 * count($members), $seed, 'playing', $round['turn'],
+            json_encode($round['deck']), json_encode($round['discards']), utc_now(),
+        ]);
+        $roundId = (int) db()->lastInsertId();
+        foreach ($members as $member) {
+            q('INSERT INTO round_hands (round_id, uid, seat, cards) VALUES (?, ?, ?, ?)',
+                [$roundId, $member['uid'], (int) $member['seat'], json_encode($round['racks'][$member['uid']])]);
+        }
+        q('UPDATE rooms SET current_round_id = ? WHERE id = ?', [$roundId, $roomId]);
+        return $roomId;
+    });
+    publish_room($roomId);
+    return room_state($roomId, $uid);
+}
+
+// {code, move_no, type, source?, slot?}: one move. move_no is the number the app last saw; anything else is refused
+// as stale (a repeated tap or an old screen), with the current number.
+function make_move(string $uid, array $input): array
+{
+    $code = input_code($input);
+    $seen = $input['move_no'] ?? null;
+    if (!is_int($seen)) {
+        throw new ApiError(400, 'bad_request');
+    }
+    $move = ['type' => $input['type'] ?? null, 'source' => $input['source'] ?? null, 'slot' => $input['slot'] ?? null];
+    $roomId = transaction(function () use ($uid, $code, $seen, $move): int {
+        $room = find_room($code, true);
+        require_member($room, $uid);
+        $row = latest_round($room);
+        if ($row === null || $row['status'] !== 'playing') {
+            throw new ApiError(409, 'no_round');
+        }
+        $round = load_round((int) $row['id'], true);
+        if ($seen !== $round['move_no']) {
+            throw new ApiError(409, 'stale_move', ['move_no' => $round['move_no']]);
+        }
+        [$next, $record] = apply_move($round, $uid, $move);
+        $next['row'] = $round['row'];
+        save_round($next, $record['type'] === 'swap' ? [$uid] : []);
+        q('INSERT INTO moves (round_id, move_no, uid, type, source, slot, card_in, card_out, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+            (int) $row['id'], $record['move_no'], $uid, $record['type'], $record['source'], $record['slot'],
+            $record['card_in'], $record['card_out'], utc_now(),
+        ]);
+        if ($next['status'] !== 'playing') {
+            finish_round($next, $room);
+        }
+        return (int) $room['id'];
+    });
+    publish_room($roomId);
+    return room_state($roomId, $uid);
+}
+
+// {code}: the organizer stops the round without a winner; every rack is scored as it stands.
+function stop_round(string $uid, array $input): array
+{
+    $code = input_code($input);
+    $roomId = transaction(function () use ($uid, $code): int {
+        $room = find_room($code, true);
+        require_member($room, $uid);
+        require_organizer($room, $uid);
+        $row = latest_round($room);
+        if ($row === null || $row['status'] !== 'playing') {
+            throw new ApiError(409, 'no_round');
+        }
+        $round = load_round((int) $row['id'], true);
+        $next = rules_end_round($round);
+        $next['row'] = $round['row'];
+        save_round($next, []);
+        finish_round($next, $room);
+        return (int) $room['id'];
+    });
+    publish_room($roomId);
+    return room_state($roomId, $uid);
+}

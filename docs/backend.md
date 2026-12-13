@@ -1,9 +1,10 @@
 # Backend design (v2)
 
 Status: **design approved 2026-12-13; being built on `feature/backend-v2`.** Done: the tables
-(`server/api/private/schema.php`) and the rules module (`server/api/private/rules.php`), with tests (`npm run
-test:server`). Not built: the API, the live writes, the app. The running game still uses the 2023 API
-(`architecture.md`).
+(`server/api/private/schema.php`), the rules module (`rules.php`), the API endpoints (`server/api/v1/`, service in
+`game.php`, views in `live.php`), with tests (`npm run test:server`). Not built: the Firebase writer (the views are
+made, nothing is sent yet), account deletion, the app, the import. Not deployed anywhere. The running game still uses
+the 2023 API (`architecture.md`).
 Decisions behind it: `decisions.md` (2026-12-13).
 
 ## Principle
@@ -55,9 +56,9 @@ The email stays in Firebase Auth only; MariaDB never stores it.
 | `show_racks` | `TINYINT(1) NOT NULL DEFAULT 0` | others' racks |
 | `show_scores` | `TINYINT(1) NOT NULL DEFAULT 1` | others' round scores |
 | `target_score` | `SMALLINT UNSIGNED NOT NULL DEFAULT 500` | match target |
-| `current_round_id` | `INT UNSIGNED NULL` | the round in play, NULL in the lobby or between matches |
+| `current_round_id` | `BIGINT UNSIGNED NULL` | the latest round, in play or finished (its result stays on the table); NULL before the first deal |
 | `created_at` | `DATETIME NOT NULL` | |
-| `closed_at` | `DATETIME NULL` | the organizer closed it; no new rounds |
+| `closed_at` | `DATETIME NULL` | the last member left; nobody can join or deal |
 
 Index: `organizer_uid`.
 
@@ -143,19 +144,22 @@ root, so players never see half a move.
 live/
   rooms/{code}/
     members/{uid}: true                 who may read this room
-    table/                              what everyone in the room sees
-      room: {name, organizer, max_players, settings…}
-      round: {id, number, status, move_no, turn, winner}
-      seats: [{uid, name, emoji, cards: 10, total, round_score?, rack?}]   rack/round_score only when the room shows them
-      discard_top, discards?            discards only with show_discards
-      deck_count, deck?                 deck only with show_deck
-      drawn?                            only with show_drawn (the player who drew gets it in hands/)
-      match: {number, target, winner?}
-  hands/{code}/{uid}: {cards: [10], drawn: n|null}       one player's own rack
+    table/                              what everyone in the room sees (table_view in live.php)
+      room: {code, name, organizer, max_players, target_score, closed, settings: {show_*}}
+      seats: [{uid, seat, name, emoji, total}]          active members in seat order; total = this match so far
+      match: {number, winner} | null
+      round: null | {number, status, move_no, turn, winner, deck_size, deck_count, discard_top, has_drawn,
+              players: {uid: {cards: 10, score?, rack?}},   score with show_scores, rack with show_racks;
+                                                            both for everyone once the round is over
+              drawn?                                        with show_drawn
+              discards?                                     with show_discards
+              deck?}                                        with show_deck
+  hands/{code}/{uid}: {cards: [10], score, drawn: n|null}   one player's own rack (hand_view); drawn only on their turn
   users/{uid}/rooms/{code}: {name, my_turn, updated}     the room list and "your turn" markers
 ```
 
-- Lobby: `members` and `table/room` exist, no `round`.
+- The API answers with the same views: `{table, hand}` (and `history` for `room.php`).
+- Lobby: `members` and `table/room` exist, `round` is null.
 - When a match ends, or a room has been idle for 30 days, PHP deletes `live/rooms/{code}` and `live/hands/{code}`.
   The history is read from the API.
 
@@ -179,24 +183,37 @@ The old top-level `rooms`, `players`, `emoji` nodes are removed after the import
 ## API (PHP, `server/api/v1/`, one file per endpoint as in the studio backend)
 Every request: `Authorization: Bearer {Firebase ID token}`. PHP checks the RS256 signature against Google's public keys
 (`securetoken@system.gserviceaccount.com`, cached as their `Cache-Control` says), `aud` = `rack-o`,
-`iss` = `https://securetoken.google.com/rack-o`, `exp`, `auth_time`, and takes `sub` as the uid. JSON in and out; CORS only for the game's own origins.
+`iss` = `https://securetoken.google.com/rack-o`, `exp`, `auth_time` (60 s clock leeway), and takes `sub` as the uid
+(`private/auth.php`). JSON in and out; CORS only for `allowed_origins` in the config. `v1/.htaccess` passes the
+Authorization header to PHP (cPanel's Apache hides it otherwise). The first request after a deploy that raised
+`SCHEMA_VERSION` updates the tables.
 
 | Endpoint | Does |
 |---|---|
-| `GET me.php` | the player's profile (made on first call) |
-| `POST profile.php` `{name, emoji}` | change name or emoji; rewrites the live seats it appears in |
-| `GET rooms.php` | the player's rooms (also live in `users/{uid}/rooms`) |
-| `POST room-create.php` `{name, max_players, settings}` | new room; the caller is organizer, seat 0 |
-| `POST room-join.php` `{code}` | join by invite code; refused when full or a round is in play |
-| `POST room-leave.php` `{code}` | leave (not during a round) |
-| `GET room.php?code=` | room, members, matches and rounds with scores (the history) |
-| `POST round-start.php` `{code}` | organizer: deal a round (2+ players); starts a match if none is open |
+| `GET index.php` | `{api: "rack-o", version: 1}`; no login |
+| `GET me.php` | the player's profile `{uid, name, emoji}` (made on the first request: "Player" + 4 digits) |
+| `POST profile.php` `{name?, emoji?}` | name 1–40 characters, emoji up to 16 bytes or null; republishes their rooms |
+| `GET rooms.php` | `{rooms: [{code, name, organizer, players, max_players, status, my_turn, created_at}]}`, open rooms, newest first |
+| `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000); the caller organizes it from seat 0 |
+| `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full, closed or a round is in play |
+| `POST room-leave.php` `{code}` | leave between rounds; the organizer role passes to the lowest seat; the last one out closes the room |
+| `GET room.php?code=` | `{table, hand, history}`: history = every player who was in the room and each match with its rounds' scores and totals; past members may read it |
+| `POST round-start.php` `{code}` | organizer: deal to the members (2 or more); starts a match when none is open |
 | `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
-| `POST round-end.php` `{code}` | organizer: stop a round without a winner (`status = ended`, racks scored) |
-| `POST account-delete.php` | delete the player (see Privacy) |
+| `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
+| `POST account-delete.php` | delete the player (see Privacy) *(not built: needs the Firebase admin calls)* |
+
+- Answers: 200 with the views (`{table, hand}`), or an error `{error: reason}`: 400 `bad_request`, `bad_name`,
+  `bad_emoji`; 401 `unauthorized`; 403 `not_organizer`; 404 `room_not_found` (also for rooms the player is not in);
+  405; 409 `room_full`, `room_closed`, `round_in_play`, `not_enough_players`, `no_round`, `stale_move` (with the
+  current `move_no`) and the rules' reasons; 413 `too_large`; 500 `server_error` (details only in the PHP error log).
+- First player of a round: the one after the last round's winner, or after its first player when it had no winner;
+  the lowest seat for the room's first round.
+- Every change runs in one transaction that locks the room row first (`SELECT … FOR UPDATE`), so two requests for
+  one room never interleave.
 
 ### A move
-1. Check the token → uid. Begin a transaction; `SELECT … FROM rounds WHERE … FOR UPDATE`.
+1. Check the token → uid. Begin a transaction; lock the room row, then the round.
 2. Refuse unless `status = playing`, `turn_uid = uid`, `move_no` equals the one sent, and the move is legal
    (`game-rules.md`: draw only without a drawn card, swap from `discard` only without one, `discard` only with one).
 3. Apply it with the rules module, write `rounds`, `round_hands`, `moves`; if the rack is now complete
@@ -218,9 +235,11 @@ Every request: `Authorization: Bearer {Firebase ID token}`. PHP checks the RS256
   version (PHP's `shuffle()` has changed between versions). A test pins the order for one seed: never change it,
   or stored rounds no longer replay.
 
-Tests: `server/tests/` (`npm run test:server`; plain PHP, no Composer; SQLite in memory for the schema). They check
-the scores against the 2023 numbers, every refusal, the win in the same move, and 1,200 random rounds that never lose
-or copy a card. The app has no rules code: scores come in the live view (`round_score`, `total`).
+Tests: `server/tests/` (`npm run test:server`; plain PHP, no Composer). They check the scores against the 2023
+numbers, every refusal, the win in the same move, 1,200 random rounds that never lose or copy a card, the schema
+(SQLite in memory), the token check (with a key made for each run: forged, expired, wrong project, `alg: none`…),
+the game service (rooms, deals, moves, hidden cards, wins, matches, leaving), and the real endpoints over HTTP on
+PHP's built-in server. The app has no rules code: scores come in the views (`score`, `total`).
 
 ## Hosting and environments
 - API on the studio host (cPanel, PHP 8.x, MariaDB), in the game's site folder under `api/`. Databases
