@@ -1,0 +1,66 @@
+# Rack-O *(working name)*
+
+Studio rules apply to this game: `../Morysoft.Studio/STUDIO.md` (identity, privacy, progress and stars, design
+standards, git, versioning) and its `docs/`. Read them first; this file adds the game's own rules and wins where
+the two disagree.
+
+> Status (2026-12-13): an online multiplayer card game for 2–4 players. React web app (branch `vite`) on Firebase
+> Hosting, with a PHP API on `rack-o.mory-soft.com` that runs every move. Joined the studio 2026-12-13; not yet
+> moved to the studio rules (`docs/planned.md`). **"Rack-O" is another publisher's trademarked card game**: the
+> name, the rules text and the scoring wording must become our own before any release, store listing or marketing.
+
+## Identity
+- Store name: none yet. Working name Rack-O · slug `rack-o` *(working)* · id `com.morysoft.racko` *(working; set
+  with the final name)* (Morysoft.Studio/docs/projects.md)
+- Sites: production none yet (`{final-slug}.mory-soft.com`) · test https://studio.mory-soft.com/rack-o/dev/
+  *(not created)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
+  `https://rack-o.mory-soft.com/api.php` is its game server.
+- Repo: github.com/vahanm/Morysoft.Rack-O *(public; to be made private like the other studio repos)*. Branches:
+  `vite` (the current game), `master` (the 2023 PHP version, one commit).
+- Design canvases: none yet.
+
+## Project overview
+Players arrange 10 numbered cards from low to high. On a turn a player swaps one rack card for the top discard, or
+draws from the deck and either swaps the drawn card in or discards it. A round ends when a rack is fully in order;
+round scores add up over a match to 500 (`docs/game-rules.md`). Rooms with an invite link and QR code, email
+login. React 19 + Vite 7 (JavaScript), Firebase Auth and Realtime Database, PHP game API. Web only.
+
+## Architecture
+`docs/architecture.md`. In short:
+- `src/`: the React app. `hooks/useGameState.js` (Firebase listeners and `performAction`, which calls the PHP API),
+  `utils/scoring.js` (round and match scores, a copy of the PHP `score()`), `components/` (screens), `services/firebase.js`.
+- PHP in the repo root: `api.php` + `api-actions.php` + `functions.php` + `firebase.php` are the **game server**
+  the React app calls (deal, draw, swap, turn order, round winner). They are live code, not leftovers. The other
+  PHP files (`index.php`, `app.php`, `home.php`, `page-parts/`, `app-components/`, `app-scripts/`) are the 2023
+  PHP interface.
+- The rules live on the server (`api-actions.php`, `functions.php`); the client only shows state and sends actions.
+  The scoring exists twice (PHP `score()` and `src/utils/scoring.js`): change both together.
+
+## Game rules
+`docs/game-rules.md` (as built, with the known issues).
+
+## Progress and unlocking
+No levels, stars or stages: the studio progress rules do not apply. Results are per room (round history, match to 500).
+
+## Design
+`docs/design.md`: dark "glass" theme, Outfit/Inter, Bootstrap Icons. Design first: show the change and wait for the
+user's approval before any visible change.
+
+## Product decisions
+- Online only: rooms and games live in Firebase; players log in with email and password. `docs/decisions.md`.
+- Touch Safe Mode (on by default on touch screens): a rack card needs a second tap to swap (2026-12-13).
+
+## Dev workflow
+- `npm install`, `npm run dev` (Vite, open on the local network: `server.host: true`), `npm run build`,
+  `npm run preview`. From `D:\Projects` the launch config `rack-o` runs the dev server on port 5193.
+- The dev build talks to the **live** Firebase project and the live PHP API: test rooms and moves are real data.
+- `npm run deploy` builds and runs `firebase deploy` to https://rack-o.web.app (the live site). The user deploys;
+  agents never deploy to production. The PHP API on `rack-o.mory-soft.com` is deployed by hand (cPanel); any server
+  change needs the user's yes (`Morysoft.Studio/docs/web-and-policies.md`).
+- Secrets: the Firebase admin key `rack-o-firebase-adminsdk-*.json` (used by `firebase.php`) is kept in OneDrive
+  `Projects\Morysoft.Rack-O` and copied next to the code; gitignored, never committed. The web config in
+  `src/services/firebase.js` is public by design.
+- No tests yet. Agents may build and run locally; never deploy, publish or change Firebase settings without the user.
+
+## Docs to keep in sync
+docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md

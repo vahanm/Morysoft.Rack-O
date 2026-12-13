@@ -1,0 +1,49 @@
+# Game rules (as built)
+
+The rules below are what the server runs today (`api-actions.php`, `functions.php`) and what the client shows
+(`src/components/GameBoard.jsx`, `src/utils/scoring.js`). They follow another publisher's card game; before a
+release the rules text, the names ("Rack-O" for a full rack) and the in-game rules page (`RulesView.jsx`) are
+rewritten in our own words, and any rule we change is recorded in `decisions.md`.
+
+## Players and cards
+- 2–4 players in a room. The organizer starts a round once 2 or more have joined (checked in the client only).
+- The deck is numbered 1 to `20 + 10 × players`: 1–40 for 2 players, 1–50 for 3, 1–60 for 4.
+- Deal: the deck is shuffled, each player gets 10 cards in dealt order (the rack, left to right), one card starts
+  the discard pile, the rest is the deck (face down).
+- The first round starts with the first player who joined; a new round starts with the player whose turn it was.
+
+## A turn
+1. Either take the top discard and swap it with one rack card, or
+2. Draw the top deck card, then swap it with one rack card or discard it.
+- The swapped-out card goes on top of the discard pile. Turn order is the join order.
+- If the deck is empty, a draw takes the oldest discard (the bottom of the pile); the deck is not reshuffled.
+- Touch Safe Mode (client): a rack card is swapped on the second tap; on by default on touch screens.
+
+## Scoring a rack
+- Count the cards from the left while each is higher than the one before; stop at the first lower card. Each
+  counted card scores 5 (a full ordered rack: 50).
+- Bonus only for a full ordered rack (all 10), by its longest run of consecutive numbers (e.g. 20, 21, 22):
+  - 2 players: run of 3 → +25, and the bonus doubles with each extra card (4 → +50, 5 → +100, 6 → +200).
+  - 3–4 players: +25 for the full rack, plus 25 × 2^(run − 2) for a run of 3 or more
+    (full rack: 75; run 3: 125; run 4: 175; run 5: 275).
+- The same formula is in PHP `score()` and `src/utils/scoring.js`; they must stay equal.
+
+## Ending a round and a match
+- A round ends when a rack scores more than 50: a full ordered rack with 3–4 players, a full ordered rack with a
+  run of 3 or more with 2 players. That player wins the round ("RACK-O!" overlay).
+- Every player's rack is scored at the end of the round; scores add up over the rounds of the room's history.
+- The match winner is the highest total at or above 500 (computed in the client). "Start new match" archives the
+  rounds (`sets`) and starts again from 0.
+
+## Room settings (chosen when the room is made)
+`show_closed_cards` (the deck order), `show_new_card` (other players see the drawn card), `show_open_cards` (the
+discard pile), `show_player_cards` (other players' racks), `show_player_score`. They only hide things in the
+interface; the data is still sent to every client.
+
+## Known issues (as built)
+- The round winner is found at the start of the *next* move: the check runs before a move is applied, so the
+  winning swap is recorded one move later.
+- After a round is won the server still accepts moves; only the client stops them.
+- "New game" is shown to every player during a round; pressing it ends the round at once and the unfinished racks
+  are scored into the history.
+- The player count limit (4) and the minimum (2) are checked only in the client; a fifth player can join by link.

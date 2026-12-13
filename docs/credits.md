@@ -1,0 +1,24 @@
+# Credits
+
+Every third-party or generated asset and library. "To check" means the source or licence is not confirmed yet.
+
+## Assets
+| Asset | Where | Source | Licence | AI-generated |
+|---|---|---|---|---|
+| App icon "number row filled" (`images/touch/8673514_ic_fluent_number_row_filled_icon_*`, `favicon.ico`) | manifest, favicon | Microsoft Fluent UI System Icons (file name from an Iconfinder download) | MIT (Fluent UI System Icons) — to check against the download | No |
+| Background images `images/back-1.jpg`, `back-2.jpg`, `back-3.jpg` | 2023 PHP interface | to check | to check | to check |
+| Emoji pictures (`emoji` in the database, `emoji.json`) | profile pictures | hot-linked from Facebook's CDN (`static.xx.fbcdn.net`) | to check; replace with an emoji set with an open licence | No |
+| Fonts Outfit, Inter | whole app | Google Fonts | SIL Open Font License 1.1 | No |
+| Bootstrap Icons 1.11.0 | whole app | jsDelivr CDN | MIT | No |
+
+## Libraries (npm, `package.json`)
+React, React DOM, React Router (MIT); Vite, @vitejs/plugin-react (MIT); Firebase JS SDK (Apache-2.0);
+Framer Motion (MIT); lucide-react (ISC); clsx (MIT); tailwind-merge (MIT).
+PHP: `google-api-php-client-main` (Apache-2.0) for the service-account token.
+
+## Services
+Firebase (Auth, Realtime Database, Hosting, Analytics); api.qrserver.com (QR codes).
+
+## Generated content
+- 2026-12-13: AGENTS.md and the docs set were written by an AI agent from the code and git history; reviewed by the user.
+- Earlier code: some commits may be AI-assisted (`.gemini/` notes exist); not recorded per change.
