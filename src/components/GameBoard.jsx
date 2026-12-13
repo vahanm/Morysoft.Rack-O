@@ -1,9 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import GameCard from './GameCard';
 
 const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalScores, matchWinner, loading, performAction }) => {
     const [showShare, setShowShare] = useState(false);
     const [pendingIndex, setPendingIndex] = useState(null);
+    const [confirmingIndex, setConfirmingIndex] = useState(null);
+    const [touchSafeMode, setTouchSafeMode] = useState(() => {
+        return ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+    });
+
+    useEffect(() => {
+        setConfirmingIndex(null);
+    }, [game?.turn]);
+
     if (!user) return null;
 
     if (!game) {
@@ -370,16 +379,36 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                 </div>
 
                 {/* My Hand */}
-                <h3 className="section-title rack-header">
-                    YOUR RACK {settings.show_player_score && (
-                        <span className="rack-score">Round: <strong>{roundScores[user.uid] || 0}</strong> / Total: <strong>{totalScores[user.uid] || 0}</strong></span>
-                    )}
+                <h3 className="section-title rack-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span>YOUR RACK</span>
+                        {settings.show_player_score && (
+                            <span className="rack-score" style={{ opacity: 0.8, fontSize: '0.85rem' }}>
+                                Round: <strong>{roundScores[user.uid] || 0}</strong> / Total: <strong>{totalScores[user.uid] || 0}</strong>
+                            </span>
+                        )}
+                    </div>
+                    <div 
+                        className={`touch-safe-toggle ${touchSafeMode ? 'active' : ''}`} 
+                        onClick={() => {
+                            setConfirmingIndex(null);
+                            setTouchSafeMode(!touchSafeMode);
+                        }}
+                        title={touchSafeMode ? "Touch Safe Mode: Swapping requires confirmation" : "Touch Safe Mode: Instantly swap on click"}
+                    >
+                        <i className={`bi ${touchSafeMode ? 'bi-shield-fill-check' : 'bi-shield-x'}`} style={{ fontSize: '1rem' }}></i>
+                        <span>Touch Safe Mode</span>
+                    </div>
                 </h3>
                 <div className="rack-container">
                     {myCards.map((num, i) => {
                         const { sequence, isCorrect } = getCardStatus(num, i, myCards);
                         return (
-                            <div key={i} className="rack-slot" style={{ zIndex: 10 - i }}>
+                            <div 
+                                key={i} 
+                                className={`rack-slot ${confirmingIndex === i ? 'confirming' : ''}`} 
+                                style={{ zIndex: confirmingIndex === i ? 100 : 10 - i }}
+                            >
                                 <div className="rack-slot-score">{i === 0 ? '5' : (i === 1 ? '10' : (i + 1) * 5)}</div>
                                 <GameCard
                                     number={num}
@@ -392,12 +421,40 @@ const GameBoard = ({ game, roomInfo, user, playerProfiles, roundScores, totalSco
                                     showSpinner={pendingIndex === i}
                                     maxCards={20 + (playersIds.length * 10)}
                                     isRackCard={true}
-                                    onClick={async (idx) => {
+                                    isConfirming={confirmingIndex === i}
+                                    swapWithNumber={game.new_card || (game.open_cards?.[0] || '?')}
+                                    onConfirm={async (idx) => {
+                                        setConfirmingIndex(null);
                                         setPendingIndex(idx);
                                         try {
                                             await performAction('selected_card', { value: idx });
                                         } finally {
                                             setPendingIndex(null);
+                                        }
+                                    }}
+                                    onCancel={() => {
+                                        setConfirmingIndex(null);
+                                    }}
+                                    onClick={async (idx) => {
+                                        if (touchSafeMode) {
+                                            if (confirmingIndex === idx) {
+                                                setConfirmingIndex(null);
+                                                setPendingIndex(idx);
+                                                try {
+                                                    await performAction('selected_card', { value: idx });
+                                                } finally {
+                                                    setPendingIndex(null);
+                                                }
+                                            } else {
+                                                setConfirmingIndex(idx);
+                                            }
+                                        } else {
+                                            setPendingIndex(idx);
+                                            try {
+                                                await performAction('selected_card', { value: idx });
+                                            } finally {
+                                                setPendingIndex(null);
+                                            }
                                         }
                                     }}
                                 />
