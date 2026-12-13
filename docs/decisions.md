@@ -5,6 +5,10 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-13 | Backend v2: MariaDB + PHP on the studio host is the master copy (players, rooms, matches, rounds, moves, history); Firebase Realtime Database only carries live views of games in play, written by PHP, read by players (`backend.md`) | active (not built) | Server-side rules and hidden racks and deck; data on our own host; live updates without building them; no Firebase paid plan |
+| 2026-12-13 | Login stays Firebase Auth (email and password); PHP checks the ID token, the Firebase uid is the player id; the email is not copied to MariaDB | active (not built) | Existing accounts keep working; least work. Own accounts (with Firebase custom tokens) stay possible later without changing the data split |
+| 2026-12-13 | Rules only on the server (PHP rules module, tested); the app gets scores in the live view | active (not built) | One implementation instead of PHP + JS copies |
+| 2026-12-13 | Client to move to the studio web stack (TypeScript, Preact, hash routing, PWA, self-hosted fonts) | active (not built) | Same tooling and standards as the other studio web games |
 | 2026-12-13 | Joined the Morysoft studio; registered with working slug `rack-o` and id `com.morysoft.racko` | active | Bring the game under the studio rules |
 | 2026-12-13 | "Rack-O" is a working name only; name, rules text and wording become our own before any release | open | The name and rules belong to another publisher's card game; studio GenAI/identity rules forbid imitating them |
 | 2026-12-13 | Touch Safe Mode: rack swaps need a confirming second tap, on by default on touch screens | active | Stray taps on phones swapped cards by mistake *(inferred)* |

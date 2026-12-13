@@ -3,19 +3,19 @@
 ## Before any release (blocking)
 - **Own name and identity**: a new name, slug, id and repo name (studio registry first); rewrite `RulesView.jsx`,
   `home.php`, `manifest.json`, titles and share texts in our own words; decide which rules to change.
-- **Secure the API**: send the Firebase ID token with every action and verify it in PHP; stop trusting `player`.
-- **Hide private data**: other racks and the deck order must not reach other clients (server-side views or database
-  rules), so the room settings mean something.
+- **Build backend v2** (`backend.md`), which secures the API (Firebase ID token checked in PHP) and hides private
+  data (deck only in MariaDB, each rack readable only by its player). Order: MariaDB tables and the rules module
+  with tests → API endpoints → live writes and database rules → the app reads the live views and calls the new API →
+  import of today's data (the user checks it) → remove the 2023 API and the old Firebase nodes.
+  Open: a separate Firebase project for the test environment; where the API lives once the game has its own slug.
 - **Privacy**: remove Firebase Analytics or put it behind the studio consent; account deletion; privacy policy,
   terms, support and delete-data pages; store data-safety answers (accounts and gameplay data leave the device).
 - Make the GitHub repo private.
 
 ## Moving to the studio rules (backlog)
-- Web stack (`Morysoft.Studio/docs/web/`): TypeScript, PWA; decide whether to keep Firebase or move to the studio
-  backend; move the game server off `extract($_GET)` PHP.
-- Rules on the server only, pure and tested; one scoring implementation shared by server and client.
+- Web stack (`Morysoft.Studio/docs/web/`): TypeScript, Preact, hash routing, PWA (decided 2026-12-13).
 - Fix the known rule issues in `game-rules.md` (winner one move late, moves after a win, "New game" for everyone,
-  player limits on the server).
+  player limits on the server): all handled by backend v2.
 - Studio basics: Settings (sound, vibration, language, privacy, support, version, 7 taps for developer options), the
   six languages, About; versions `major.minor.build` (package.json says 1.0.0).
 - Design: Interface and Gameplay canvases; studio standards (zoom allowed, no `alert()`, safe areas, 48 px targets,

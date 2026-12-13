@@ -1,5 +1,9 @@
 # Architecture
 
+This file describes the game **as built today**. The approved next backend (MariaDB as the master copy, Firebase as
+the live channel only, Firebase login kept) is designed in [backend.md](backend.md); it fixes the known technical
+issues below. When it is built, this file is rewritten from it.
+
 ```
 Browser (React app, rack-o.web.app)
   ├─ Firebase Auth: email + password login

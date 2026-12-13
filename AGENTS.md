@@ -35,6 +35,9 @@ login. React 19 + Vite 7 (JavaScript), Firebase Auth and Realtime Database, PHP 
   PHP interface.
 - The rules live on the server (`api-actions.php`, `functions.php`); the client only shows state and sends actions.
   The scoring exists twice (PHP `score()` and `src/utils/scoring.js`): change both together.
+- **Next backend (approved 2026-12-13, not built): `docs/backend.md`.** MariaDB + PHP on the studio host is the
+  master copy; Firebase Realtime Database only carries live views written by PHP; login stays Firebase Auth. New
+  server work follows that design, not the 2023 API.
 
 ## Game rules
 `docs/game-rules.md` (as built, with the known issues).
@@ -63,4 +66,4 @@ user's approval before any visible change.
 - No tests yet. Agents may build and run locally; never deploy, publish or change Firebase settings without the user.
 
 ## Docs to keep in sync
-docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md
+docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md
