@@ -87,6 +87,13 @@ function table_view(array $data): array
         'has_drawn' => $round['drawn'] !== null,
         'players' => $players,
     ];
+    // The last move's kind (no cards), so the other phones can show it: drawn, discarded, or swapped from where.
+    if ($round['move_no'] > 0) {
+        $last = one('SELECT uid, type, source FROM moves WHERE round_id = ? AND move_no = ?', [(int) $round['row']['id'], $round['move_no']]);
+        if ($last !== null) {
+            $view['round']['last_move'] = ['uid' => $last['uid'], 'type' => $last['type'], 'source' => $last['source']];
+        }
+    }
     if ($settings['show_drawn'] && $round['drawn'] !== null) {
         $view['round']['drawn'] = $round['drawn'];
     }

@@ -142,6 +142,8 @@ function test_moves_check_turn_and_move_number(): void
     assert_same(2, count($moves));
     assert_same(['draw', 'swap'], array_column($moves, 'type'));
     assert_same($drawn, (int) $moves[1]['card_in']);
+    assert_same(['uid' => 'ann', 'type' => 'swap', 'source' => 'drawn'], $state['table']['round']['last_move'],
+        'the table says what the last move was, without cards');
 }
 
 function test_the_drawn_card_is_hidden_unless_the_room_shows_it(): void
@@ -264,7 +266,7 @@ function test_changes_are_published_with_one_hand_per_player(): void
     assert_same(['ann', 'bob'], array_keys($last['hands']));
     assert_true(is_int($last['hands']['ann']['drawn']), 'ann\'s hand has her drawn card');
     assert_same(null, $last['hands']['bob']['drawn']);
-    assert_true(strpos(json_encode($last['table']), '"deck"') === false, 'the deck is never published');
+    assert_true(!array_key_exists('deck', $last['table']['round']), 'the deck is never published');
     assert_same(1, (int) round_row($code)['live_move_no']);
     update_profile('bob', ['name' => 'Bobby']);
     assert_same('Bobby', $sent[2]['table']['seats'][1]['name']);

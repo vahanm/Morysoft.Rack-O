@@ -127,7 +127,7 @@ Primary key `(round_id, uid)`. Match totals: `SUM(score)` over the match's round
 | `move_no` | `INT UNSIGNED NOT NULL` | 1, 2, … |
 | `uid` | `VARCHAR(128) NOT NULL` | |
 | `type` | `VARCHAR(8) NOT NULL` | `draw`, `swap`, `discard` |
-| `source` | `VARCHAR(8) NULL` | for `swap`: `drawn` or `discard`; for `draw`: `deck` or `bottom` (deck empty) |
+| `source` | `VARCHAR(8) NULL` | for `swap`: `drawn` or `discard`; for `draw`: `deck`, or `bottom` (deck empty, only in rounds saved before the pile was turned over into the deck) |
 | `slot` | `TINYINT UNSIGNED NULL` | rack position 0–9 for `swap` |
 | `card_in` | `TINYINT UNSIGNED NULL` | card placed in the rack / drawn |
 | `card_out` | `TINYINT UNSIGNED NULL` | card put on the discards |
@@ -153,6 +153,9 @@ live/
               players: {uid: {cards: 10, score?, rack?}},   score with show_scores, rack with show_racks;
                                                             both for everyone once the round is over
               drawn?                                        with show_drawn
+              last_move?: {uid, type, source}               the last move's kind, no cards (draw from deck or bottom,
+                                                            swap from drawn or discard, discard), so the other phones
+                                                            can show the move
               discards?                                     with show_discards
               deck?}                                        with show_deck
   hands/{code}/{uid}: {cards: [10], score, drawn: n|null}   one player's own rack (hand_view); drawn only on their turn
