@@ -1,12 +1,23 @@
-// Settings kept on this device (Settings screen): sound, vibration and tap twice to swap. Sounds are short tones made
-// with Web Audio (no sound files), so they cost nothing to load and need no credits.
+// Settings kept on this device (Settings screen): sound, vibration and tap twice to swap, and the hidden developer
+// options (Morysoft.Studio docs/developer-mode.md). Sounds are short tones made with Web Audio (no sound files), so
+// they cost nothing to load and need no credits.
 import { signal } from '@preact/signals';
 
-export interface Prefs { sound: boolean; vibration: boolean; tapTwice: boolean }
+export interface Prefs {
+  sound: boolean;
+  vibration: boolean;
+  tapTwice: boolean;
+  /** Developer mode: 7 taps on the version in Settings. Off hides the Developer section again. */
+  dev: boolean;
+  /** Developer: in bot games every rack is open. */
+  devRacks: boolean;
+  /** Developer: bot games deal nearly sorted racks, so rounds end in a few turns. */
+  devSorted: boolean;
+}
 
 const KEY = 'rungly.prefs.v1';
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const defaults: Prefs = { sound: true, vibration: true, tapTwice: touch };
+const defaults: Prefs = { sound: true, vibration: true, tapTwice: touch, dev: false, devRacks: false, devSorted: false };
 
 function load(): Prefs {
   try { return { ...defaults, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>) }; }
@@ -17,6 +28,12 @@ export const prefs = signal<Prefs>(load());
 
 export function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): void {
   prefs.value = { ...prefs.value, [key]: value };
+  try { localStorage.setItem(KEY, JSON.stringify(prefs.value)); } catch { /* not kept */ }
+}
+
+/** Developer mode off turns every developer option off too. */
+export function setDev(on: boolean): void {
+  prefs.value = on ? { ...prefs.value, dev: true } : { ...prefs.value, dev: false, devRacks: false, devSorted: false };
   try { localStorage.setItem(KEY, JSON.stringify(prefs.value)); } catch { /* not kept */ }
 }
 

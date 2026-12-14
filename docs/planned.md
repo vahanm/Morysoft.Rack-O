@@ -36,8 +36,8 @@
 - `.gitattributes` from the studio template.
 
 ## Ideas
-- New app: the other five languages, room menu, About, PWA install (so games with bots also open without a
-  connection), developer mode (7 taps on the version).
+- New app: room menu. (Languages, About, offline and updates, developer mode: built 2026-12-14.)
+- Developer mode in online rooms (today it only touches games with bots).
 - Rematch in the same room; push notification on your turn.
 
 ## Dropped

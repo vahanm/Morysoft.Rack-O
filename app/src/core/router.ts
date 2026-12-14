@@ -4,7 +4,8 @@ import { signal } from '@preact/signals';
 //   #/              rooms                #/room/{code}    a room (lobby, table, round over)
 //   #/join/{code}   invite link          #/settings       settings
 //   #/offline       the game with bots   #/rules          how to play
-export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game';
+//   #/about         about and credits
+export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game' | 'language';
 
 const hashNow = () => location.hash || '#/';
 export const route = signal(hashNow());

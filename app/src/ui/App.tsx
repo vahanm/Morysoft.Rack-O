@@ -3,6 +3,7 @@ import { t } from '../core/messages';
 import { OFFLINE } from '../core/offline';
 import { route } from '../core/router';
 import { user } from '../core/session';
+import { About } from './About';
 import { Room } from './Room';
 import { JoinLink, Rooms } from './Rooms';
 import { Rules } from './Rules';
@@ -28,8 +29,9 @@ export function App() {
   const join = /^#\/join\/([A-Za-z0-9 -]+)$/.exec(decodeURIComponent(hash));
   // Open without an account: how to play, settings and the game with bots.
   if (hash === '#/rules') return <Rules />;
+  if (hash === '#/about') return <About />;
   if (hash === '#/offline') {
-    return user.value && wide ? <div class="split"><Rooms current={OFFLINE} /><Room code={OFFLINE} /></div> : <Room code={OFFLINE} />;
+    return user.value && wide ? <div class="wide-split"><Rooms current={OFFLINE} /><Room code={OFFLINE} /></div> : <Room code={OFFLINE} />;
   }
   if (user.value === undefined) return <main class="screen center"><p class="muted">{t('loading')}</p></main>;
   if (hash === '#/settings') return <Settings />;
@@ -52,6 +54,6 @@ export function App() {
   }
   if (join) return <JoinLink code={join[1]!} />;
   const room = /^#\/room\/([A-Z0-9]{12})$/.exec(hash);
-  if (room) return wide ? <div class="split"><Rooms current={room[1]!} /><Room code={room[1]!} /></div> : <Room code={room[1]!} />;
+  if (room) return wide ? <div class="wide-split"><Rooms current={room[1]!} /><Room code={room[1]!} /></div> : <Room code={room[1]!} />;
   return <Rooms />;
 }

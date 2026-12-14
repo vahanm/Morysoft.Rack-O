@@ -9,8 +9,11 @@ import '@fontsource/outfit/700.css';
 import './styles/index.css';
 import { startRouter } from './core/router';
 import { startSession } from './core/session';
+import { startUpdates } from './core/update';
 import { App } from './ui/App';
+import { UpdatedToast } from './ui/Settings';
 
 startRouter();
 startSession();
-render(<App />, document.getElementById('app')!);
+startUpdates();
+render(<><App /><UpdatedToast /></>, document.getElementById('app')!);

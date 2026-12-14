@@ -5,6 +5,7 @@ import { closeSheet } from '../core/router';
 
 const paths = {
   back: 'M15 18l-6-6 6-6',
+  next: 'M9 6l6 6-6 6',
   close: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
   enter: 'M10 17l5-5-5-5M15 12H3M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5',

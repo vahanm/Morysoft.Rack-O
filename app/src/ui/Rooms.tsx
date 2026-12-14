@@ -4,6 +4,7 @@ import { t } from '../core/messages';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
 import { offlineGame } from '../core/offline';
 import { online, rooms } from '../core/session';
+import { applyUpdate, noticeHidden, updateReady, updateState } from '../core/update';
 import type { RoomListItem } from '../core/types';
 import { BotSetupSheet, OfflineCard, PlayWithBots, ReplaceBotsSheet } from './Bots';
 import { ErrorBox, Icon, Sheet } from './common';
@@ -26,6 +27,15 @@ export function Rooms({ current }: { current?: string } = {}) {
         <button type="button" class="icon-btn" aria-label={t('howToPlay')} onClick={() => go('#/rules')}><Icon name="help" /></button>
         <button type="button" class="icon-btn" aria-label={t('settings')} onClick={() => go('#/settings')}><Icon name="gear" /></button>
       </header>
+      {updateReady.value !== null && !noticeHidden.value && (
+        <div class="update-notice" role="status">
+          <span>{updateState.value === 'failed' ? t('updateFailed') : t('updateReady')}</span>
+          <button type="button" class="btn primary small" disabled={updateState.value === 'updating'} onClick={applyUpdate}>
+            {updateState.value === 'updating' ? t('updating') : t('update')}
+          </button>
+          <button type="button" class="icon-btn" aria-label={t('later')} onClick={() => { noticeHidden.value = true; }}><Icon name="close" /></button>
+        </div>
+      )}
       {off && <p class="offline-banner" role="status"><Icon name="offline" />{t('offlineBanner')}</p>}
       <div class="row">
         <button type="button" class="btn primary" disabled={off} onClick={() => openSheet('new-room')}><Icon name="plus" />{t('newRoom')}</button>

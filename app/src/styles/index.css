@@ -144,7 +144,7 @@ button.tile.selected { border: 2px solid var(--violet-2); background: var(--viol
 .chain-n { min-width: 22px; height: 18px; border-radius: 9px; background: var(--gold); color: var(--gold-ink); display: flex; align-items: center; justify-content: center; font-family: var(--num); font-weight: 700; font-size: 11px; padding: 0 4px; }
 .rack.small .tile { height: 30px; border-radius: 8px; }
 .rack.small .mark { width: 30px; } .rack.small .mark b { font-size: 14px; }
-.toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 20px); transform: translateX(-50%); max-width: 92vw; padding: 12px 16px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 14px; z-index: 20; }
+.toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 20px); transform: translateX(-50%); max-width: 92vw; padding: 12px 16px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 14px; z-index: 20; pointer-events: none; }
 
 /* Round over, scores */
 .result { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
@@ -271,9 +271,9 @@ button.pc.back.gone { opacity: 0.35; }
 /* Foldable / tablet / desktop (RoomsWide, TableWide): rooms list beside the room; the table puts the rack on the
    left and the players, piles and hint on the right. */
 @media (min-width: 900px) {
-  .split { display: flex; width: 100%; height: 100dvh; }
-  .split > .rooms-screen { width: 360px; flex: none; border-right: 1px solid var(--line); }
-  .split > .screen.room { flex: 1; max-width: none; }
+  .wide-split { display: flex; width: 100%; height: 100dvh; }
+  .wide-split > .rooms-screen { width: 360px; flex: none; border-right: 1px solid var(--line); }
+  .wide-split > .screen.room { flex: 1; max-width: none; }
   .screen.room > :not(.scrim):not(.toast):not(.flights) { width: 100%; max-width: 640px; align-self: center; }
   .screen.room.playing > :not(.scrim):not(.toast):not(.flights) { max-width: 1000px; }
   .table-area { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: 'rack players' 'rack top'; grid-template-rows: auto 1fr; align-items: start; gap: 18px 24px; }
@@ -294,3 +294,21 @@ input[role='switch'] { appearance: none; -webkit-appearance: none; width: 44px; 
 input[role='switch']::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
 input[role='switch']:checked { background: var(--violet); }
 input[role='switch']:checked::after { transform: translateX(18px); }
+/* Studio basics (Interface canvas, "Studio basics"): language list, update row and notice, version taps, developer
+   section, About. */
+.with-chevron { display: flex; align-items: center; gap: 6px; }
+.menu-row svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.menu-row.chosen { font-weight: 600; }
+.menu-row.chosen svg { width: 20px; height: 20px; color: var(--violet-text); }
+.update-row { border: 1.5px solid #5a4fd0; background: #1e1b3d; }
+.btn.small { min-height: 40px; font-size: 14px; padding: 0 14px; flex: none; }
+.version-row { align-self: center; min-height: 48px; border: 0; background: transparent; color: var(--faint); font-size: 13px; padding: 0 12px; }
+.dev-group { border: 1px dashed #5c4a1c; }
+.update-notice { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 14px; border-radius: 14px; background: #1e1b3d; border: 1px solid #5a4fd0; font-size: 14px; }
+.update-notice span { flex: 1; }
+.update-notice .icon-btn { width: 44px; height: 44px; color: var(--muted); }
+.update-notice .icon-btn svg { width: 18px; height: 18px; }
+.about-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px; text-align: center; }
+.about-head img { width: 96px; height: 96px; margin-bottom: 6px; }
+.about-head h1 { font-size: 24px; }
+.credit { padding: 8px 0; }

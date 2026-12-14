@@ -57,6 +57,9 @@ export function Room({ code }: { code: string }) {
             {targetText(tbl.room.target_score)}{round ? ` · ${t('round')} ${round.number}` : ''}
           </span>
         </div>
+        {offline && prefs.value.dev && prefs.value.devRacks && round?.status === 'playing' && (
+          <button type="button" class="icon-btn" aria-label={t('everyRack')} onClick={() => openSheet('every-rack')}><Icon name="deck" /></button>
+        )}
         {tbl.match && <button type="button" class="icon-btn" aria-label={t('scores')} onClick={() => { void refresh(); openSheet('scores'); }}><Icon name="chart" /></button>}
       </header>
       {round === null ? <Lobby tbl={tbl} me={me} />

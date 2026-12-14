@@ -3,6 +3,7 @@
 // so the table and the round-over screens are the online ones. Saved in localStorage after every move.
 import { signal } from '@preact/signals';
 import { botMove, type Level } from './bots';
+import { prefs } from './prefs';
 import { applyMove, deal, matchWinner, nextPlayer, roundScores, RuleError, type Move, type Round } from './rules';
 import type { HandView, HistoryView, RoomState, TableView } from './types';
 
@@ -60,7 +61,17 @@ export function gameTitle(g: SavedGame): string {
 }
 
 function dealRound(g: SavedGame, first: string): SavedGame {
-  return { ...g, round: deal(g.seats, seed(), first), first, turns: {}, last: null };
+  const round = deal(g.seats, seed(), first);
+  if (prefs.value.dev && prefs.value.devSorted) {
+    // Developer option: each rack sorted, then two cards swapped, so a round ends in a few turns.
+    for (const uid of round.players) {
+      const rack = [...round.racks[uid]!].sort((a, b) => a - b);
+      const i = Math.floor(Math.random() * (rack.length - 1));
+      [rack[i], rack[i + 1]] = [rack[i + 1]!, rack[i]!];
+      round.racks[uid] = rack;
+    }
+  }
+  return { ...g, round, first, turns: {}, last: null };
 }
 
 export function startGame(setup: OfflineSetup): void {
@@ -99,7 +110,8 @@ export function view(g: SavedGame): RoomState & { history: HistoryView } {
       has_drawn: r.drawn !== null,
       players: Object.fromEntries(r.players.map((uid) => {
         const s = roundScores(r)[uid]!;
-        return [uid, { cards: r.racks[uid]!.length, score: s, ...(over ? { rack: r.racks[uid] } : {}) }];
+        const open = over || (prefs.value.dev && prefs.value.devRacks);
+        return [uid, { cards: r.racks[uid]!.length, score: s, ...(open ? { rack: r.racks[uid] } : {}) }];
       })),
       discards: r.discards,
       ...(g.last ? { last_move: g.last as never } : {}),

@@ -1,5 +1,6 @@
 // Test deploy of the app: raise the build number, build a test build, upload it to studio.mory-soft.com/rungly/dev/.
-// Assets first, index.html last, so a half-finished deploy never serves a page whose files are missing. Files the
+// Assets first, then index.html, then sw.js, so a half-finished deploy never serves a page whose files are missing
+// and a service worker never installs before the page it caches. Files the
 // new build no longer has are removed, except the API (api/, its own deploy) and .htaccess.
 // Credentials in the repo root's .env (FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_REMOTE_DIR); never printed.
 import { Client } from 'basic-ftp';
@@ -34,7 +35,7 @@ fs.writeFileSync('dist/version.json', JSON.stringify({ version }) + '\n');
 
 const local = (dir, prefix = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
   e.isDirectory() ? local(path.join(dir, e.name), `${prefix}${e.name}/`) : [`${prefix}${e.name}`]);
-const last = (f) => (f === 'index.html' ? 2 : f === 'version.json' ? 1 : 0);
+const last = (f) => (f === 'sw.js' ? 3 : f === 'index.html' ? 2 : f === 'version.json' ? 1 : 0);
 const files = local('dist').sort((a, b) => last(a) - last(b) || a.localeCompare(b));
 const keep = (f) => f.startsWith('api/') || f.endsWith('.htaccess');
 
