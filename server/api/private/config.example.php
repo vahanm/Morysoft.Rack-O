@@ -17,6 +17,8 @@ return [
     'firebase' => [
         'database_url' => 'https://rack-o-default-rtdb.europe-west1.firebasedatabase.app',
         'service_account' => __DIR__ . '/service-account.json',
+        // Test only: every live path under this node (dev/live/…) when test shares the production project.
+        // 'root' => 'dev',
     ],
     // Sites allowed to call the API from a browser (CORS). Apps without an Origin header are not affected.
     'allowed_origins' => ['https://rack-o.web.app', 'http://localhost:5193'],

@@ -201,3 +201,16 @@ function test_the_database_rules_deny_by_default_and_only_open_reads(): void
     $hosting = json_decode((string) file_get_contents(__DIR__ . '/../../firebase.json'), true);
     assert_true(!isset($hosting['database']), 'the hosting deploy (firebase.json) never deploys the rules');
 }
+
+function test_a_root_puts_every_live_path_under_it(): void
+{
+    $google = fake_firebase();
+    firebase_settings(firebase_settings() + ['root' => 'dev']);
+    $code = create_room('ann', ['name' => 'Dev'])['table']['room']['code'];
+    $update = $google->updates()[0];
+    assert_true(count($update) > 0, 'an update was sent');
+    foreach (array_keys($update) as $path) {
+        assert_true(strpos($path, 'dev/live/') === 0, "under dev/: $path");
+    }
+    assert_true(array_key_exists("dev/live/rooms/$code/table", $update), 'the table');
+}

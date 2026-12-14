@@ -8,7 +8,8 @@ const GOOGLE_OAUTH_URL = 'https://oauth2.googleapis.com/token';
 const FIREBASE_SCOPES = 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email '
     . 'https://www.googleapis.com/auth/identitytoolkit https://www.googleapis.com/auth/cloud-platform';
 
-// ['project', 'database_url', 'service_account' (file path), 'cache_dir'] or null when live writes are off.
+// ['project', 'database_url', 'service_account' (file path), 'cache_dir', 'root'] or null when live writes are off.
+// 'root' puts every live path under one node ('dev' → dev/live/…), so a test API can share the production project.
 // Tests pass their own settings (an empty array turns Firebase off).
 function firebase_settings(?array $set = null, bool $reset = false): ?array
 {
@@ -28,6 +29,7 @@ function firebase_settings(?array $set = null, bool $reset = false): ?array
                     'database_url' => rtrim((string) $config['firebase']['database_url'], '/'),
                     'service_account' => (string) $config['firebase']['service_account'],
                     'cache_dir' => __DIR__ . '/cache',
+                    'root' => trim((string) ($config['firebase']['root'] ?? ''), '/'),
                 ];
             }
         } catch (RuntimeException $e) {
@@ -126,6 +128,14 @@ function rtdb_update(array $paths): void
         return;
     }
     $settings = firebase_settings();
+    $root = trim((string) ($settings['root'] ?? ''), '/');
+    if ($root !== '') {
+        $prefixed = [];
+        foreach ($paths as $path => $value) {
+            $prefixed["$root/$path"] = $value;
+        }
+        $paths = $prefixed;
+    }
     $url = $settings['database_url'] . '/.json?access_token=' . rawurlencode(firebase_access_token());
     [$status, $body] = (firebase_transport())('PATCH', $url, ['Content-Type: application/json'],
         json_encode($paths, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
