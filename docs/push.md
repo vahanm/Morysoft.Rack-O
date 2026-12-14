@@ -1,0 +1,146 @@
+# Push notifications (design, FCM)
+
+Status: **proposal, 2026-12-14; waiting for the user's approval. Nothing built.** It builds on backend v2
+(`backend.md`). The visible parts (the Settings row and the room's suggestion) are shown on the Interface canvas for
+approval before any code (design first, `AGENTS.md`).
+
+## Goal
+Tell players when they're needed while the app is closed. Mainly **"It's your turn"**; also "a new round has started"
+and "the match is over". The same code covers the web, the Android app (TWA) and the iOS Home Screen app.
+
+## Principle
+- **Firebase Cloud Messaging (FCM)**, project `rack-o`. It's free with no message limit and stays within the Spark plan.
+  No Cloud Functions are needed.
+- **PHP sends; the app only registers.** The game service already knows when the turn changes, so it sends the
+  messages after a change is saved, through the FCM HTTP v1 API with the service account it already uses
+  (`firebase.php`; its `cloud-platform` scope covers `firebase.messaging`).
+- **A push is a nudge, not game state.** It carries the room code and nothing secret (no cards). Opening it opens
+  the room, which reads the live view as usual. A lost or late push never breaks a game.
+- **Off by default.** The player turns it on, and only that tap asks the browser for permission.
+
+```
+move.php ─► game service ─commit─► MariaDB
+                 │ live PATCH ─► Firebase RTDB
+                 └ push (after commit, outside the transaction) ─► FCM HTTP v1 ─► browser push service ─► sw.js ─► notification
+app ─ getToken (VAPID key, our sw.js) ─► POST push-register.php ─► push_tokens
+```
+
+## When a push is sent
+| Event | To whom | Text (English; every app language) |
+|---|---|---|
+| The turn passes to a player (after a swap or a discard, or the deal for the first player) | that player | "Your turn in {room}" |
+| A round starts | everyone in it except the first player (who gets "Your turn") | "New round in {room}" |
+| A round ends | everyone in it | "{winner} won the round in {room}", or "Round over in {room}" |
+| A match ends | everyone in it | "{winner} won the match in {room}" |
+| A player joins | the organizer, in the lobby only | "{name} joined {room}" |
+
+- Never for the player's own action, never in games with bots (they run on the device), never for a draw (the turn
+  hasn't passed yet).
+- One notification per room on a device: it uses the tag `room-{code}`, so a new one replaces the old one instead of
+  stacking. "Your turn" sets `renotify` (it sounds again); the others are quiet.
+- A message older than its use is dropped. TTL: "Your turn" 24 h, the rest 1 h.
+- No push to a player who has the room open and visible. The service worker checks for a visible window on the same
+  room and then shows nothing. Chrome may show its own "updated in the background" line if this happens often, so
+  the server also skips a player whose last request in that room was less than 30 s ago (`push_seen`, below).
+
+## Player settings
+- A **Notifications** row in Settings. When on, a choice of **Your turn only** (default) or **Everything** (all the
+  events above).
+- In a room, after the player's first move, a one-time card says "Get notified when it's your turn" with **Turn on**
+  and **Not now**. "Not now" hides it on this device for good.
+- If the browser has no push (`PushManager` missing, as in iOS Safari outside the Home Screen), the row explains:
+  "Add Rungly to your Home Screen to get notifications" (iOS), or is hidden elsewhere.
+- If permission was refused, the row says it's blocked in the browser or phone settings. The app can't ask again.
+- The setting is kept on the server for each player (`players.notify`), so it applies to all of their devices.
+  Each device can still be turned off with its own token.
+
+## App (`app/`)
+- `src/core/push.ts`: lazily loads `firebase/messaging` only when push is on, so the normal bundle doesn't grow.
+  `getToken(messaging, { vapidKey, serviceWorkerRegistration })` uses **our own `sw.js`**, not
+  `firebase-messaging-sw.js`.
+- At each start with permission `granted` and the setting on, it gets the token again. If the token changed, or the
+  last register is more than 7 days old, it calls `push-register.php`. The last token and date are kept in
+  `localStorage` (a new key in `storage-keys.ts`).
+- Turning off, signing out and deleting the account call `push-unregister.php` and `deleteToken()`.
+- The **VAPID public key** goes in the app config next to the Firebase web config (public by design).
+- `sw-template.js` gets two handlers. It does not import the Firebase SDK; the push payload is plain JSON.
+  - `push`: read `event.data.json().data` → `{type, code, title, body, ttl}`. Skip if a visible client is on
+    `#/room/{code}`; otherwise `showNotification(title, {body, tag: 'room-' + code, renotify, icon, badge, data})`.
+  - `notificationclick`: focus an open window and navigate it to `#/room/{code}`, or open a new one there.
+- Icons: `icons/icon-192.png` and a one-color badge `icons/badge-96.png` (new, from `icon.svg`).
+
+## Server (`server/api/`)
+### Table `push_tokens` (schema version +1, added by `ensure_schema()`)
+| Column | Type | Notes |
+|---|---|---|
+| `token` | `VARCHAR(255) NOT NULL PRIMARY KEY` | FCM registration token |
+| `uid` | `VARCHAR(128) NOT NULL` | owner; a token registered by another account moves to the new one |
+| `lang` | `VARCHAR(5) NOT NULL` | the app's language on that device, for the text |
+| `created_at` | `DATETIME NOT NULL` | |
+| `seen_at` | `DATETIME NOT NULL` | last register; tokens not seen for 60 days are removed |
+
+Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest.
+
+### Other columns
+- `players.notify VARCHAR(8) NOT NULL DEFAULT 'turn'`: `turn` or `all`. (Push is off when the player has no tokens.)
+- `room_players.push_seen DATETIME NULL`: set by `room.php` and `move.php`. It's the "has the room open" check.
+
+### Endpoints
+| Endpoint | Does |
+|---|---|
+| `POST push-register.php` `{token, lang}` | save or refresh the token for the caller |
+| `POST push-unregister.php` `{token}` | remove it (only the caller's own) |
+| `POST profile.php` `{notify?}` | adds `turn` / `all` to the existing profile call; `me.php` returns it |
+
+### Sending (`private/push.php`)
+- `push_after_change(room, before, after)` runs from the game service after the commit and the live `PATCH`.
+  It works out the events from the two states (turn changed, round started or ended, match ended, member joined),
+  picks the recipients, removes those who don't want the event or opened the room in the last 30 s, then sends.
+- One FCM v1 request per token: `POST https://fcm.googleapis.com/v1/projects/{project}/messages:send` with
+  `{message: {token, webpush: {headers: {TTL, Urgency: high|normal, Topic: room-{code}}, data: {…strings}}}}`.
+  The message is data-only, so our service worker decides how it looks.
+- The texts come from a small PHP table in the server's languages (en, de, es, it, ru, hy), in the token's `lang`.
+  Room and player names are cut to 40 characters.
+- At most 2 s for all the sends of one request (a short timeout on each call), so a move never waits long. Errors
+  are logged and never fail the move. If FCM answers `UNREGISTERED`/404, or `INVALID_ARGUMENT` about the token, the
+  token is deleted.
+- Uses the existing transport (`firebase_transport`), so tests use the fake one and never reach Google. Tests check
+  who gets what, the skip rules, the payload shape and that dead tokens are removed.
+- The test API (`dev/` root) sends too: same project, but the test site's origin has its own service worker and so
+  its own tokens. Production and test never cross.
+- Later, if a request ever has many sends: queue them in a table and send from cron. It's not needed for 2–4 players.
+
+## Android app (TWA)
+- The shell enables notification delegation (`enableNotifications: true` in the PWABuilder/Bubblewrap config in
+  `android/`). Notifications then show as Rungly, with its icon, and open the app.
+- Android 13 and later: the system permission dialog appears when the app asks (the Settings row or the room card).
+- Needs Chrome (or another browser that supports TWA) on the phone, and a valid `assetlinks.json` on the domain.
+
+## iOS
+- Only as a Home Screen app (iOS 16.4 or later). Same code; no TWA. In Safari the Settings row explains how to add it.
+
+## Privacy
+- New stored data: the device's push token and its app language, linked to the player's uid. No message content
+  is stored.
+- Deleted when the player turns push off or signs out on that device, after 60 days unseen, when FCM says it's dead,
+  and with the account (`delete_account` removes every token of the uid).
+- `app/public/privacy.html` and the store's data-safety form (`store-listing.md`) list it: "Device push token, to
+  send game notifications; not shared; deleted with the account".
+- Google receives the token and the message text when it delivers. Studio docs list Firebase already; add "Cloud
+  Messaging" to it.
+
+## Setup the user does (Firebase settings: agents don't change them)
+1. Firebase console → project `rack-o` → Project settings → Cloud Messaging: check that the **Firebase Cloud
+   Messaging API (V1)** is enabled.
+2. Same page → Web Push certificates → **Generate key pair**. The public key goes in the app config.
+3. Check that the service account's role allows sending (`cloudmessaging.messages.create`; the default
+   "Firebase Admin SDK" role does).
+4. Deploying the server change to production (`rungly.mory-soft.com`) needs the user's yes, as always.
+
+## Build order
+1. Server: table, columns, `push.php`, the two endpoints, tests (`npm run test:server`).
+2. App: `push.ts`, service worker handlers, the Settings row and the room card (after the canvas design is
+   approved).
+3. Test on `studio.mory-soft.com/rungly/dev/` with two devices: desktop Chrome, Android Chrome, iOS Home Screen.
+4. Android shell: notification delegation, when `android/` is made.
+5. Privacy page, data-safety form, `credits.md` (no new library: `firebase/messaging` is part of `firebase`).

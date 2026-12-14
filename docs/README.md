@@ -5,6 +5,7 @@
 | [game-rules.md](game-rules.md) | The rules as the server runs them, scoring, and known rule issues |
 | [architecture.md](architecture.md) | React app, PHP game API, Firebase data, actions, known technical issues |
 | [backend.md](backend.md) | Approved backend v2 (not built): MariaDB tables, Firebase live layout and rules, API, move flow |
+| [push.md](push.md) | Push notifications with FCM: design, waiting for approval |
 | [design.md](design.md) | Look as built: theme tokens, fonts, screens, components |
 | [decisions.md](decisions.md) | Dated decisions with reasons |
 | [planned.md](planned.md) | Not built yet: moving to the studio rules, fixes, ideas |

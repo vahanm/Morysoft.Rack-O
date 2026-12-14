@@ -97,4 +97,4 @@ user's approval before any visible change.
 - Agents may build and run locally; never deploy to production, publish or change Firebase settings without the user.
 
 ## Docs to keep in sync
-docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md
+docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md, push.md

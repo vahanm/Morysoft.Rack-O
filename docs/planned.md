@@ -38,7 +38,8 @@
 ## Ideas
 - New app: room menu. (Languages, About, offline and updates, developer mode: built 2026-12-14.)
 - Developer mode in online rooms (today it only touches games with bots).
-- Rematch in the same room; push notification on your turn.
+- Rematch in the same room.
+- Push notifications (your turn, rounds, matches) with FCM: design in `push.md`, waiting for approval.
 
 ## Dropped
 - (none)
