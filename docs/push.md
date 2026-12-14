@@ -87,8 +87,9 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
     turn, icon, data})`.
   - `notificationclick`: an open window of the game gets a message and moves to `#/room/{code}` itself (no reload,
     `push.ts`) and is focused; otherwise a new window opens there.
-- Icon: `icons/icon-192.png`. A one-color status-bar badge (`icons/badge-96.png`) is not made yet: Android shows a
-  plain bell until it is.
+- Icon: `icons/icon-192.png`. Status-bar badge: `icons/badge-96.png` (2026-12-15), the icon's R cut into rows, white
+  on transparent, the cuts a little wider so they show at 24 dp; drawn by `app/scripts/make-badge.py` (Pillow) from
+  the shapes in `icon.svg`.
 
 ## Server (`server/api/`)
 ### Table `push_tokens` (schema version +1, added by `ensure_schema()`)

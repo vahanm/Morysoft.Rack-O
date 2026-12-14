@@ -40,7 +40,7 @@
 - Developer mode in online rooms (today it only touches games with bots).
 - Rematch in the same room.
 - Push notifications (your turn, rounds, matches) with FCM (`push.md`): server and app built and on the test site 2026-12-14;
-  still to do: a test on real devices, the status-bar badge icon, the data-safety form, and the Android shell's
+  still to do: a test on real devices, the data-safety form, and the Android shell's
   notification delegation.
 
 ## Dropped

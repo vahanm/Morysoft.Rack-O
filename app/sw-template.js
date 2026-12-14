@@ -79,6 +79,8 @@ self.addEventListener('push', (event) => {
       renotify: turn,
       silent: !turn,
       icon: new URL('icons/icon-192.png', scope).href,
+      // The status bar's small icon (Android): one colour, only its shape counts (scripts/make-badge.py).
+      badge: new URL('icons/badge-96.png', scope).href,
       data: { code: data.code },
     });
   })());
