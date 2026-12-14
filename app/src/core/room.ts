@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { onValue } from 'firebase/database';
 import { api, ApiError } from './api';
 import { live } from './firebase';
+import { dealNext, move as offlineMove, OFFLINE, watch } from './offline';
 import { user } from './session';
 import type { HandView, HistoryView, RoomState, TableView } from './types';
 
@@ -29,6 +30,10 @@ export function openRoom(code: string): void {
   if (openCode === code) return;
   closeRoom();
   openCode = code;
+  if (code === OFFLINE) {
+    stops.push(watch((state) => { table.value = state.table; hand.value = state.hand; history.value = state.history; roomError.value = null; }));
+    return;
+  }
   const uid = user.value?.uid;
   if (!uid) return;
   void refresh();
@@ -42,7 +47,7 @@ export function openRoom(code: string): void {
 
 export async function refresh(): Promise<void> {
   const code = openCode;
-  if (!code) return;
+  if (!code || code === OFFLINE) return;
   try {
     const state = await api.room(code);
     if (openCode !== code) return;
@@ -65,6 +70,13 @@ export function closeRoom(): void {
   roomError.value = null;
 }
 
+/** Moves and deals go to the server, or to the game on this device. */
+export const play = {
+  move: (code: string, moveNo: number, m: Parameters<typeof api.move>[2]) =>
+    code === OFFLINE ? offlineMove(moveNo, m as Parameters<typeof offlineMove>[1]) : api.move(code, moveNo, m),
+  deal: (code: string) => (code === OFFLINE ? dealNext() : api.deal(code)),
+};
+
 /** Runs one API action for the open room; a stale move refreshes the table and says so. */
 export async function act(run: () => Promise<RoomState>): Promise<boolean> {
   if (busy.value) return false;
@@ -75,7 +87,7 @@ export async function act(run: () => Promise<RoomState>): Promise<boolean> {
     if (table.value?.round?.status !== 'playing') void refresh();
     return true;
   } catch (e) {
-    const reason = e instanceof ApiError ? e.reason : 'server_error';
+    const reason = e instanceof ApiError ? e.reason : (e as { reason?: string }).reason ?? 'server_error';
     notice.value = reason;
     if (reason === 'stale_move' || reason === 'not_your_turn') await refresh();
     return false;

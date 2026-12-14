@@ -9,6 +9,12 @@ import type { Profile, RoomListItem } from './types';
 export const user = signal<User | null | undefined>(undefined);
 export const profile = signal<Profile | null>(null);
 export const rooms = signal<RoomListItem[] | null>(null);
+/** The browser's idea of the connection; online rooms need it, games with bots do not. */
+export const online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
+if (typeof addEventListener !== 'undefined') {
+  addEventListener('online', () => (online.value = true));
+  addEventListener('offline', () => (online.value = false));
+}
 
 let stopRooms: (() => void) | null = null;
 

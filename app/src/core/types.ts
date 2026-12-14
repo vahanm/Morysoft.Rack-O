@@ -16,6 +16,9 @@ export interface RoundView {
   discards?: number[];
   /** The last move's kind, without cards (the other phones show it). */
   last_move?: { uid: string; type: 'draw' | 'swap' | 'discard'; source: 'deck' | 'bottom' | 'drawn' | 'discard' | null };
+  /** When the round is over: each player's turns (moves that end a turn), and who plays first in the next round. */
+  turns?: Record<string, number>;
+  next_first?: string;
 }
 export interface TableView {
   room: {

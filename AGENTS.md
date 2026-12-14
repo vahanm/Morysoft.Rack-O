@@ -82,6 +82,8 @@ user's approval before any visible change.
   `studio.mory-soft.com/rack-o/dev/api/`, with `config.test.php` as `config.php` and the admin key as
   `private/service-account.json`) and `npm run deploy:ftp` (raises the build, uploads the app to `/rack-o/dev/`,
   never deletes `api/`). FTP login in the repo root's `.env` (ignored).
+  `npm test` runs the app's rule and bot tests. Games with bots run on the device with `src/core/rules.ts`, a copy of
+  `server/api/private/rules.php`: change both together.
 - Test environment: same Firebase project and accounts as the live game (the user's decision, 2026-12-14); the test
   API writes its live views under `dev/` (config `firebase.root`), and `database.rules.rack-o-dev.json` is today's
   live rules plus read rules for `dev/live`. The user deploys it:

@@ -20,17 +20,20 @@ interface Props {
 export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true, hidden = null }: Props) {
   const run = runLength(cards);
   const ch = chains(cards);
+  // Two next numbers side by side: the same line, in a plain colour (no bonus, no badge).
+  const pairs = chains(cards, 2);
   const width = small ? 30 : 46;
   return (
     <ol class={'rack' + (small ? ' small' : '')} aria-label="Rack, lowest at the bottom">
       {cards.map((card, i) => {
         const c = ch[i];
-        const up = !!c && i < c[1];
-        const down = !!c && i > c[0];
+        const line = c ?? pairs[i];
+        const up = !!line && i < line[1];
+        const down = !!line && i > line[0];
         const f = fit(card, i, deckSize);
         const state = c ? t('inChain', { n: c[1] - c[0] + 1 }) : f === 'ok' ? t('fitsHere') : f === 'up' ? t('tooBig') : t('tooSmall');
         const label = t('rackRow', { slot: i + 1, card, state });
-        const cls = 'tile' + (c ? ' chain' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
+        const cls = 'tile' + (line ? ' chain' : '') + (line && !c ? ' pair' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
           + (onSlot ? ' can' : '') + (selected === i ? ' selected' : '');
         const inner = (
           <>

@@ -3,7 +3,8 @@ import { signal } from '@preact/signals';
 // Hash routes (studio web stack): every screen has an address; a sheet is a history entry, so back closes it.
 //   #/              rooms                #/room/{code}    a room (lobby, table, round over)
 //   #/join/{code}   invite link          #/settings       settings
-export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave';
+//   #/offline       the game with bots   #/rules          how to play
+export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game';
 
 const hashNow = () => location.hash || '#/';
 export const route = signal(hashNow());

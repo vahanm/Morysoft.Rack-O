@@ -2,7 +2,9 @@ import { useState } from 'preact/hooks';
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../core/firebase';
 import { t } from '../core/messages';
-import { ErrorBox } from './common';
+import { go, sheet } from '../core/router';
+import { BotSetupSheet, OfflineCard, PlayWithBots, ReplaceBotsSheet } from './Bots';
+import { ErrorBox, Icon } from './common';
 
 export function SignInForm() {
   const [mode, setMode] = useState<'in' | 'up'>('in');
@@ -54,17 +56,36 @@ export function SignInForm() {
   );
 }
 
+/** Links under the sign-in form: how to play (open without an account) and the privacy policy. */
+export function SignInFooter() {
+  return (
+    <div class="signin-foot">
+      <button type="button" class="link" onClick={() => go('#/rules')}>{t('howToPlay')}</button>
+      <span class="small">{t('accountKeeps')} <a href="./privacy.html" target="_blank" rel="noopener">{t('privacy')}</a></span>
+    </div>
+  );
+}
+
 export function SignIn() {
   return (
     <main class="screen">
-      <div class="spacer" />
+      <header class="bar end">
+        <button type="button" class="icon-btn" aria-label={t('settings')} onClick={() => go('#/settings')}><Icon name="gear" /></button>
+      </header>
       <div class="result">
         <img src="./icon.svg" width="64" height="64" alt="" />
         <h1>{t('signInTitle')}</h1>
         <p class="muted">{t('signInLead')}</p>
       </div>
       <SignInForm />
+      <div class="or" aria-hidden="true"><span />{t('or')}<span /></div>
+      <OfflineCard />
+      <PlayWithBots label={t('playWithBotsNoAccount')} />
+      <span class="spacer" />
+      <SignInFooter />
       <p class="banner">{t('testBuild', { v: __APP_VERSION__ })}</p>
+      {sheet.value === 'bots' && <BotSetupSheet />}
+      {sheet.value === 'replace-bots' && <ReplaceBotsSheet />}
     </main>
   );
 }

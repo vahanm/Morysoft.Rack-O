@@ -1,12 +1,13 @@
 {
   "name": "rack-o-app",
   "private": true,
-  "version": "2.0.4",
+  "version": "2.0.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "node --test tests/",
     "deploy:ftp": "node scripts/deploy-ftp.js",
     "deploy:api:test": "node scripts/deploy-api.js test"
   },
@@ -23,6 +24,7 @@
     "@fontsource/outfit": "^5.3.1",
     "@preact/signals": "^2.12.0",
     "firebase": "^12.10.0",
-    "preact": "^10.29.8"
+    "preact": "^10.29.8",
+    "qrcode-generator": "^1.5.2"
   }
 }

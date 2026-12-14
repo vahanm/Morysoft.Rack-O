@@ -2,13 +2,22 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
 import { errorText, t } from '../core/messages';
 import { along, runLength } from '../core/rack';
-import { act, busy, closeRoom, hand, history, notice, openRoom, refresh, roomError, table } from '../core/room';
+import { ME, OFFLINE, offlineGame } from '../core/offline';
+import { feedback, prefs } from '../core/prefs';
+import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
+import { scoreParts } from '../core/rules';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
+import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
 import { Avatar, ErrorBox, Icon, Logo, Sheet } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
+import { QrCode } from './Qr';
 import { Rack } from './Rack';
+
+/** 'Play to 500', or 'One round' for a room whose match is one round (target 0). */
+const targetText = (n: number) => (n === 0 ? t('oneRoundMatch') : t('playToN', { n }));
+const isBot = (tbl: TableView, uid: string | null) => tbl.room.code === OFFLINE && uid !== null && uid !== ME;
 
 const nameOf = (tbl: TableView, uid: string | null, me: string) =>
   uid === me ? t('you') : tbl.seats.find((s) => s.uid === uid)?.name ?? history.value?.players[uid ?? '']?.name ?? t('deletedPlayer');
@@ -16,7 +25,17 @@ const nameOf = (tbl: TableView, uid: string | null, me: string) =>
 export function Room({ code }: { code: string }) {
   useEffect(() => { openRoom(code); return closeRoom; }, [code]);
   const tbl = table.value;
-  const me = user.value?.uid ?? '';
+  const offline = code === OFFLINE;
+  const me = offline ? ME : user.value?.uid ?? '';
+  if (offline && !offlineGame.value) {
+    return (
+      <main class="screen center">
+        <p class="muted">{t('botsNote')}</p>
+        <PlayWithBots primary />
+        <button type="button" class="btn ghost" onClick={() => replace('#/')}>{t('backToRooms')}</button>
+      </main>
+    );
+  }
   if (roomError.value) {
     return (
       <main class="screen center">
@@ -28,12 +47,15 @@ export function Room({ code }: { code: string }) {
   if (!tbl) return <main class="screen center"><p class="muted">{t('loading')}</p></main>;
   const round = tbl.round;
   return (
-    <main class="screen">
+    <main class={'screen room' + (round?.status === 'playing' ? ' playing' : '')}>
       <header class="bar">
         <button type="button" class="icon-btn" aria-label={t('back')} onClick={() => go('#/')}><Icon name="back" /></button>
         <div class="title">
           <h1>{tbl.room.name}</h1>
-          <span class="small">{t('playToN', { n: tbl.room.target_score })}{round ? ` · ${t('round')} ${round.number}` : ''}</span>
+          <span class="small">
+            {offline && offlineGame.value ? `${t('botsSubtitle', { level: t(offlineGame.value.setup.level) })} · ` : ''}
+            {targetText(tbl.room.target_score)}{round ? ` · ${t('round')} ${round.number}` : ''}
+          </span>
         </div>
         {tbl.match && <button type="button" class="icon-btn" aria-label={t('scores')} onClick={() => { void refresh(); openSheet('scores'); }}><Icon name="chart" /></button>}
       </header>
@@ -44,6 +66,7 @@ export function Room({ code }: { code: string }) {
       {sheet.value === 'scores' && <ScoresSheet tbl={tbl} me={me} />}
       {sheet.value === 'every-rack' && round && <EveryRackSheet tbl={tbl} round={round} me={me} />}
       {sheet.value === 'leave' && <LeaveSheet code={tbl.room.code} />}
+      {sheet.value === 'end-game' && <EndGameSheet />}
     </main>
   );
 }
@@ -65,6 +88,7 @@ function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
     <>
       <p class="muted">{t('lobbyLead')}</p>
       <div class="code-box">
+        <QrCode text={link} />
         <span class="small">{t('roomCode')}</span>
         <span class="code">{prettyCode(tbl.room.code)}</span>
       </div>
@@ -72,7 +96,7 @@ function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
       <SeatList tbl={tbl} me={me} free={free} />
       <span class="spacer" />
       {organizer
-        ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => api.deal(tbl.room.code))}>{t('deal')}</button>
+        ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('deal')}</button>
         : <p class="note" style={{ textAlign: 'center' }}>{t('waitingForHost', { name: nameOf(tbl, tbl.room.organizer, me) })}</p>}
       {organizer && tbl.seats.length < 2 && <p class="note" style={{ textAlign: 'center' }}>{t('needTwo')}</p>}
       <button type="button" class="btn ghost" onClick={() => openSheet('leave')}><Icon name="exit" />{t('leaveRoom')}</button>
@@ -131,7 +155,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const drawn = myTurn ? my?.drawn ?? null : null;
   const canTake = myTurn && drawn === null && round.discard_top !== null;
   const canDraw = myTurn && !round.has_drawn && (round.deck_count > 0 || (round.discards?.length ?? 2) > 1);
-  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const touch = prefs.value.tapTwice;
   const code = tbl.room.code;
   useEffect(() => setSelected(null), [round.move_no]);
   useEffect(() => { if (just === null) return; const id = setTimeout(() => setJust(null), 2500); return () => clearTimeout(id); }, [just]);
@@ -165,13 +189,13 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     if (!canDraw || busy.value) return;
     const s = spots();
     void run([s.deck && s.drawn && { from: { ...s.deck, rotate: -4 }, to: s.drawn, look: 'back', ms: 480 }], { hideDrawn: true },
-      () => api.move(code, round.move_no, { type: 'draw' }));
+      () => play.move(code, round.move_no, { type: 'draw' })).then((ok) => ok && feedback.draw());
   };
   const discard = () => {
     if (drawn === null || busy.value) return;
     const s = spots();
     void run([s.drawn && s.pile && { from: s.drawn, to: s.pile, look: 'new', value: drawn, ms: 320 }],
-      { hideDrawn: true, pileTop: round.discard_top ?? 'none' }, () => api.move(code, round.move_no, { type: 'discard' }));
+      { hideDrawn: true, pileTop: round.discard_top ?? 'none' }, () => play.move(code, round.move_no, { type: 'discard' })).then((ok) => ok && feedback.place());
   };
   const swap = (slot: number) => {
     if (!myTurn || busy.value || (drawn === null && !canTake) || !my) return;
@@ -186,7 +210,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
       from && into && { from, to: into, look: fromDrawn ? 'new' : 'face', value: incoming, ms: 560 },
       out && s.pile && { from: out, to: s.pile, look: 'face', value: outgoing, ms: 560 },
     ], { hideDrawn: fromDrawn, slot, pileTop: fromDrawn ? round.discard_top ?? 'none' : 'none' },
-    () => api.move(code, round.move_no, { type: 'swap', source: fromDrawn ? 'drawn' : 'discard', slot })).then((ok) => ok && setJust(slot));
+    () => play.move(code, round.move_no, { type: 'swap', source: fromDrawn ? 'drawn' : 'discard', slot })).then((ok) => { if (ok) { setJust(slot); feedback.place(); } });
   };
 
   // The other players' moves, as they arrive: the same flights, so everyone sees each move.
@@ -243,10 +267,18 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     });
   }, [round.number, round.deck_count]);
 
+  // A sound and a buzz when the turn comes to me (not for my own draw, which keeps the turn).
+  const turnBefore = useRef(round.turn);
+  useEffect(() => {
+    if (round.turn === me && turnBefore.current !== me) feedback.yourTurn();
+    turnBefore.current = round.turn;
+  }, [round.turn, round.number]);
+
   const turnName = nameOf(tbl, round.turn, me);
+  const inRound = !!round.players[me];
   const pileTop = hold?.pileTop !== undefined ? hold.pileTop : round.discard_top;
   const deckCount = deckRefilling ? 0 : round.deck_count;
-  const players = tbl.seats.length;
+  const players = Object.keys(round.players).length;
   // Cards in the discard pile: the deck's cards that are in no rack, not in the deck and not drawn.
   const inPile = round.discards?.length ?? Math.max(0, round.deck_size - round.deck_count - 10 * players - (round.has_drawn ? 1 : 0));
   const showMine = drawn !== null && !hold?.hideDrawn;
@@ -254,13 +286,16 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const hint = myTurn
     ? (drawn !== null ? (selected !== null ? t('hintConfirm') : t('hintDrawnN', { n: drawn }))
       : selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty'))
-    : round.has_drawn ? t('theyDrew', { name: turnName }) + '.' : t('isPlaying', { name: turnName });
+    : round.has_drawn ? t('theyDrew', { name: turnName }) + '.'
+    : isBot(tbl, round.turn) ? t('isThinking', { name: turnName }) : t('isPlaying', { name: turnName });
   return (
-    <>
+    <div class="table-area">
       <div class="opponents">
         {tbl.seats.map((s: Seat) => (
-          <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '')}>
+          <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '') + (round.players[s.uid] ? '' : ' out')}>
+            {isBot(tbl, s.uid) && <BotMark />}
             <span>{s.uid === me ? t('you') : s.name}</span>
+            {isBot(tbl, s.uid) && round.turn === s.uid && !round.has_drawn && <span class="dots" aria-hidden="true">···</span>}
             <span class="total">{s.total}</span>
           </div>
         ))}
@@ -293,12 +328,13 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
           {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
         </div>
       </div>
-      <div ref={rackRef}>
+      <div ref={rackRef} class="rack-area">
+        {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
         {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} selected={selected} hidden={hold?.slot ?? null}
           onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
       </div>
       <Flights />
-    </>
+    </div>
   );
 }
 
@@ -307,15 +343,32 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   const matchWinner = tbl.match?.winner ?? null;
   const myRack = round.players[me]?.rack ?? hand.value?.cards ?? null;
   const winner = round.winner;
+  const players = Object.keys(round.players).length;
   const title = winner === null ? t('roundStopped', { n: round.number }) : winner === me ? t('youWinRound', { n: round.number }) : t('winsRound', { name: nameOf(tbl, winner, me), n: round.number });
+  // Once, when the round's result shows: a fanfare for my win, a short fall for anyone else's.
+  useEffect(() => {
+    if (winner === null || !round.players[me]) return;
+    if (winner === me) feedback.win(); else feedback.lose();
+  }, [round.number, tbl.match?.number]);
+  const winnerRack = winner ? round.players[winner]?.rack ?? null : null;
+  const parts = winnerRack ? scoreParts(winnerRack, players) : null;
+  const target = tbl.room.target_score;
+  const leader = [...tbl.seats].sort((a, b) => b.total - a.total)[0];
+  const next = round.next_first;
   if (matchWinner) {
     const ranked = [...tbl.seats].sort((a, b) => b.total - a.total);
+    const rounds = history.value?.matches.at(-1)?.rounds ?? [];
+    const mine = rounds.map((r) => r.scores[me]).filter((s): s is number => typeof s === 'number');
+    const won = rounds.filter((r) => r.winner === me).length;
+    // The longest chain I scored, read back from the bonus of my full racks (a chain only counts in a full rack).
+    const chain = Math.max(0, ...mine.filter((s) => s > 50).map((s) => chainFromScore(s, players)));
     return (
       <>
         <div class="result">
           <Icon name="trophy" />
-          <span class="muted">{t('matchOver')}</span>
+          <span class="muted">{rounds.length === 1 ? t('matchAfterOne') : t('matchAfter', { n: rounds.length || round.number })}</span>
           <h1>{matchWinner === me ? t('youWinMatch') : t('winsMatch', { name: nameOf(tbl, matchWinner, me) })}</h1>
+          <span class="small">{target === 0 ? t('oneRoundMatch') : t('firstToPass', { n: target })}</span>
         </div>
         <ol class="list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {ranked.map((s, i) => (
@@ -324,10 +377,17 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
             </li>
           ))}
         </ol>
+        {mine.length > 0 && (
+          <div class="stats">
+            <div><b class="num">{won}</b><span>{t('statRoundsWon')}</span></div>
+            <div><b class="num">{Math.max(...mine)}</b><span>{t('statBest')}</span></div>
+            {chain >= 3 && <div><b class="num">×{chain}</b><span>{t('statChain')}</span></div>}
+          </div>
+        )}
         <button type="button" class="btn ghost" onClick={() => openSheet('every-rack')}>{t('everyRack')}</button>
         <span class="spacer" />
         {organizer
-          ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => api.deal(tbl.room.code))}>{t('newMatch')}</button>
+          ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('newMatch')}</button>
           : <p class="note" style={{ textAlign: 'center' }}>{t('waitingNewMatch')}</p>}
         <button type="button" class="btn ghost" onClick={() => go('#/')}>{t('backToRooms')}</button>
       </>
@@ -339,8 +399,17 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         {winner !== null && <Icon name="trophy" />}
         {winner !== null && <h1>{t('rackComplete')}</h1>}
         <span class={winner === null ? '' : 'muted'}>{winner === null ? <h1>{title}</h1> : title}</span>
+        {winner !== null && round.turns?.[winner] !== undefined && <span class="small">{round.turns[winner] === 1 ? t('inOneTurn') : t('inTurns', { n: round.turns[winner]! })}</span>}
       </div>
-      {myRack && <Rack cards={myRack} deckSize={round.deck_size} small signs={false} />}
+      {(winnerRack ?? myRack) && <Rack cards={(winnerRack ?? myRack)!} deckSize={round.deck_size} small signs={false} />}
+      {parts && parts.ordered === 10 && (
+        <dl class="breakdown">
+          <div><dt>{t('allInOrder')}</dt><dd class="num">50</dd></div>
+          {parts.full > 0 && <div><dt>{t('fullBonus')}</dt><dd class="num">+{parts.full}</dd></div>}
+          {parts.chain > 0 && <div><dt>{t('chainBonus', { n: parts.longest })}</dt><dd class="num">+{parts.chain}</dd></div>}
+          <div class="sum"><dt>{t('thisRound')}</dt><dd class="num">{50 + parts.full + parts.chain}</dd></div>
+        </dl>
+      )}
       <table class="scores-table">
         <thead><tr><th scope="col">{t('players')}</th><th scope="col">{t('thisRound')}</th><th scope="col">{t('scores')}</th></tr></thead>
         <tbody>
@@ -348,18 +417,32 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
             <tr key={s.uid}>
               <th scope="row" class={s.uid === winner ? 'win' : ''}>{s.uid === me ? t('you') : s.name}</th>
               <td class={'num' + (s.uid === winner ? ' win' : '')}>{round.players[s.uid]?.score ?? '–'}</td>
-              <td class="num">{s.total} / {tbl.room.target_score}</td>
+              <td class="num">{s.total}{target > 0 ? ` / ${target}` : ''}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {target > 0 && leader && (
+        <p class="note" style={{ textAlign: 'center' }}>
+          {targetText(target)} · {leader.uid === me ? t('youNeedMore', { n: target - leader.total }) : t('needsMore', { name: nameOf(tbl, leader.uid, me), n: target - leader.total })}
+        </p>
+      )}
       <button type="button" class="btn ghost" onClick={() => openSheet('every-rack')}>{t('everyRack')}</button>
       <span class="spacer" />
       {organizer
-        ? <button type="button" class="btn primary" disabled={busy.value} onClick={() => act(() => api.deal(tbl.room.code))}>{t('dealNext')}</button>
+        ? <button type="button" class="btn primary" disabled={busy.value} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>
         : <p class="note" style={{ textAlign: 'center' }}>{t('waitingForHost', { name: nameOf(tbl, tbl.room.organizer, me) })}</p>}
+      {next && <p class="note" style={{ textAlign: 'center' }}>{next === me ? t('youPlayFirst') : t('playsFirst', { name: nameOf(tbl, next, me) })}</p>}
     </>
   );
+}
+
+/** The longest chain behind a full rack's score (rules: scoreParts), or 0 when its score had no chain bonus. */
+function chainFromScore(points: number, players: number): number {
+  const chain = points - 50 - (players === 2 ? 0 : 25);
+  if (chain <= 0) return 0;
+  const steps = Math.round(Math.log2(chain / 25));
+  return players === 2 ? steps + 3 : steps + 2;
 }
 
 function EveryRackSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; me: string }) {
@@ -391,11 +474,13 @@ function ScoresSheet({ tbl, me }: { tbl: TableView; me: string }) {
           <div key={s.uid} class="field" style={{ gap: '5px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ fontWeight: s.uid === me ? 600 : 400 }}>{s.uid === me ? t('you') : s.name}</span>
-              <span class="num" style={{ fontWeight: 700 }}>{s.total} <span class="small">/ {tbl.room.target_score}</span></span>
+              <span class="num" style={{ fontWeight: 700 }}>{s.total}{tbl.room.target_score > 0 && <span class="small"> / {tbl.room.target_score}</span>}</span>
             </div>
-            <div class="bar-track" role="img" aria-label={`${s.total} / ${tbl.room.target_score}`}>
-              <div style={{ width: `${Math.min(100, (100 * s.total) / tbl.room.target_score)}%`, opacity: s.total === best ? 1 : 0.55 }} />
-            </div>
+            {tbl.room.target_score > 0 && (
+              <div class="bar-track" role="img" aria-label={`${s.total} / ${tbl.room.target_score}`}>
+                <div style={{ width: `${Math.min(100, (100 * s.total) / tbl.room.target_score)}%`, opacity: s.total === best ? 1 : 0.55 }} />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -415,6 +500,7 @@ function ScoresSheet({ tbl, me }: { tbl: TableView; me: string }) {
           <p class="small">{t('roundWinnerBold')}</p>
         </>
       )}
+      {tbl.room.code === OFFLINE && <button type="button" class="btn danger" onClick={() => openSheet('end-game')}>{t('endGame')}</button>}
     </Sheet>
   );
 }

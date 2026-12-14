@@ -8,13 +8,13 @@ export function runLength(cards: number[]): number {
   return n;
 }
 
-/** For each slot, the chain [first, last] it is in (3 or more next numbers in neighbouring slots), or null. */
-export function chains(cards: number[]): ([number, number] | null)[] {
+/** For each slot, the chain [first, last] it is in (`min` or more next numbers in neighbouring slots), or null. */
+export function chains(cards: number[], min = 3): ([number, number] | null)[] {
   const out: ([number, number] | null)[] = cards.map(() => null);
   let start = 0;
   for (let i = 1; i <= cards.length; i++) {
     if (i < cards.length && cards[i] === cards[i - 1]! + 1) continue;
-    if (i - start >= 3) for (let k = start; k < i; k++) out[k] = [start, i - 1];
+    if (i - start >= min) for (let k = start; k < i; k++) out[k] = [start, i - 1];
     start = i;
   }
   return out;

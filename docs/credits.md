@@ -15,10 +15,15 @@ Every third-party or generated asset and library. "To check" means the source or
 React, React DOM, React Router (MIT); Vite, @vitejs/plugin-react (MIT); Firebase JS SDK (Apache-2.0);
 Framer Motion (MIT); lucide-react (ISC); clsx (MIT); tailwind-merge (MIT).
 PHP: `google-api-php-client-main` (Apache-2.0) for the service-account token.
+New app (`app/`): Preact, @preact/signals (MIT); Vite, @preact/preset-vite (MIT); Firebase JS SDK (Apache-2.0);
+@fontsource/inter, @fontsource/outfit (SIL OFL 1.1); qrcode-generator 1.5 by Kazuhiko Arase (MIT) for the lobby QR code.
+Game sounds are tones made in code (Web Audio), not recordings.
 
 ## Services
 Firebase (Auth, Realtime Database, Hosting, Analytics); api.qrserver.com (QR codes).
 
 ## Generated content
 - 2026-12-13: AGENTS.md and the docs set were written by an AI agent from the code and git history; reviewed by the user.
+- 2026-12-14: the new app (`app/`), its bots, the How to play text and the draft privacy page (`app/public/privacy.html`)
+  were written by an AI agent; the privacy text is a draft for the test build, to be approved by the user.
 - Earlier code: some commits may be AI-assisted (`.gemini/` notes exist); not recorded per change.

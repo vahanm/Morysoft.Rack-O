@@ -1,15 +1,38 @@
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../core/messages';
+import { OFFLINE } from '../core/offline';
 import { route } from '../core/router';
 import { user } from '../core/session';
 import { Room } from './Room';
 import { JoinLink, Rooms } from './Rooms';
+import { Rules } from './Rules';
 import { Settings } from './Settings';
-import { SignIn, SignInForm } from './SignIn';
+import { SignIn, SignInFooter, SignInForm } from './SignIn';
+
+/** Wide screens (foldables, tablets, desktop) show the rooms list beside the open room (RoomsWide design). */
+function useWide(): boolean {
+  const query = typeof matchMedia !== 'undefined' ? matchMedia('(min-width: 900px)') : null;
+  const [wide, setWide] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const change = () => setWide(query.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
+  }, []);
+  return wide;
+}
 
 export function App() {
   const hash = route.value;
+  const wide = useWide();
   const join = /^#\/join\/([A-Za-z0-9 -]+)$/.exec(decodeURIComponent(hash));
+  // Open without an account: how to play, settings and the game with bots.
+  if (hash === '#/rules') return <Rules />;
+  if (hash === '#/offline') {
+    return user.value && wide ? <div class="split"><Rooms current={OFFLINE} /><Room code={OFFLINE} /></div> : <Room code={OFFLINE} />;
+  }
   if (user.value === undefined) return <main class="screen center"><p class="muted">{t('loading')}</p></main>;
+  if (hash === '#/settings') return <Settings />;
   if (user.value === null) {
     if (join) {
       return (
@@ -20,6 +43,8 @@ export function App() {
           </div>
           <p class="note" style={{ textAlign: 'center' }}>{t('inviteSignIn')}</p>
           <SignInForm />
+          <span class="spacer" />
+          <SignInFooter />
         </main>
       );
     }
@@ -27,7 +52,6 @@ export function App() {
   }
   if (join) return <JoinLink code={join[1]!} />;
   const room = /^#\/room\/([A-Z0-9]{12})$/.exec(hash);
-  if (room) return <Room code={room[1]!} />;
-  if (hash === '#/settings') return <Settings />;
+  if (room) return wide ? <div class="split"><Rooms current={room[1]!} /><Room code={room[1]!} /></div> : <Room code={room[1]!} />;
   return <Rooms />;
 }

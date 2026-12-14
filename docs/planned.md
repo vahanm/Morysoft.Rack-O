@@ -34,9 +34,9 @@
 - `.gitattributes` from the studio template.
 
 ## Ideas
-- New app, after the MVP: QR code in the lobby, the other five languages, empty deck look, room menu, offline and
-  error states, How to play and About, PWA install; joining while a round is in play (the server refuses it today).
-- Play against the computer; rematch in the same room; push notification on your turn.
+- New app: the other five languages, room menu, About, PWA install (so games with bots also open without a
+  connection), developer mode (7 taps on the version).
+- Rematch in the same room; push notification on your turn.
 
 ## Dropped
 - (none)
