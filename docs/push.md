@@ -135,6 +135,10 @@ Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest
 - Later, if a request ever has many sends: queue them in a table and send from cron. It's not needed for 2–4 players.
 
 ## Android app (TWA)
+- Found on the test site (2026-12-15, Android Chrome): notifications arrive, "Your turn" too, but don't pop up over
+  the screen. On Android the channel decides that, and for a website Chrome owns the channel (one per site); the site
+  can't ask for a pop-up. The player can turn on "Pop on screen" in the notification's settings (long-press it).
+  The Android app should create its own channel with high importance, so "Your turn" pops up from the start.
 - The shell enables notification delegation (`enableNotifications: true` in the PWABuilder/Bubblewrap config in
   `android/`). Notifications then show as Rungly, with its icon, and open the app.
 - Android 13 and later: the system permission dialog appears when the app asks (the Settings row or the room card).
