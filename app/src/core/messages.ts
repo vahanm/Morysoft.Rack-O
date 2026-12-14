@@ -1,6 +1,6 @@
 // English defines the keys. The other studio languages (ru, hy, es, it, de) come before the first release.
 export const en = {
-  appName: 'Rack-O',
+  appName: 'Rungly',
   loading: 'Loading…',
   back: 'Back',
   close: 'Close',
@@ -8,7 +8,6 @@ export const en = {
   tryAgain: 'Try again',
 
   // Sign in
-  signInTitle: 'Play cards with friends',
   signInLead: 'Sort your rack from low to high before anyone else.',
   signInTab: 'Sign in',
   signUpTab: 'Create account',

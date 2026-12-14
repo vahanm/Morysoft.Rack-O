@@ -59,7 +59,7 @@ export function Settings() {
       <div class="group">
         <button type="button" class="menu-row" onClick={() => go('#/rules')}>{t('howToPlay')}</button>
         <a class="menu-row" href="./privacy.html" target="_blank" rel="noopener">{t('privacy')}</a>
-        <a class="menu-row" href="mailto:support@mory-soft.com?subject=Rack-O%20(test)">{t('support')}</a>
+        <a class="menu-row" href="mailto:support@mory-soft.com?subject=Rungly%20(test)">{t('support')}</a>
       </div>
       <h2>{t('account')}</h2>
       <div class="group">

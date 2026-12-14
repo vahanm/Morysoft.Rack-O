@@ -22,7 +22,7 @@ export function Rooms({ current }: { current?: string } = {}) {
   return (
     <main class="screen rooms-screen">
       <header class="bar">
-        <div class="title"><h1>{t('rooms')}</h1></div>
+        <div class="title"><h1>{t('appName')}</h1></div>
         <button type="button" class="icon-btn" aria-label={t('howToPlay')} onClick={() => go('#/rules')}><Icon name="help" /></button>
         <button type="button" class="icon-btn" aria-label={t('settings')} onClick={() => go('#/settings')}><Icon name="gear" /></button>
       </header>

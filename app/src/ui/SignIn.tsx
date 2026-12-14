@@ -74,7 +74,7 @@ export function SignIn() {
       </header>
       <div class="result">
         <img src="./icon.svg" width="64" height="64" alt="" />
-        <h1>{t('signInTitle')}</h1>
+        <h1>{t('appName')}</h1>
         <p class="muted">{t('signInLead')}</p>
       </div>
       <SignInForm />

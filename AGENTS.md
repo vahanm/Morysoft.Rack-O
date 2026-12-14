@@ -1,4 +1,4 @@
-# Rack-O *(working name)*
+# Rungly *(was Rack-O)*
 
 Studio rules apply to this game: `../Morysoft.Studio/STUDIO.md` (identity, privacy, progress and stars, design
 standards, git, versioning) and its `docs/`. Read them first; this file adds the game's own rules and wins where
@@ -7,12 +7,18 @@ the two disagree.
 > Status (2026-12-13): an online multiplayer card game for 2–4 players. React web app (branch `vite`) on Firebase
 > Hosting, with a PHP API on `rack-o.mory-soft.com` that runs every move. Joined the studio 2026-12-13; not yet
 > moved to the studio rules (`docs/planned.md`). **"Rack-O" is another publisher's trademarked card game**: the
-> name, the rules text and the scoring wording must become our own before any release, store listing or marketing.
+> game's own name is **Rungly** (chosen 2026-12-14, after web checks; an official trademark search is still due
+> before release). The 2023 game, the repo, the Firebase project and the test path still say `rack-o`; the rules
+> text and the scoring wording must be our own.
 
 ## Identity
-- Store name: none yet. Working name Rack-O · slug `rack-o` *(working)* · id `com.morysoft.racko` *(working; set
-  with the final name)* (Morysoft.Studio/docs/projects.md)
-- Sites: production none yet (`{final-slug}.mory-soft.com`) · test https://studio.mory-soft.com/rack-o/dev/
+- Store name: **Rungly** (2026-12-14) · slug `rungly` · id `com.morysoft.rungly` *(both fixed at the first store
+  release)* (Morysoft.Studio/docs/projects.md). Until moved: repo `Morysoft.Rack-O`, Firebase project `rack-o`,
+  test path `/rack-o/dev/`.
+- Icon: concept D on the Interface canvas ("Name and logo"): a cream card with an R cut into rows, the gold chain line
+  on its upright, 1 low left and 60 high right. Source `app/public/icon.svg` (shapes only, no fonts); PNGs in
+  `app/public/icons/`.
+- Sites: production none yet (`rungly.mory-soft.com`, not created) · test https://studio.mory-soft.com/rack-o/dev/
   *(the new app in `app/`, with its test API at `/rack-o/dev/api/v1/`; app and test API deployed 2026-12-14, database `parapam_racko_test`)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
   `https://rack-o.mory-soft.com/api.php` is its game server.
 - Repo: github.com/vahanm/Morysoft.Rack-O *(public; to be made private like the other studio repos)*. Branches:

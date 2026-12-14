@@ -5,6 +5,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 
 | Date | Decision | Status | Reason |
 |---|---|---|---|
+| 2026-12-14 | The game is named **Rungly** (slug `rungly`, id `com.morysoft.rungly`); the icon is a cream card with an R cut into rows, the gold chain line on its upright, 1 low left and 60 high right | active | Our own name: no game, app or trademark called Rungly found in web checks (Tenrow and Sortie are games already, Rungs is a web puzzle, Upstack a Play developer); the icon repeats the rack and its chain line. Official trademark search still due |
 | 2026-12-14 | Play with bots: games against 1–3 bots (Easy, Normal, Hard) run on the device with a copy of the server rules, need no account, send nothing and are saved in the browser (one game at a time) | active | Play offline and alone; no server cost; no personal data |
 | 2026-12-14 | A player may join while a round is in play: the seat gets a rack from the next round; a room's match may be one round (target 0) | active | Friends arrive late; quick games (Interface canvas, Join and New room) |
 | 2026-12-13 | Live channel and deletion: every publish sends the room's whole live state; a failed write is repaired by the next publish or by `room.php`; closed rooms leave `live/`; the rules deploy has its own config (`firebase.database.json`) so the hosting deploy cannot change them; account deletion is refused during a round in play and keeps others' history under a placeholder | active (not deployed) | Simple recovery without a queue; the new rules would stop the 2023 game if deployed by accident; no round loses a player; other players' totals stay right |
@@ -15,7 +16,7 @@ commit history; reasons marked *(inferred)* are guesses to confirm.
 | 2026-12-13 | Rules only on the server (PHP rules module, tested); the app gets scores in the live view | active (not built) | One implementation instead of PHP + JS copies |
 | 2026-12-13 | Client to move to the studio web stack (TypeScript, Preact, hash routing, PWA, self-hosted fonts) | active (not built) | Same tooling and standards as the other studio web games |
 | 2026-12-13 | Joined the Morysoft studio; registered with working slug `rack-o` and id `com.morysoft.racko` | active | Bring the game under the studio rules |
-| 2026-12-13 | "Rack-O" is a working name only; name, rules text and wording become our own before any release | open | The name and rules belong to another publisher's card game; studio GenAI/identity rules forbid imitating them |
+| 2026-12-13 | "Rack-O" is a working name only; name, rules text and wording become our own before any release | replaced (Rungly, 2026-12-14; rules text still to approve) | The name and rules belong to another publisher's card game; studio GenAI/identity rules forbid imitating them |
 | 2026-12-13 | Touch Safe Mode: rack swaps need a confirming second tap, on by default on touch screens | active | Stray taps on phones swapped cards by mistake *(inferred)* |
 | 2026-05-09 | New open table design: vertical cards, turn indicator, room created date | active | Readability on phones *(inferred)* |
 | 2026-03-08 | Rooms by invite link and QR code; routes per screen; login as a modal | active | Joining from a phone at the table *(inferred)* |

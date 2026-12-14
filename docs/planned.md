@@ -1,8 +1,10 @@
 # Planned
 
 ## Before any release (blocking)
-- **Own name and identity**: a new name, slug, id and repo name (studio registry first); rewrite `RulesView.jsx`,
-  `home.php`, `manifest.json`, titles and share texts in our own words; decide which rules to change.
+- **Own name and identity**: name Rungly, slug `rungly`, id `com.morysoft.rungly` and the icon chosen 2026-12-14; the
+  new app uses them. Still to do: an official trademark search (USPTO, EUIPO, WIPO) and store search; rename the repo,
+  the test path and (if wanted) the Firebase project; the rules text in our own words is in the new app (How to play)
+  and waits for the user's approval; the old React app keeps its texts until it is retired.
 - **Build backend v2** (`backend.md`), which secures the API (Firebase ID token checked in PHP) and hides private
   data (deck only in MariaDB, each rack readable only by its player). Order: MariaDB tables and the rules module
   with tests (done 2026-12-13, `feature/backend-v2`) → API endpoints (done 2026-12-13, tested locally; account
