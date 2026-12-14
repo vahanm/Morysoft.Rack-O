@@ -18,7 +18,7 @@ the two disagree.
 - Icon: concept D on the Interface canvas ("Name and logo"): a cream card with an R cut into rows, the gold chain line
   on its upright, 1 low left and 60 high right. Source `app/public/icon.svg` (shapes only, no fonts); PNGs in
   `app/public/icons/`.
-- Sites: production none yet (`rungly.mory-soft.com`, not created) · test https://studio.mory-soft.com/rungly/dev/
+- Sites: production `https://rungly.mory-soft.com` (created 2026-12-14, folder `mory.projects.rungly`, empty: answers 403; the game and its live API go there) · test https://studio.mory-soft.com/rungly/dev/
   *(the new app in `app/`, with its test API at `/rungly/dev/api/v1/`; moved there from `/rack-o/dev/` on 2026-12-14, whose old copy stays until the user removes it; database `parapam_racko_test`)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
   `https://rack-o.mory-soft.com/api.php` is its game server.
 - Repo: github.com/vahanm/Morysoft.Rungly, local folder `D:\Projects\Morysoft.Rungly` *(renamed from Morysoft.Rack-O on 2026-12-14; GitHub redirects the old address; public; to be made private like the other studio repos)*. Branches:
