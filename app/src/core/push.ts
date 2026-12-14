@@ -64,7 +64,7 @@ function settle(uid: string): void {
   if (permission === 'denied') { pushState.value = 'blocked'; return; }
   if (permission === 'granted' && saved?.uid === uid) {
     pushState.value = 'on';
-    void refresh(uid).catch(() => undefined);
+    void refresh(uid).catch((e) => console.warn('Rungly: refreshing the push token failed:', e));
     return;
   }
   pushState.value = 'off';
@@ -104,7 +104,8 @@ export async function turnOn(): Promise<void> {
     await refresh(u.uid, true);
     pushState.value = 'on';
     hideCard();
-  } catch {
+  } catch (e) {
+    console.warn('Rungly: turning notifications on failed:', e);
     pushState.value = 'failed';
   }
 }

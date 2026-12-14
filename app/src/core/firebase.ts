@@ -9,6 +9,8 @@ export const app = initializeApp({
   authDomain: 'rack-o.firebaseapp.com',
   projectId: 'rack-o',
   appId: '1:562308595902:web:575ace075cf349a6aa1eef',
+  // The project number; Firebase Cloud Messaging (push.ts) refuses to start without it.
+  messagingSenderId: '562308595902',
   databaseURL: 'https://rack-o-default-rtdb.europe-west1.firebasedatabase.app',
 });
 
