@@ -134,3 +134,12 @@ function test_api_checks_method_body_and_origin(): void
     [, , $headers] = call('OPTIONS', 'move.php', null, null, ['Origin: http://evil.test']);
     assert_true(!preg_grep('/^Access-Control-Allow-Origin/i', $headers), 'other origins get no CORS header');
 }
+
+function test_api_registers_push_tokens_and_the_notify_choice(): void
+{
+    $ann = make_token('api-push');
+    assert_same([200, ['registered' => true]], array_slice(call('POST', 'push-register.php', $ann, ['token' => 'fcm-1', 'lang' => 'ru']), 0, 2));
+    assert_same([400, ['error' => 'bad_request']], array_slice(call('POST', 'push-register.php', $ann, ['token' => 'not a token']), 0, 2));
+    assert_same([200, 'all'], [call('POST', 'profile.php', $ann, ['notify' => 'all'])[0], call('GET', 'me.php', $ann)[1]['notify']]);
+    assert_same([200, ['registered' => false]], array_slice(call('POST', 'push-unregister.php', $ann, ['token' => 'fcm-1']), 0, 2));
+}

@@ -1,7 +1,8 @@
 <?php
 // The game service: what each endpoint does with the database (docs/backend.md). Every change runs in one
 // transaction that locks the room row first, so two requests for one room never interleave; the rules come from
-// rules.php. After a change, publish_room() writes the live views (live.php). PHP 7.4 compatible.
+// rules.php. After a change, publish_room() writes the live views (live.php) and push_notify() sends the push
+// notifications (push.php). PHP 7.4 compatible.
 declare(strict_types=1);
 
 use function Rungly\Rules\apply_move;
@@ -119,7 +120,7 @@ function input_code(array $input): string
 // Every request makes sure the player has a row; last_seen_at is updated at most once an hour.
 function ensure_player(string $uid): array
 {
-    $player = one('SELECT uid, name, emoji, last_seen_at FROM players WHERE uid = ?', [$uid]);
+    $player = one('SELECT uid, name, emoji, notify, last_seen_at FROM players WHERE uid = ?', [$uid]);
     if ($player === null) {
         try {
             q('INSERT INTO players (uid, name, emoji, created_at, last_seen_at) VALUES (?, ?, NULL, ?, ?)',
@@ -127,7 +128,7 @@ function ensure_player(string $uid): array
         } catch (PDOException $e) {
             // Another request made the row first.
         }
-        return one('SELECT uid, name, emoji, last_seen_at FROM players WHERE uid = ?', [$uid]);
+        return one('SELECT uid, name, emoji, notify, last_seen_at FROM players WHERE uid = ?', [$uid]);
     }
     if (strtotime($player['last_seen_at'] . ' UTC') < time() - 3600) {
         q('UPDATE players SET last_seen_at = ? WHERE uid = ?', [utc_now(), $uid]);
@@ -138,10 +139,16 @@ function ensure_player(string $uid): array
 function profile(string $uid): array
 {
     $player = ensure_player($uid);
-    return ['uid' => $player['uid'], 'name' => $player['name'], 'emoji' => $player['emoji']];
+    return ['uid' => $player['uid'], 'name' => $player['name'], 'emoji' => $player['emoji'], 'notify' => $player['notify']];
 }
 
-// {name?, emoji?}: emoji null or '' removes it.
+function player_name(string $uid): string
+{
+    $player = one('SELECT name FROM players WHERE uid = ?', [$uid]);
+    return $player === null ? 'Player' : $player['name'];
+}
+
+// {name?, emoji?, notify?}: emoji null or '' removes it. notify: 'turn' or 'all' (push notifications, push.php).
 function update_profile(string $uid, array $input): array
 {
     ensure_player($uid);
@@ -156,6 +163,15 @@ function update_profile(string $uid, array $input): array
             throw new ApiError(400, 'bad_emoji');
         }
         q('UPDATE players SET emoji = ? WHERE uid = ?', [$emoji, $uid]);
+    }
+    if (array_key_exists('notify', $input)) {
+        if (!in_array($input['notify'], ['turn', 'all'], true)) {
+            throw new ApiError(400, 'bad_request');
+        }
+        q('UPDATE players SET notify = ? WHERE uid = ?', [$input['notify'], $uid]);
+        if (!array_key_exists('name', $input) && !array_key_exists('emoji', $input)) {
+            return profile($uid);
+        }
     }
     // The name shows in the seats of every room the player is in.
     foreach (rows('SELECT room_id FROM room_players WHERE uid = ? AND left_at IS NULL', [$uid]) as $row) {
@@ -272,7 +288,8 @@ function create_room(string $uid, array $input): array
 function join_room(string $uid, array $input): array
 {
     $code = input_code($input);
-    $roomId = transaction(function () use ($uid, $code): int {
+    $events = [];
+    $roomId = transaction(function () use ($uid, $code, &$events): int {
         $room = find_room($code, true);
         $roomId = (int) $room['id'];
         $member = one('SELECT * FROM room_players WHERE room_id = ? AND uid = ?', [$roomId, $uid]);
@@ -289,9 +306,14 @@ function join_room(string $uid, array $input): array
             $seat = (int) one('SELECT COALESCE(MAX(seat), -1) + 1 AS seat FROM room_players WHERE room_id = ?', [$roomId])['seat'];
             q('INSERT INTO room_players (room_id, uid, seat, joined_at) VALUES (?, ?, ?, ?)', [$roomId, $uid, $seat, utc_now()]);
         }
+        // The organizer hears about a new player while waiting to deal, not during a round.
+        if (!round_in_play($room)) {
+            $events[] = ['joined', [$room['organizer_uid']], ['name' => player_name($uid)]];
+        }
         return $roomId;
     });
     publish_room($roomId);
+    push_notify($roomId, $uid, $events);
     return room_state($roomId, $uid);
 }
 
@@ -431,8 +453,9 @@ function save_round(array $round, array $uids): void
     }
 }
 
-// A round is over: store every rack's score, and end the match when a total reaches the target.
-function finish_round(array $round, array $room): void
+// A round is over: store every rack's score, and end the match when a total reaches the target. Returns the push
+// events (push.php): the match's end, or the round's, to everyone in the round.
+function finish_round(array $round, array $room): array
 {
     $roundId = (int) $round['row']['id'];
     foreach (round_scores($round) as $uid => $score) {
@@ -449,6 +472,13 @@ function finish_round(array $round, array $room): void
     if ($winner !== null) {
         q('UPDATE matches SET ended_at = ?, winner_uid = ? WHERE id = ?', [utc_now(), $winner, $matchId]);
     }
+    $everyone = $round['players'];
+    $won = $winner ?? $round['winner'];
+    if ($won === null) {
+        return [['round_over', $everyone, []]];
+    }
+    $kind = $winner !== null ? 'match_won' : 'round_won';
+    return [[$kind . '_you', [$won], []], [$kind, $everyone, ['name' => player_name($won)]]];
 }
 
 // The first player of a new round: the one after the last round's winner (or after its first player when it had
@@ -481,7 +511,8 @@ function first_player(array $room, array $members): string
 function start_round(string $uid, array $input): array
 {
     $code = input_code($input);
-    $roomId = transaction(function () use ($uid, $code): int {
+    $events = [];
+    $roomId = transaction(function () use ($uid, $code, &$events): int {
         $room = find_room($code, true);
         require_member($room, $uid);
         require_organizer($room, $uid);
@@ -516,9 +547,11 @@ function start_round(string $uid, array $input): array
                 [$roundId, $member['uid'], (int) $member['seat'], json_encode($round['racks'][$member['uid']])]);
         }
         q('UPDATE rooms SET current_round_id = ? WHERE id = ?', [$roundId, $roomId]);
+        $events = [['turn', [$round['turn']], []], ['round_start', array_column($members, 'uid'), []]];
         return $roomId;
     });
     publish_room($roomId);
+    push_notify($roomId, $uid, $events);
     return room_state($roomId, $uid);
 }
 
@@ -532,7 +565,8 @@ function make_move(string $uid, array $input): array
         throw new ApiError(400, 'bad_request');
     }
     $move = ['type' => $input['type'] ?? null, 'source' => $input['source'] ?? null, 'slot' => $input['slot'] ?? null];
-    $roomId = transaction(function () use ($uid, $code, $seen, $move): int {
+    $events = [];
+    $roomId = transaction(function () use ($uid, $code, $seen, $move, &$events): int {
         $room = find_room($code, true);
         require_member($room, $uid);
         $row = latest_round($room);
@@ -551,11 +585,14 @@ function make_move(string $uid, array $input): array
             $record['card_in'], $record['card_out'], utc_now(),
         ]);
         if ($next['status'] !== 'playing') {
-            finish_round($next, $room);
+            $events = finish_round($next, $room);
+        } elseif ($next['turn'] !== $round['turn']) {
+            $events = [['turn', [$next['turn']], []]];
         }
         return (int) $room['id'];
     });
     publish_room($roomId);
+    push_notify($roomId, $uid, $events);
     return room_state($roomId, $uid);
 }
 
@@ -563,7 +600,8 @@ function make_move(string $uid, array $input): array
 function stop_round(string $uid, array $input): array
 {
     $code = input_code($input);
-    $roomId = transaction(function () use ($uid, $code): int {
+    $events = [];
+    $roomId = transaction(function () use ($uid, $code, &$events): int {
         $room = find_room($code, true);
         require_member($room, $uid);
         require_organizer($room, $uid);
@@ -575,10 +613,11 @@ function stop_round(string $uid, array $input): array
         $next = rules_end_round($round);
         $next['row'] = $round['row'];
         save_round($next, []);
-        finish_round($next, $room);
+        $events = finish_round($next, $room);
         return (int) $room['id'];
     });
     publish_room($roomId);
+    push_notify($roomId, $uid, $events);
     return room_state($roomId, $uid);
 }
 
@@ -618,6 +657,7 @@ function delete_account(string $uid): array
             q($sql, [$placeholder, $uid]);
         }
         q('DELETE FROM players WHERE uid = ?', [$uid]);
+        q('DELETE FROM push_tokens WHERE uid = ?', [$uid]);
         return $roomIds;
     });
     foreach ($roomIds as $roomId) {

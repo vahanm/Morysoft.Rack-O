@@ -40,7 +40,7 @@ function test_a_new_player_gets_a_default_name_and_can_change_it(): void
     fresh_db();
     $profile = profile('ann');
     assert_true(preg_match('/^Player \d{4}$/', $profile['name']) === 1, 'default name');
-    assert_same(['uid' => 'ann', 'name' => 'Ann R.', 'emoji' => '🎲'], update_profile('ann', ['name' => "  Ann \n R. ", 'emoji' => '🎲']));
+    assert_same(['uid' => 'ann', 'name' => 'Ann R.', 'emoji' => '🎲', 'notify' => 'turn'], update_profile('ann', ['name' => "  Ann \n R. ", 'emoji' => '🎲']));
     assert_same(null, update_profile('ann', ['emoji' => ''])['emoji']);
     assert_api_error(400, 'bad_name', function () { update_profile('ann', ['name' => '   ']); });
     assert_api_error(400, 'bad_name', function () { update_profile('ann', ['name' => str_repeat('é', 41)]); });

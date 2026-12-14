@@ -39,7 +39,7 @@ function firebase_settings(?array $set = null, bool $reset = false): ?array
     return $settings;
 }
 
-// Sends one HTTP request: (method, url, headers, body) => [status, body]. Tests replace it.
+// Sends one HTTP request: (method, url, headers, body, timeout seconds?) => [status, body]. Tests replace it.
 function firebase_transport(?callable $set = null, bool $reset = false): callable
 {
     static $transport = null;
@@ -49,14 +49,14 @@ function firebase_transport(?callable $set = null, bool $reset = false): callabl
     return $transport ?? 'http_request';
 }
 
-function http_request(string $method, string $url, array $headers, ?string $body): array
+function http_request(string $method, string $url, array $headers, ?string $body, int $timeout = 8): array
 {
     $context = stream_context_create(['http' => [
         'method' => $method,
         'header' => implode("\r\n", $headers),
         'content' => $body ?? '',
         'ignore_errors' => true,
-        'timeout' => 8,
+        'timeout' => $timeout,
     ]]);
     $response = @file_get_contents($url, false, $context);
     if ($response === false || !isset($http_response_header[0])) {

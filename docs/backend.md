@@ -135,6 +135,9 @@ Primary key `(round_id, uid)`. Match totals: `SUM(score)` over the match's round
 
 Primary key `(round_id, move_no)`.
 
+### `push_tokens`, `players.notify`: push notifications
+FCM tokens per device and the player's choice (`turn` or `all`). Described in `push.md`.
+
 ### `meta`: small values the code keeps (schema version, last cleanup). Same shape as the studio backend.
 
 ## Firebase Realtime Database (live channel)
@@ -209,8 +212,8 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | Endpoint | Does |
 |---|---|
 | `GET index.php` | `{api: "rack-o", version: 1}`; no login |
-| `GET me.php` | the player's profile `{uid, name, emoji}` (made on the first request: "Player" + 4 digits) |
-| `POST profile.php` `{name?, emoji?}` | name 1–40 characters, emoji up to 16 bytes or null; republishes their rooms |
+| `GET me.php` | the player's profile `{uid, name, emoji, notify}` (made on the first request: "Player" + 4 digits) |
+| `POST profile.php` `{name?, emoji?, notify?}` | name 1–40 characters, emoji up to 16 bytes or null (republishes their rooms); notify `turn` or `all` (`push.md`) |
 | `GET rooms.php` | `{rooms: [{code, name, organizer, players, max_players, status, my_turn, created_at}]}`, open rooms, newest first |
 | `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000, or 0 for a one-round match: the round's highest total wins); the caller organizes it from seat 0 |
 | `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full or closed; during a round in play the seat gets a rack from the next round (2026-12-14) |
@@ -219,6 +222,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `POST round-start.php` `{code}` | organizer: deal to the members (2 or more); starts a match when none is open |
 | `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
+| `POST push-register.php` `{token, lang}` / `push-unregister.php` `{token}` | the device's FCM token for push notifications (`push.md`) |
 | `POST account-delete.php` | delete the player (see Privacy); 409 `round_in_play` (with the room `code`) while a round of theirs is played; 502 `login_not_deleted` when the game data is gone but Firebase refused, so the app asks again |
 
 - Answers: 200 with the views (`{table, hand}`), or an error `{error: reason}`: 400 `bad_request`, `bad_name`,
@@ -274,11 +278,12 @@ PHP's built-in server. The app has no rules code: scores come in the views (`sco
 
 ## Privacy
 - Stored: Firebase uid, name, emoji, rooms, moves and scores (MariaDB); email and password hash (Firebase Auth);
-  short-lived live views (Firebase). No analytics.
+  short-lived live views (Firebase); push tokens with the app language of each device, when push is on (`push.md`).
+  No analytics.
 - Account deletion (`delete_account`, `account-delete.php`): refused while one of the player's rooms has a round in
   play (no round loses a player); leaves every room (organizer role passed on, empty rooms closed); replaces the uid
   everywhere in the history with one random placeholder (`deleted-` + 12 hex) so other players' scores and totals
-  stay; deletes the profile; removes `live/users/{uid}` and republishes the rooms; deletes the Firebase Auth account
+  stay; deletes the profile and the push tokens; removes `live/users/{uid}` and republishes the rooms; deletes the Firebase Auth account
   (Identity Toolkit `accounts:delete`). Requests by email: within 30 days (studio rule); the app gets a button.
 
 ## Moving from today's data

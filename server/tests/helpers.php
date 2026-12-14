@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../api/private/bootstrap.php';
 
-// A fresh SQLite database in memory with the schema, Firebase off and no live writer (a local config.php with
+// A fresh SQLite database in memory with the schema, Firebase off and no live writer or push sender (a local config.php with
 // Firebase settings is never used by the tests).
 function fresh_db(): PDO
 {
@@ -14,6 +14,7 @@ function fresh_db(): PDO
     firebase_settings([]);
     firebase_transport(null, true);
     live_writer(null, true);
+    push_sender(null, true);
     return $pdo;
 }
 

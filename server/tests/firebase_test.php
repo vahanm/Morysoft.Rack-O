@@ -12,12 +12,21 @@ final class FakeGoogle
     public $databaseStatus = 200;
     /** @var int */
     public $deleteStatus = 200;
+    /** @var array FCM answers by token: [status, body]; 200 for the others. */
+    public $fcm = [];
 
     public function __invoke(string $method, string $url, array $headers, ?string $body): array
     {
         $this->requests[] = ['method' => $method, 'url' => $url, 'headers' => $headers, 'body' => $body];
         if (strpos($url, 'oauth2.googleapis.com') !== false) {
             return [200, json_encode(['access_token' => 'token-' . count($this->requests), 'expires_in' => 3600])];
+        }
+        if (strpos($url, 'fcm.googleapis.com') !== false) {
+            $token = json_decode((string) $body, true)['message']['token'] ?? '';
+            if (($this->fcm[$token] ?? null) === 'throw') {
+                throw new RuntimeException('No answer from FCM');
+            }
+            return $this->fcm[$token] ?? [200, '{"name":"projects/rungly-test/messages/1"}'];
         }
         if (strpos($url, 'accounts:delete') !== false) {
             return [$this->deleteStatus, '{}'];

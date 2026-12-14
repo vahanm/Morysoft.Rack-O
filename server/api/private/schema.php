@@ -7,7 +7,7 @@
 // Raise SCHEMA_VERSION with every change here: the first API request after the deploy then updates the tables.
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '1';
+const SCHEMA_VERSION = '2';
 
 const SCHEMA = [
     // One row per Firebase account that has used the game. The email stays in Firebase Auth.
@@ -18,6 +18,8 @@ const SCHEMA = [
             'emoji' => 'VARCHAR(16) NULL',
             'created_at' => 'DATETIME NOT NULL',
             'last_seen_at' => 'DATETIME NOT NULL',
+            // Push notifications (docs/push.md): 'turn' (your turn only) or 'all'. Push is off without tokens.
+            'notify' => "VARCHAR(8) NOT NULL DEFAULT 'turn'",
         ],
     ],
     // code: random invite code, used in the invite link and as the Firebase key of the room's live view.
@@ -131,6 +133,21 @@ const SCHEMA = [
             'at' => 'DATETIME NOT NULL',
         ],
         'primary' => ['round_id', 'move_no'],
+    ],
+    // FCM registration tokens, one per device and browser (docs/push.md). lang: the app's language on that device,
+    // for the notification text. seen_at: the last register; tokens not seen for 60 days are removed.
+    'push_tokens' => [
+        'columns' => [
+            'token' => 'VARCHAR(255) NOT NULL PRIMARY KEY',
+            'uid' => 'VARCHAR(128) NOT NULL',
+            'lang' => 'VARCHAR(5) NOT NULL',
+            'created_at' => 'DATETIME NOT NULL',
+            'seen_at' => 'DATETIME NOT NULL',
+        ],
+        'indexes' => [
+            'push_tokens_uid' => ['uid'],
+            'push_tokens_seen' => ['seen_at'],
+        ],
     ],
     // Small values the code keeps (schema version, last cleanup).
     'meta' => [

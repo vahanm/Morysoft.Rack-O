@@ -9,3 +9,4 @@ require_once __DIR__ . '/firebase.php';
 require_once __DIR__ . '/http.php';
 require_once __DIR__ . '/game.php';
 require_once __DIR__ . '/live.php';
+require_once __DIR__ . '/push.php';

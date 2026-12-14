@@ -1,6 +1,7 @@
 # Push notifications (design, FCM)
 
-Status: **proposal, 2026-12-14; waiting for the user's approval. Nothing built.** It builds on backend v2
+Status: **approved 2026-12-14. Server built (`server/api/private/push.php`, tests in `server/tests/push_test.php`);
+not deployed. The app part is not built yet, and the Firebase setup below is still to do.** It builds on backend v2
 (`backend.md`). The visible parts (the Settings row and the room's suggestion) are shown on the Interface canvas for
 approval before any code (design first, `AGENTS.md`).
 
@@ -26,22 +27,28 @@ app ─ getToken (VAPID key, our sw.js) ─► POST push-register.php ─► pus
 ```
 
 ## When a push is sent
-| Event | To whom | Text (English; every app language) |
-|---|---|---|
-| The turn passes to a player (after a swap or a discard, or the deal for the first player) | that player | "Your turn in {room}" |
-| A round starts | everyone in it except the first player (who gets "Your turn") | "New round in {room}" |
-| A round ends | everyone in it | "{winner} won the round in {room}", or "Round over in {room}" |
-| A match ends | everyone in it | "{winner} won the match in {room}" |
-| A player joins | the organizer, in the lobby only | "{name} joined {room}" |
+The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in en, de, es, it, ru, hy):
+
+| Event | Kind | To whom | Body (English) |
+|---|---|---|---|
+| The turn passes to a player (after a swap or a discard, or the deal for the first player) | `turn` | that player | "Your turn" |
+| A round starts | `round_start` | everyone in it except the first player (who gets "Your turn") | "New round" |
+| A round ends | `round_won_you`, `round_won`, `round_over` | everyone in it | "You win the round", "{name} wins the round", or "Round over" (stopped) |
+| A match ends (with the round that ends it) | `match_won_you`, `match_won` | everyone in the round | "You win the match", "{name} wins the match" |
+| A player joins while no round is in play | `joined` | the organizer | "New player: {name}" |
+
+- One message per player per change: the most important event that names them (a match's end before the round's).
+- "Your turn only" players get only `turn`.
 
 - Never for the player's own action, never in games with bots (they run on the device), never for a draw (the turn
   hasn't passed yet).
 - One notification per room on a device: it uses the tag `room-{code}`, so a new one replaces the old one instead of
   stacking. "Your turn" sets `renotify` (it sounds again); the others are quiet.
 - A message older than its use is dropped. TTL: "Your turn" 24 h, the rest 1 h.
-- No push to a player who has the room open and visible. The service worker checks for a visible window on the same
-  room and then shows nothing. Chrome may show its own "updated in the background" line if this happens often, so
-  the server also skips a player whose last request in that room was less than 30 s ago (`push_seen`, below).
+- No notification for a player who has the room open and visible: the service worker sees a visible window on that
+  room and shows nothing. Chrome only insists on a notification when none of the site's windows is visible, so this
+  is allowed. (The planned server check, `room_players.push_seen`, was dropped when building: a player watching a
+  room makes no requests, so the server can't tell.)
 
 ## Player settings
 - A **Notifications** row in Settings. When on, a choice of **Your turn only** (default) or **Everything** (all the
@@ -83,24 +90,25 @@ Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest
 
 ### Other columns
 - `players.notify VARCHAR(8) NOT NULL DEFAULT 'turn'`: `turn` or `all`. (Push is off when the player has no tokens.)
-- `room_players.push_seen DATETIME NULL`: set by `room.php` and `move.php`. It's the "has the room open" check.
 
 ### Endpoints
 | Endpoint | Does |
 |---|---|
 | `POST push-register.php` `{token, lang}` | save or refresh the token for the caller |
 | `POST push-unregister.php` `{token}` | remove it (only the caller's own) |
-| `POST profile.php` `{notify?}` | adds `turn` / `all` to the existing profile call; `me.php` returns it |
+| `POST profile.php` `{notify?}` | adds `turn` / `all` to the existing profile call; `me.php` returns it (`notify`) |
 
 ### Sending (`private/push.php`)
-- `push_after_change(room, before, after)` runs from the game service after the commit and the live `PATCH`.
-  It works out the events from the two states (turn changed, round started or ended, match ended, member joined),
-  picks the recipients, removes those who don't want the event or opened the room in the last 30 s, then sends.
+- `push_notify(room, actor, events)` runs from the game service after the commit and the live `PATCH`. Each
+  change lists its events (`join_room`, `start_round`, `make_move`, `stop_round`; a round's end comes from
+  `finish_round`). It drops the actor, keeps the first event per player, skips players who want only `turn`, then
+  sends to every token of each player. `push_sender()` picks `fcm_send`, or nothing when Firebase is off; tests
+  set a recorder.
 - One FCM v1 request per token: `POST https://fcm.googleapis.com/v1/projects/{project}/messages:send` with
-  `{message: {token, webpush: {headers: {TTL, Urgency: high|normal, Topic: room-{code}}, data: {…strings}}}}`.
+  `{message: {token, webpush: {headers: {TTL, Urgency: high|normal, Topic: room-{code}}, data: {kind, code, title,
+  body, ttl}}}}`.
   The message is data-only, so our service worker decides how it looks.
-- The texts come from a small PHP table in the server's languages (en, de, es, it, ru, hy), in the token's `lang`.
-  Room and player names are cut to 40 characters.
+- The texts are in the token's `lang`. Room and player names are cut to 40 characters.
 - At most 2 s for all the sends of one request (a short timeout on each call), so a move never waits long. Errors
   are logged and never fail the move. If FCM answers `UNREGISTERED`/404, or `INVALID_ARGUMENT` about the token, the
   token is deleted.
@@ -138,7 +146,7 @@ Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest
 4. Deploying the server change to production (`rungly.mory-soft.com`) needs the user's yes, as always.
 
 ## Build order
-1. Server: table, columns, `push.php`, the two endpoints, tests (`npm run test:server`).
+1. Server: table, column, `push.php`, the two endpoints, tests (`npm run test:server`). **Done 2026-12-14.**
 2. App: `push.ts`, service worker handlers, the Settings row and the room card (after the canvas design is
    approved).
 3. Test on `studio.mory-soft.com/rungly/dev/` with two devices: desktop Chrome, Android Chrome, iOS Home Screen.
