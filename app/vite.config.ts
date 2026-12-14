@@ -63,6 +63,7 @@ const serviceWorker = (): Plugin => ({
     const id = `${pkg.version}-${createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 8)}`;
     const source = readFileSync('sw-template.js', 'utf8')
       .replace("'__VERSION__'", JSON.stringify(id))
+      .replace("'__APP_VERSION__'", JSON.stringify(pkg.version))
       .replace("'__FILES__'", JSON.stringify(files));
     this.emitFile({ type: 'asset', fileName: 'sw.js', source });
   },

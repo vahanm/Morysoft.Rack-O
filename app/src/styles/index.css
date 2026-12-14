@@ -300,9 +300,24 @@ input[role='switch']:checked::after { transform: translateX(18px); }
 .menu-row svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
 .menu-row.chosen { font-weight: 600; }
 .menu-row.chosen svg { width: 20px; height: 20px; color: var(--violet-text); }
-.update-row { border: 1.5px solid #5a4fd0; background: #1e1b3d; }
 .btn.small { min-height: 40px; font-size: 14px; padding: 0 14px; flex: none; }
-.version-row { align-self: center; min-height: 48px; border: 0; background: transparent; color: var(--faint); font-size: 13px; padding: 0 12px; }
+/* Settings, App group (Interface canvas "Install and updates in Settings"): two-line rows with an icon. */
+.app-row { min-height: 64px; padding: 8px 0; }
+.app-row .row-text { flex: 1; min-width: 0; }
+.row-icon { width: 28px; flex: none; display: flex; justify-content: center; color: var(--text-2); }
+.row-icon svg { width: 22px; height: 22px; color: inherit; }
+.row-icon.done { color: var(--green); } .row-icon.busy { color: var(--violet-2); } .row-icon.muted { color: var(--faint); }
+.version-num { font-weight: 600; color: var(--text-2); margin-left: 2px; }
+.version-row { cursor: default; }
+.progress { display: block; height: 4px; border-radius: 2px; background: var(--line); margin-top: 4px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--violet-2); transition: width .3s; }
+.progress.paused > span { background: var(--faint); }
+.btn .spinning { width: 16px; height: 16px; margin-right: 6px; }
+.version-row .btn.ghost { color: var(--violet-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .spinning { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
 .dev-group { border: 1px dashed #5c4a1c; }
 .update-notice { display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 14px; border-radius: 14px; background: #1e1b3d; border: 1px solid #5a4fd0; font-size: 14px; }
 .update-notice span { flex: 1; }

@@ -3,6 +3,7 @@
 // the previous version's cache when they did not change. A new version waits until the app asks it to take over
 // (Update in Settings or on Rooms), so it never switches in the middle of a round.
 const VERSION = '__VERSION__';
+const APP_VERSION = '__APP_VERSION__';
 const FILES = '__FILES__';
 const CACHE = `rungly-${VERSION}`;
 const scope = new URL(self.registration.scope);
@@ -10,7 +11,16 @@ const scope = new URL(self.registration.scope);
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
+    // Progress for Settings ("Downloading version 2.1.0… 42%"); the first install has no page that shows it.
+    const tell = async (done) => {
+      for (const client of await self.clients.matchAll({ includeUncontrolled: true })) {
+        client.postMessage({ type: 'download', version: APP_VERSION, done, total: FILES.length });
+      }
+    };
+    let done = 0;
+    await tell(0);
     for (const file of FILES) {
+      if (++done % 4 === 0) await tell(done);
       const url = new URL(file, scope).href;
       if (file.startsWith('assets/')) {
         const old = await caches.match(url);
@@ -25,6 +35,8 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'skip') self.skipWaiting();
+  // A waiting version says which it is.
+  if (event.data === 'version') event.ports[0]?.postMessage({ version: APP_VERSION });
 });
 
 self.addEventListener('activate', (event) => {

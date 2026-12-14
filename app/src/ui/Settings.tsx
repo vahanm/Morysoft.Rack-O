@@ -6,8 +6,8 @@ import { lang, LANGUAGES, setLang, t } from '../core/messages';
 import { canVibrate, prefs, setDev, setPref, type Prefs } from '../core/prefs';
 import { back, closeSheet, go, openSheet, replace, sheet } from '../core/router';
 import { profile, user } from '../core/session';
-import { applyUpdate, updatedTo, updateReady, updateState } from '../core/update';
-import { ErrorBox, Icon, Sheet } from './common';
+import { applyUpdate, checkForUpdate, checkState, download, install, installApp, installed, online, reloadApp, updatedTo, updateReady, updateState } from '../core/update';
+import { ErrorBox, Icon, Sheet, type IconName } from './common';
 
 function Toggle({ k, label, hint }: { k: keyof Prefs; label: string; hint?: string }) {
   return (
@@ -60,6 +60,10 @@ export function Settings() {
           <span class="muted with-chevron">{current.name}<Icon name="next" /></span>
         </button>
       </div>
+      <h2>{t('appGroup')}</h2>
+      <div class="group">
+        <AppRows />
+      </div>
       <h2>{t('helpPrivacy')}</h2>
       <div class="group">
         <button type="button" class="menu-row" onClick={() => go('#/rules')}>{t('howToPlay')}</button>
@@ -77,9 +81,6 @@ export function Settings() {
           </>
         ) : <button type="button" class="menu-row" onClick={() => replace('#/')}>{t('signInOnline')}</button>}
       </div>
-      {updateReady.value !== null && <UpdateRow />}
-      <span class="spacer" />
-      <VersionTaps />
       {prefs.value.dev && <DeveloperSection />}
       {sheet.value === 'delete' && <DeleteSheet />}
       {sheet.value === 'language' && <LanguageSheet />}
@@ -87,30 +88,21 @@ export function Settings() {
   );
 }
 
-function UpdateRow() {
-  const v = updateReady.value;
-  const state = updateState.value;
-  return (
-    <div class="group update-row">
-      <div class="menu-row split">
-        <span class="two-line">
-          {v ? t('updateReadyV', { v }) : t('updateReady')}
-          <span class="note">{state === 'failed' ? t('updateFailed') : t('updateRestart')}</span>
-        </span>
-        <button type="button" class="btn primary small" disabled={state === 'updating'} onClick={applyUpdate}>
-          {state === 'updating' ? t('updating') : t('update')}
-        </button>
-      </div>
-    </div>
-  );
+function RowText({ label, detail, children }: { label: preact.ComponentChildren; detail: string; children?: preact.ComponentChildren }) {
+  return <span class="two-line row-text"><span>{label}</span><span class="note">{detail}</span>{children}</span>;
 }
 
-/** The version line; 7 quick taps turn developer mode on (docs/developer-mode.md). */
-function VersionTaps() {
+function RowIcon({ name, tone }: { name: IconName; tone?: 'done' | 'busy' | 'muted' }) {
+  return <span class={'row-icon' + (tone ? ` ${tone}` : '')}><Icon name={name} class={name === 'spin' ? 'spinning' : undefined} /></span>;
+}
+
+/** The App group (Morysoft.Studio docs/web/pwa.md): Install app where it can happen, the Version row with its
+ *  update state and one action (7 taps on the row turn developer mode on), Reload game in the installed app. */
+function AppRows() {
   const taps = useRef<{ n: number; at: number }>({ n: 0, at: 0 });
   const [hint, setHint] = useState<string | null>(null);
-  const tap = () => {
-    if (prefs.value.dev) return;
+  const tap = (e: MouseEvent) => {
+    if (prefs.value.dev || (e.target as HTMLElement).closest('button')) return;
     const now = Date.now();
     const n = now - taps.current.at < 1000 ? taps.current.n + 1 : 1;
     taps.current = { n, at: now };
@@ -119,14 +111,66 @@ function VersionTaps() {
     else return;
     setTimeout(() => setHint(null), 1500);
   };
+  const label = <>{t('versionWord')} <span class="num version-num">{__APP_VERSION__}</span></>;
+  const ready = updateReady.value;
+  const d = download.value;
+  const check = checkState.value;
+  const checkButton = (
+    <button type="button" class="btn ghost small" aria-label={t('checkForUpdates')} disabled={check === 'checking'} onClick={() => void checkForUpdate()}>{t('check')}</button>
+  );
+  let row;
+  if (ready !== null) {
+    const state = updateState.value;
+    row = <>
+      <RowIcon name={state === 'failed' ? 'alert' : 'update'} tone={state === 'failed' ? 'muted' : 'busy'} />
+      <RowText label={label} detail={state === 'failed' ? t('updateFailedRow') : state === 'updating' ? (ready ? t('updatingTo', { v: ready }) : t('updating')) : ready ? t('updateReadyV', { v: ready }) : t('updateReady')} />
+      <button type="button" class="btn primary small" disabled={state === 'updating'} onClick={applyUpdate}>
+        {state === 'updating' && <Icon name="spin" class="spinning" />}{t('update')}
+      </button>
+    </>;
+  } else if (d) {
+    const p = d.total > 0 ? Math.round((d.done / d.total) * 100) : 0;
+    const v = d.version ?? '';
+    if (d.state === 'failed') {
+      row = <><RowIcon name="alert" tone="muted" /><RowText label={label} detail={t('downloadFailed', { v })} />{online.value && checkButton}</>;
+    } else {
+      const paused = d.state === 'paused';
+      row = <>
+        <RowIcon name={paused ? 'offline' : 'download'} tone={paused ? 'muted' : 'busy'} />
+        <RowText label={label} detail={paused ? t('downloadPaused') : t('downloading', { v, p })}>
+          <span class={'progress' + (paused ? ' paused' : '')}><span style={{ width: `${p}%` }} /></span>
+        </RowText>
+      </>;
+    }
+  } else if (!online.value) {
+    row = <><RowIcon name="offline" tone="muted" /><RowText label={label} detail={t('offlineVersion')} /></>;
+  } else {
+    row = <>
+      <RowIcon name={check === 'checking' ? 'spin' : check === 'failed' ? 'alert' : 'tick'} tone={check === 'checking' ? 'busy' : check === 'failed' ? 'muted' : 'done'} />
+      <RowText label={label} detail={check === 'checking' ? t('checking') : check === 'failed' ? t('checkFailed') : t('upToDate')} />
+      {check !== 'unavailable' && checkButton}
+    </>;
+  }
   return (
     <>
-      <button type="button" class="version-row" onClick={tap}>{t('version', { v: __APP_VERSION__ })} · Morysoft</button>
+      {install.value === 'prompt' && (
+        <button type="button" class="menu-row app-row" onClick={() => void installApp()}>
+          <RowIcon name="install" /><RowText label={t('installApp')} detail={t('installHint')} /><Icon name="next" />
+        </button>
+      )}
+      {install.value === 'ios' && (
+        <div class="menu-row app-row"><RowIcon name="install" /><RowText label={t('installApp')} detail={t('installIos')} /></div>
+      )}
+      <div class="menu-row app-row version-row" onClick={tap}>{row}</div>
+      {installed.value && (
+        <button type="button" class="menu-row app-row" onClick={reloadApp}>
+          <RowIcon name="update" /><RowText label={t('reloadGame')} detail={t('reloadHint')} />
+        </button>
+      )}
       {hint && <div class="toast" role="status">{hint}</div>}
     </>
   );
 }
-
 /** Developer options, English only (Morysoft.Studio docs/developer-mode.md). Only bot games are touched. */
 function DeveloperSection() {
   return (
