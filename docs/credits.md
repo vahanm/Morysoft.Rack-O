@@ -8,7 +8,7 @@ Every third-party or generated asset and library. "To check" means the source or
 | App icon "number row filled" (`images/touch/8673514_ic_fluent_number_row_filled_icon_*`, `favicon.ico`) | manifest, favicon | Microsoft Fluent UI System Icons (file name from an Iconfinder download) | MIT (Fluent UI System Icons) — to check against the download | No |
 | Background images `images/back-1.jpg`, `back-2.jpg`, `back-3.jpg` | 2023 PHP interface | to check | to check | to check |
 | Emoji pictures (`emoji` in the database, `emoji.json`) | profile pictures | hot-linked from Facebook's CDN (`static.xx.fbcdn.net`) | to check; replace with an emoji set with an open licence | No |
-| Rungly icon (`app/public/icon.svg`, `app/public/icons/`) | new app: icon, favicon, PWA | drawn in SVG by an AI agent from the user's direction (concept D, 2026-12-14) | own | Yes (AI-made, user-approved) |
+| Rungly icon (`app/public/icon.svg`, `app/public/icons/`) | new app: icon, favicon, PWA; the R on card backs and faces | drawn in SVG by an AI agent from the user's direction (concept D, 2026-12-14) | own | Yes (AI-made, user-approved) |
 | Fonts Outfit, Inter | whole app | Google Fonts | SIL Open Font License 1.1 | No |
 | Bootstrap Icons 1.11.0 | whole app | jsDelivr CDN | MIT | No |
 

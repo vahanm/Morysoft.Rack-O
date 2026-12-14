@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { Logo } from './common';
+import { RMark } from './common';
 
 /** A point on screen (the centre of a card) and how the card looks there. */
 export interface Spot { x: number; y: number; scale?: number; rotate?: number }
@@ -68,7 +68,7 @@ function Flyer({ f }: { f: Flight }) {
     <div ref={outer} class="flyer" style={{ left: `${f.to.x}px`, top: `${f.to.y}px` }}>
       <div ref={inner} class="flip" style={f.look === 'back' && !f.flip ? { transform: 'rotateY(180deg)' } : undefined}>
         <span class={'pc front ' + (f.look === 'new' ? 'new' : 'face')}><b>{f.value ?? ''}</b><small>{f.value ?? ''}</small></span>
-        <span class="pc back rear"><Logo /></span>
+        <span class="pc back rear"><RMark /></span>
       </div>
     </div>
   );
@@ -80,5 +80,5 @@ export function CardFace({ value, look = 'face', label, class: cls = '' }: { val
 }
 
 export function CardBack({ label, class: cls = '' }: { label?: string; class?: string }) {
-  return <span class={`pc back ${cls}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}><Logo /></span>;
+  return <span class={`pc back ${cls}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}><RMark /></span>;
 }

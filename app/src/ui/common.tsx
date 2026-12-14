@@ -61,12 +61,15 @@ export function ErrorBox({ reason }: { reason: string | null }) {
 export function Avatar({ name, emoji }: { name: string | null; emoji?: string | null }) {
   return <span class="avatar" aria-hidden="true">{emoji || (name ?? '?').slice(0, 1).toUpperCase()}</span>;
 }
-/** The game's mark (also the app icon): three lines with dots on a diagonal, like a sorted rack. */
-export function Logo({ size = 30 }: { size?: number }) {
+/** The card back's mark: the R of the app icon (same shapes as public/icon.svg), cut into rows, gold line on its upright.
+ *  `cut` is the colour behind it, so the rows read as gaps. Size and tilt come from CSS. */
+export function RMark({ fill = '#3d2fb0', cut = '#d9d4ff' }: { fill?: string; cut?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M14 46h36M14 32h36M14 18h36" stroke="#8a7cff" stroke-width="5" stroke-linecap="round" />
-      <circle cx="20" cy="46" r="5" fill="#19c8c9" /><circle cx="32" cy="32" r="5" fill="#19c8c9" /><circle cx="44" cy="18" r="5" fill="#19c8c9" />
+    <svg viewBox="164 158 186 200" aria-hidden="true">
+      <path fill-rule="evenodd" fill={fill} d="M181 164H272A58 58 0 0 1 272 280H181ZM229 206H268A16 16 0 0 1 268 238H229Z" />
+      <rect x="181" y="270" width="48" height="82" fill={fill} /><path fill={fill} d="M244 270H296L344 352H292Z" />
+      {[194, 232, 270, 308].map((y) => <rect key={y} x="181" y={y} width="170" height="9" fill={cut} />)}
+      <rect x="170" y="164" width="11" height="188" fill="#e0a632" />
     </svg>
   );
 }

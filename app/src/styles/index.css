@@ -194,8 +194,16 @@ button.tile.selected { border: 2px solid var(--violet-2); background: var(--viol
 .pc.under.face { background: #dcdbe8; }
 .pc.new { background: var(--card); color: var(--card-ink); border: 2px solid var(--cyan); }
 .pc.new b { left: 5px; top: 3px; } .pc.new small { right: 5px; bottom: 3px; }
-.pc.back { background: var(--violet-bg); border: 1px solid #5a5296; display: flex; align-items: center; justify-content: center; padding: 0; color: inherit; }
-button.pc.back.can { border-color: var(--violet-2); cursor: pointer; }
+/* Card faces carry a faint tilted R in the middle, under the numbers (Gameplay canvas, "R on faces" 2). */
+.pc.face::before, .pc.new::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * .434); height: calc(var(--cw) * .467);
+  transform: translate(-50%, -38%) rotate(-8deg); opacity: .14; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='164 158 186 200'%3E%3Cpath fill-rule='evenodd' fill='%235a48e0' d='M181 164H272A58 58 0 0 1 272 280H181ZM229 206H268A16 16 0 0 1 268 238H229Z'/%3E%3Crect x='181' y='270' width='48' height='82' fill='%235a48e0'/%3E%3Cpath fill='%235a48e0' d='M244 270H296L344 352H292Z'/%3E%3Cg fill='%23ecebf5'%3E%3Crect x='181' y='194' width='170' height='9'/%3E%3Crect x='181' y='232' width='170' height='9'/%3E%3Crect x='181' y='270' width='170' height='9'/%3E%3Crect x='181' y='308' width='170' height='9'/%3E%3C/g%3E%3Crect x='170' y='164' width='11' height='188' fill='%23ffc861'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* Card back: lavender with the deep violet R of the icon, tilted as in the icon (Gameplay canvas, back E). */
+.pc.back { background: #d9d4ff; border: 1.5px solid var(--violet-2); display: flex; align-items: center; justify-content: center; padding: 0; color: inherit; overflow: hidden; }
+.pc.back svg { height: calc(var(--ch) * .46); width: auto; transform: rotate(-8deg); }
+/* Cards under the deck: one solid darker shape behind the top card (left/top edge), so no corner notch. */
+.pc.under.back.edge { left: 0; top: 0; width: calc(var(--cw) + 6px); height: calc(var(--ch) + 6px); background: #a89ef0; border-color: #a89ef0; border-radius: 10px; }
+button.pc.back.can { border: 2px solid var(--violet); cursor: pointer; }
 button.pc:disabled { opacity: 1; }
 button.pc.back.gone { opacity: 0.35; }
 .pc.empty { border: 1px dashed var(--line-2); background: transparent; }

@@ -10,7 +10,7 @@ import { scoreParts } from '../core/rules';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
-import { Avatar, ErrorBox, Icon, Logo, Sheet } from './common';
+import { Avatar, ErrorBox, Icon, RMark, Sheet } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
 import { QrCode } from './Qr';
 import { Rack } from './Rack';
@@ -131,6 +131,8 @@ interface Hold {
 
 /** Cards under the top one in a stack: at most 2 (3 cards shown), each 3px further left and up. */
 function Under({ n, look }: { n: number; look: 'back' | 'face' }) {
+  // The deck's cards under the top one are drawn as one solid edge: separate offset backs leave a notch at the corners.
+  if (look === 'back') return n > 0 ? <span class="pc under back edge" aria-hidden="true" /> : null;
   return <>{Array.from({ length: Math.max(0, Math.min(2, n)) }, (_, k) => {
     const off = (Math.min(2, n) - 1 - k) * 3;
     return <span key={k} class={'pc under ' + look} style={{ left: `${off}px`, top: `${off}px` }} aria-hidden="true" />;
@@ -305,7 +307,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
           <Under n={deckCount > 14 ? 2 : deckCount > 1 ? 1 : 0} look="back" />
           <button type="button" ref={deckRef} class={'pc back top' + (canDraw ? ' can' : '') + (deckCount === 0 ? ' gone' : '')}
             disabled={!canDraw || busy.value} aria-label={t('deckCards', { n: round.deck_count }) + (canDraw ? `, ${t('draw')}` : '')} onClick={draw}>
-            <Logo />
+            <RMark />
           </button>
           <span class="cap">{t('deckLeft', { n: deckCount })}</span>
         </div>
