@@ -3,4 +3,4 @@
 declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(['api' => 'rack-o', 'version' => 1]);
+echo json_encode(['api' => 'rungly', 'version' => 1]);

@@ -5,7 +5,7 @@ import { BOTS, endGame, gameTitle, ME, offlineGame, startGame, view, type Offlin
 import { closeSheet, go, openSheet, replace } from '../core/router';
 import { Sheet } from './common';
 
-const KEY = 'racko.offline.setup';
+const KEY = 'rungly.offline.setup';
 const LEVELS: Level[] = ['easy', 'normal', 'hard'];
 const TARGETS: [number, string][] = [[200, '200'], [500, '500'], [1000, '1000'], [0, t('oneRound')]];
 

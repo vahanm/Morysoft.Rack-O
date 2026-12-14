@@ -28,7 +28,7 @@ interface SavedGame {
   last: { uid: string; type: Move['type']; source: string | null } | null;
 }
 
-const KEY = 'racko.offline.v1';
+const KEY = 'rungly.offline.v1';
 
 function load(): SavedGame | null {
   try {

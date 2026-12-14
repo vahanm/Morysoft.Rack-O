@@ -49,11 +49,11 @@ final class FakeGoogle
 function fake_firebase(): FakeGoogle
 {
     fresh_db();
-    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'racko-fb-test-' . bin2hex(random_bytes(4));
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rungly-fb-test-' . bin2hex(random_bytes(4));
     mkdir($dir);
     file_put_contents("$dir/service-account.json", json_encode([
         'type' => 'service_account',
-        'client_email' => 'admin@rack-o-test.iam.gserviceaccount.com',
+        'client_email' => 'admin@rungly-test.iam.gserviceaccount.com',
         'private_key' => test_key()['private'],
         'token_uri' => 'https://oauth2.googleapis.com/token',
     ]));
@@ -61,7 +61,7 @@ function fake_firebase(): FakeGoogle
         array_map('unlink', glob("$dir/*") ?: []);
         @rmdir($dir);
     });
-    firebase_settings(['project' => 'rack-o-test', 'database_url' => 'https://db.test', 'service_account' => "$dir/service-account.json", 'cache_dir' => $dir]);
+    firebase_settings(['project' => 'rungly-test', 'database_url' => 'https://db.test', 'service_account' => "$dir/service-account.json", 'cache_dir' => $dir]);
     $google = new FakeGoogle();
     firebase_transport($google);
     return $google;
@@ -79,7 +79,7 @@ function test_the_service_account_signs_in_once_and_keeps_the_token(): void
     [$header, $payload, $signature] = explode('.', $form['assertion']);
     assert_same(1, openssl_verify("$header.$payload", base64url_decode($signature), test_key()['public'], OPENSSL_ALGO_SHA256), 'signed with the account key');
     $claims = json_decode(base64url_decode($payload), true);
-    assert_same('admin@rack-o-test.iam.gserviceaccount.com', $claims['iss']);
+    assert_same('admin@rungly-test.iam.gserviceaccount.com', $claims['iss']);
     assert_same('https://oauth2.googleapis.com/token', $claims['aud']);
     assert_same(3600, $claims['exp'] - $claims['iat']);
     assert_true(strpos($claims['scope'], 'firebase.database') !== false && strpos($claims['scope'], 'identitytoolkit') !== false, 'scopes');
@@ -162,7 +162,7 @@ function test_deleting_an_account_keeps_the_history_and_deletes_the_login(): voi
     assert_true(array_key_exists($placeholder, $history['matches'][0]['rounds'][0]['scores']), 'his score stays in the round');
     $delete = array_values(array_filter($google->requests, function (array $r): bool { return strpos($r['url'], 'accounts:delete') !== false; }));
     assert_same(1, count($delete));
-    assert_same('https://identitytoolkit.googleapis.com/v1/projects/rack-o-test/accounts:delete', $delete[0]['url']);
+    assert_same('https://identitytoolkit.googleapis.com/v1/projects/rungly-test/accounts:delete', $delete[0]['url']);
     assert_same(['localId' => 'bob'], json_decode($delete[0]['body'], true));
     assert_true(in_array('Authorization: Bearer ' . firebase_access_token(), $delete[0]['headers'], true), 'with the access token');
     $forget = array_filter($google->updates(), function (array $u): bool { return array_key_exists('live/users/bob', $u); });

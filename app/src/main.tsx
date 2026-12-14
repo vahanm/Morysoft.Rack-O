@@ -1,3 +1,4 @@
+import './core/storage-keys';
 import { render } from 'preact';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';

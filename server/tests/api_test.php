@@ -11,12 +11,12 @@ function api_server(): string
     if ($base !== null) {
         return $base;
     }
-    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'racko-api-test-' . bin2hex(random_bytes(4));
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rungly-api-test-' . bin2hex(random_bytes(4));
     mkdir($dir);
     $config = [
         'environment' => 'local',
         'db' => ['dsn' => 'sqlite:' . $dir . DIRECTORY_SEPARATOR . 'api.sqlite'],
-        'firebase_project' => 'rack-o-test',
+        'firebase_project' => 'rungly-test',
         'allowed_origins' => ['http://allowed.test'],
         'local_token_keys' => ['test-kid' => test_key()['public']],
     ];
@@ -25,7 +25,7 @@ function api_server(): string
     // The child does not inherit run.php's -d flags; a duplicate extension line only warns where they are built in.
     $command = [PHP_BINARY, '-d', 'extension=pdo_sqlite', '-d', 'extension=openssl', '-S', "127.0.0.1:$port", '-t', dirname(__DIR__)];
     $env = getenv();
-    $env['RACKO_CONFIG'] = "$dir/config.php";
+    $env['RUNGLY_CONFIG'] = "$dir/config.php";
     $log = "$dir/server.log";
     $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']], $pipes, null, $env);
     if (!is_resource($process)) {
@@ -83,7 +83,7 @@ function call(string $method, string $path, ?string $token = null, $body = null,
 function test_api_index_needs_no_login(): void
 {
     [$status, $body] = call('GET', '');
-    assert_same([200, ['api' => 'rack-o', 'version' => 1]], [$status, $body]);
+    assert_same([200, ['api' => 'rungly', 'version' => 1]], [$status, $body]);
 }
 
 function test_api_refuses_calls_without_a_valid_token(): void

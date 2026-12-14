@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/helpers.php';
 
-use RackO\Rules\RuleError;
+use Rungly\Rules\RuleError;
 
 // A room organized by ann with bob (and more) joined; returns its code.
 function room_with(array $others, array $settings = []): string

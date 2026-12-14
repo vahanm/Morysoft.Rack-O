@@ -40,13 +40,13 @@ function test_key(string $name = 'main'): array
     return $keys[$name];
 }
 
-// A token shaped like a Firebase ID token for project rack-o-test. $claims overrides the payload.
+// A token shaped like a Firebase ID token for project rungly-test. $claims overrides the payload.
 function make_token(string $uid, array $claims = [], string $kid = 'test-kid', string $key = 'main'): string
 {
     $now = time();
     $payload = $claims + [
-        'iss' => 'https://securetoken.google.com/rack-o-test',
-        'aud' => 'rack-o-test',
+        'iss' => 'https://securetoken.google.com/rungly-test',
+        'aud' => 'rungly-test',
         'auth_time' => $now - 60,
         'iat' => $now - 60,
         'exp' => $now + 3600,

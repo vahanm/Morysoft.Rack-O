@@ -16,7 +16,7 @@
 //   winner    uid or null
 declare(strict_types=1);
 
-namespace RackO\Rules;
+namespace Rungly\Rules;
 
 const RACK_SIZE = 10;
 const MIN_PLAYERS = 2;

@@ -24,7 +24,7 @@ function assert_refused(string $reason, callable $action): void
 {
     try {
         $action();
-    } catch (RackO\Rules\RuleError $e) {
+    } catch (Rungly\Rules\RuleError $e) {
         assert_same($reason, $e->reason, 'refusal reason');
         return;
     }

@@ -4,11 +4,11 @@
 // rules.php. After a change, publish_room() writes the live views (live.php). PHP 7.4 compatible.
 declare(strict_types=1);
 
-use function RackO\Rules\apply_move;
-use function RackO\Rules\deal;
-use function RackO\Rules\end_round as rules_end_round;
-use function RackO\Rules\match_winner;
-use function RackO\Rules\round_scores;
+use function Rungly\Rules\apply_move;
+use function Rungly\Rules\deal;
+use function Rungly\Rules\end_round as rules_end_round;
+use function Rungly\Rules\match_winner;
+use function Rungly\Rules\round_scores;
 
 // Crockford base32 (no I, L, O, U): room codes are easy to read aloud and type.
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -627,13 +627,13 @@ function delete_account(string $uid): array
         try {
             firebase_forget_user($uid);
         } catch (Throwable $e) {
-            error_log('rack-o live: forgetting a deleted user: ' . $e->getMessage());
+            error_log('rungly live: forgetting a deleted user: ' . $e->getMessage());
         }
         try {
             firebase_delete_user($uid);
         } catch (Throwable $e) {
             // The game data is gone; the app asks again so the login is deleted too.
-            error_log('rack-o: deleting a Firebase account: ' . $e->getMessage());
+            error_log('rungly: deleting a Firebase account: ' . $e->getMessage());
             throw new ApiError(502, 'login_not_deleted');
         }
     }

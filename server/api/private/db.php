@@ -10,8 +10,8 @@ function config(): array
 {
     static $config = null;
     if ($config === null) {
-        // RACKO_CONFIG: another config file, for tests and local runs (never set on the server).
-        $path = getenv('RACKO_CONFIG') ?: __DIR__ . '/config.php';
+        // RUNGLY_CONFIG: another config file, for tests and local runs (never set on the server).
+        $path = getenv('RUNGLY_CONFIG') ?: __DIR__ . '/config.php';
         if (!is_file($path)) {
             throw new RuntimeException('Not configured: copy config.example.php to config.php.');
         }

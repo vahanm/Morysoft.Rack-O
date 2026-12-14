@@ -4,7 +4,7 @@ import { signal } from '@preact/signals';
 
 export interface Prefs { sound: boolean; vibration: boolean; tapTwice: boolean }
 
-const KEY = 'racko.prefs.v1';
+const KEY = 'rungly.prefs.v1';
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const defaults: Prefs = { sound: true, vibration: true, tapTwice: touch };
 

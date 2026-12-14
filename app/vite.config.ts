@@ -4,12 +4,12 @@ import { defineConfig, type Plugin } from 'vite';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
-// Test builds (RACKO_TEST=1, set by the test deploy) add a noindex meta as a second guard; the server header is
+// Test builds (RUNGLY_TEST=1, set by the test deploy) add a noindex meta as a second guard; the server header is
 // the first (Morysoft.Studio docs/web-and-policies.md).
 const testMeta = (): Plugin => ({
-  name: 'racko-test-meta',
+  name: 'rungly-test-meta',
   transformIndexHtml: (html) =>
-    process.env.RACKO_TEST === '1'
+    process.env.RUNGLY_TEST === '1'
       ? html.replace('</head>', '  <meta name="robots" content="noindex, nofollow, noarchive">\n</head>')
       : html,
 });

@@ -48,12 +48,12 @@ function handle(string $method, callable $handler): void
     } catch (ApiError $e) {
         rollback();
         send_json($e->status, ['error' => $e->reason] + $e->extra);
-    } catch (RackO\Rules\RuleError $e) {
+    } catch (Rungly\Rules\RuleError $e) {
         rollback();
         send_json(409, ['error' => $e->reason]);
     } catch (Throwable $e) {
         rollback();
-        error_log('rack-o api: ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
+        error_log('rungly api: ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
         send_json(500, ['error' => 'server_error']);
     }
 }

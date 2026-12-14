@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/assert.php';
 
 // Tests that simulate failures make the code log them; keep those lines out of the test output.
-ini_set('error_log', sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'racko-tests.log');
+ini_set('error_log', sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rungly-tests.log');
 
 $before = get_defined_functions()['user'];
 foreach (glob(__DIR__ . '/*_test.php') as $file) {

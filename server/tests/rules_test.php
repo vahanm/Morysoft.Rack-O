@@ -3,16 +3,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../api/private/rules.php';
 
-use RackO\Rules\RuleError;
-use function RackO\Rules\apply_move;
-use function RackO\Rules\deal;
-use function RackO\Rules\deck_size;
-use function RackO\Rules\end_round;
-use function RackO\Rules\match_winner;
-use function RackO\Rules\next_random;
-use function RackO\Rules\round_scores;
-use function RackO\Rules\score;
-use function RackO\Rules\shuffle_cards;
+use Rungly\Rules\RuleError;
+use function Rungly\Rules\apply_move;
+use function Rungly\Rules\deal;
+use function Rungly\Rules\deck_size;
+use function Rungly\Rules\end_round;
+use function Rungly\Rules\match_winner;
+use function Rungly\Rules\next_random;
+use function Rungly\Rules\round_scores;
+use function Rungly\Rules\score;
+use function Rungly\Rules\shuffle_cards;
 
 // A full ordered rack: a run of $run from 10, then spaced cards (no more runs).
 function ordered_rack(int $run): array

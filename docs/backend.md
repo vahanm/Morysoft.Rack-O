@@ -244,7 +244,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 
 The app keeps a line-by-line copy in `app/src/core/rules.ts` for games with bots on the device (no server): change
 both together; `app/tests/rules.test.ts` repeats the server's rule tests (`cd app; npm test`).
-`server/api/private/rules.php` (namespace `RackO\Rules`): pure functions, no database, HTTP or clock.
+`server/api/private/rules.php` (namespace `Rungly\Rules`): pure functions, no database, HTTP or clock.
 - `deal(players, seed, first)`: shuffle with the seed, 10 cards each in seat order, one discard, the rest the deck.
 - `apply_move(round, uid, move)` → `[round, move record]`: `draw`, `swap` (`source` `drawn` or `discard`, `slot`
   0–9), `discard`. Refusals throw `RuleError` with a short `reason` (`not_your_turn`, `already_drawn`,

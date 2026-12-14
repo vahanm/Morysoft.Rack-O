@@ -24,7 +24,7 @@ const version = build + 1 > 999 ? `${major}.${minor + 1}.0` : `${major}.${minor}
 fs.writeFileSync('package.json', pkgText.replace(`"version": "${pkg.version}"`, `"version": "${version}"`));
 console.log(`Building ${version} (test)`);
 const ok = spawnSync(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit'], { stdio: 'inherit' }).status === 0
-  && spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build'], { stdio: 'inherit', env: { ...process.env, RACKO_TEST: '1' } }).status === 0;
+  && spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build'], { stdio: 'inherit', env: { ...process.env, RUNGLY_TEST: '1' } }).status === 0;
 if (!ok) {
   fs.writeFileSync('package.json', pkgText);
   console.error('Build failed; not deployed.');

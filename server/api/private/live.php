@@ -5,7 +5,7 @@
 // the round is over), another player's drawn card (unless the room shows it).
 declare(strict_types=1);
 
-use function RackO\Rules\score;
+use function Rungly\Rules\score;
 
 // Everything the views need about a room, read from the database.
 function room_data(int $roomId): array
@@ -164,7 +164,7 @@ function publish_room(int $roomId): void
     try {
         $writer($data, table_view($data), $hands);
     } catch (Throwable $e) {
-        error_log('rack-o live: room ' . $data['room']['code'] . ': ' . $e->getMessage());
+        error_log('rungly live: room ' . $data['room']['code'] . ': ' . $e->getMessage());
         return;
     }
     if ($data['round'] !== null) {
