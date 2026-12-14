@@ -197,6 +197,18 @@ function test_empty_deck_draws_the_oldest_discard(): void
     assert_same('bottom', $record['source']);
 }
 
+function test_an_empty_deck_is_refilled_from_the_discards_when_the_turn_ends(): void
+{
+    $round = round_with(['ann' => range(11, 20), 'bob' => range(21, 30)], [5], [40, 39, 38]);
+    [$round] = apply_move($round, 'ann', ['type' => 'draw']);
+    assert_same([], $round['deck'], 'the last card is drawn; the turn is not over yet');
+    [$round] = apply_move($round, 'ann', ['type' => 'discard']);
+    assert_same([5], $round['discards'], 'the top card stays');
+    assert_same([38, 39, 40], $round['deck'], 'turned over, not shuffled: the oldest discard comes first');
+    [$round, $record] = apply_move($round, 'bob', ['type' => 'draw']);
+    assert_same(38, $round['drawn']);
+    assert_same('deck', $record['source']);
+}
 function test_refused_moves(): void
 {
     $round = round_with(['ann' => range(11, 20), 'bob' => range(21, 30)], [1, 2], [40]);

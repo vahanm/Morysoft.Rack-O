@@ -125,7 +125,8 @@ function next_player(array $round, string $uid): string
 }
 
 // Applies one move by $uid and returns [the new round, the move record for the moves table].
-//   ['type' => 'draw']                                  top of the deck; the oldest discard when the deck is empty
+//   ['type' => 'draw']                                  top of the deck (the oldest discard in rounds saved before the
+//                                                       deck was turned over, see turn_pile_over)
 //   ['type' => 'swap', 'source' => 'drawn', 'slot' => n]    the drawn card into the rack, the rack card to the discards
 //   ['type' => 'swap', 'source' => 'discard', 'slot' => n]  the top discard into the rack (only before drawing)
 //   ['type' => 'discard']                               the drawn card to the discards
@@ -152,7 +153,7 @@ function apply_move(array $round, string $uid, array $move): array
             $round['drawn'] = array_shift($round['deck']);
             $record['source'] = 'deck';
         } elseif ($round['discards']) {
-            // The deck is not reshuffled: a draw takes the oldest discard (game-rules.md).
+            // Only in rounds saved before turn_pile_over: the oldest discard (game-rules.md).
             $round['drawn'] = array_pop($round['discards']);
             $record['source'] = 'bottom';
         } else {
@@ -208,10 +209,22 @@ function apply_move(array $round, string $uid, array $move): array
         $round['turn'] = null;
     } elseif ($type !== 'draw') {
         $round['turn'] = next_player($round, $uid);
+        $round = turn_pile_over($round);
     }
     $round['move_no']++;
     $record['move_no'] = $round['move_no'];
     return [$round, $record];
+}
+
+// When a turn ends with the deck empty, the discards under the top card are turned over into a new deck, not
+// shuffled: the oldest discard is drawn first (game-rules.md). The top card stays as the discard pile.
+function turn_pile_over(array $round): array
+{
+    if (!$round['deck'] && count($round['discards']) > 1) {
+        $round['deck'] = array_reverse(array_slice($round['discards'], 1));
+        $round['discards'] = [$round['discards'][0]];
+    }
+    return $round;
 }
 
 // Stops a round without a winner (the organizer's "end round"). A drawn card goes back on the discards.

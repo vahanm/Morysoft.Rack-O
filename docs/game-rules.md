@@ -16,7 +16,7 @@ rewritten in our own words, and any rule we change is recorded in `decisions.md`
 1. Either take the top discard and swap it with one rack card, or
 2. Draw the top deck card, then swap it with one rack card or discard it.
 - The swapped-out card goes on top of the discard pile. Turn order is the join order.
-- If the deck is empty, a draw takes the oldest discard (the bottom of the pile); the deck is not reshuffled.
+- When a turn ends with the deck empty, the discard pile under its top card is turned over into a new deck, not shuffled, so the oldest discard is drawn first (2026-12-14; before that a draw took the oldest discard straight from the pile, the same order). The top card stays as the discard pile.
 - Touch Safe Mode (client): a rack card is swapped on the second tap; on by default on touch screens.
 
 ## Scoring a rack
