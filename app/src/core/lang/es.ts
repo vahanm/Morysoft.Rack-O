@@ -222,6 +222,7 @@ export const es: Messages = {
   notifyOnDevice: "En este dispositivo",
   notifyOffHint: "Recibe un aviso cuando sea tu turno",
   notifyAsking: "Elige Permitir en el cuadro que se abrió",
+  notifyConnecting: "Activando…",
   notifyBlocked: "Las notificaciones están bloqueadas",
   notifyBlockedHint: "Permítelas para Rungly en los ajustes del navegador o del teléfono y vuelve",
   notifyIos: "Primero añade Rungly a la pantalla de inicio: toca Compartir y luego Añadir a pantalla de inicio",

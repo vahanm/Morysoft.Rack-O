@@ -69,7 +69,9 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
 ## App (`app/`)
 - `src/core/push.ts`: loads `firebase/messaging` only when it needs a token (its own chunk, about 58 kB).
   `pushState`: `hidden` (no push here: dev server, no key, no `PushManager`, signed out), `ios` (Safari outside the
-  Home Screen), `off`, `asking`, `on`, `blocked`, `failed`.
+  Home Screen), `off`, `asking` (the permission box is open), `connecting` (allowed; getting the token and registering
+  it, 5–10 s: the row shows "Turning on…" with a spinning icon, the event switches come after), `on`, `blocked`,
+  `failed` (the reason goes to the console).
   `getToken(messaging, { vapidKey, serviceWorkerRegistration })` uses **our own `sw.js`**, not
   `firebase-messaging-sw.js`.
 - At each start with permission `granted` and the setting on, it gets the token again. If the token changed, or the

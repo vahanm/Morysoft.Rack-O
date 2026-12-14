@@ -220,6 +220,7 @@ export const en = {
   notifyOnDevice: 'On this device',
   notifyOffHint: 'Get a notice when it\'s your turn',
   notifyAsking: 'Choose Allow in the box that opened',
+  notifyConnecting: 'Turning on…',
   notifyBlocked: 'Notifications are blocked',
   notifyBlockedHint: 'Allow them for Rungly in your browser or phone settings, then come back',
   notifyIos: 'Add Rungly to your Home Screen first: tap Share, then Add to Home Screen',

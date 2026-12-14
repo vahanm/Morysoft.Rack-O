@@ -118,14 +118,16 @@ function NotifyRows() {
   const notify = profile.value?.notify;
   if (state === 'ios') return <div class="menu-row app-row"><RowIcon name="install" /><RowText label={t('notifications')} detail={t('notifyIos')} /></div>;
   if (state === 'blocked') return <div class="menu-row app-row"><RowIcon name="bellOff" tone="warn" /><RowText label={t('notifyBlocked')} detail={t('notifyBlockedHint')} /></div>;
-  const on = state === 'on' || state === 'asking';
-  const detail = state === 'on' ? t('notifyOnDevice') : state === 'asking' ? t('notifyAsking') : state === 'failed' ? t('notifyFailed') : t('notifyOffHint');
+  const busy = state === 'asking' || state === 'connecting';
+  const on = state === 'on' || busy;
+  const detail = state === 'on' ? t('notifyOnDevice') : state === 'asking' ? t('notifyAsking') : state === 'connecting' ? t('notifyConnecting')
+    : state === 'failed' ? t('notifyFailed') : t('notifyOffHint');
   return (
     <>
       <label class="check menu-row app-row">
-        <RowIcon name={on ? 'bell' : 'bellOff'} tone={state === 'asking' ? 'busy' : state === 'failed' ? 'bad' : on ? undefined : 'muted'} />
+        <RowIcon name={state === 'connecting' ? 'spin' : on ? 'bell' : 'bellOff'} tone={busy ? 'busy' : state === 'failed' ? 'bad' : on ? undefined : 'muted'} />
         <RowText label={t('notifications')} detail={detail} />
-        <input type="checkbox" role="switch" checked={on} disabled={state === 'asking'}
+        <input type="checkbox" role="switch" checked={on} disabled={busy}
           onChange={(e) => void (e.currentTarget.checked ? turnOn() : turnOff())} />
       </label>
       {state === 'on' && notify && EVENTS.map((ev) => (

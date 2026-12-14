@@ -10,8 +10,9 @@ import { go } from './router';
 import { profile, user } from './session';
 import type { NotifyEvent } from './types';
 
-/** hidden: no push in this browser (no row, no card); ios: only from the Home Screen app. */
-export type PushState = 'hidden' | 'ios' | 'off' | 'asking' | 'on' | 'blocked' | 'failed';
+/** hidden: no push in this browser (no row, no card); ios: only from the Home Screen app; asking: the browser's or
+ *  phone's permission box is open; connecting: allowed, getting the token and registering it (a few seconds). */
+export type PushState = 'hidden' | 'ios' | 'off' | 'asking' | 'connecting' | 'on' | 'blocked' | 'failed';
 export const pushState = signal<PushState>('hidden');
 /** The room card ("Get notified when it's your turn") was closed with Not now on this device. */
 export const cardHidden = signal(false);
@@ -96,11 +97,13 @@ export function startPush(): void {
 export async function turnOn(): Promise<void> {
   const u = user.value;
   if (!u || !canPush()) return;
-  pushState.value = 'asking';
+  // Allowed before (or on another visit): no box opens, so go straight to registering.
+  pushState.value = Notification.permission === 'granted' ? 'connecting' : 'asking';
   try {
     const permission = await Notification.requestPermission();
     if (permission === 'denied') { pushState.value = 'blocked'; return; }
     if (permission !== 'granted') { pushState.value = 'off'; return; }
+    pushState.value = 'connecting';
     await refresh(u.uid, true);
     pushState.value = 'on';
     hideCard();

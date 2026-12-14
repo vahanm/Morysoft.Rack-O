@@ -222,6 +222,7 @@ export const ru: Messages = {
   notifyOnDevice: "На этом устройстве",
   notifyOffHint: "Узнавайте, когда ваш ход",
   notifyAsking: "Выберите «Разрешить» в открывшемся окне",
+  notifyConnecting: "Включаем…",
   notifyBlocked: "Уведомления заблокированы",
   notifyBlockedHint: "Разрешите их для Rungly в настройках браузера или телефона и вернитесь",
   notifyIos: "Сначала добавьте Rungly на экран «Домой»: нажмите «Поделиться», затем «На экран Домой»",
