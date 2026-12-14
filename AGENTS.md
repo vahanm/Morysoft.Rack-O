@@ -72,7 +72,7 @@ user's approval before any visible change.
   `server/api/private/config.test.php` (test database password) have their master copies in OneDrive
   `Projects\Morysoft.Rungly\` at the same paths (studio rule); gitignored, never committed. The web config in
   `src/services/firebase.js` is public by design.
-- Backend v2 (`server/`, branch `feature/backend-v2`): `npm run test:server` runs the rules, schema, token, game
+- Backend v2 (`server/`, on `main` since 2026-12-14; built on `feature/backend-v2`, now removed): `npm run test:server` runs the rules, schema, token, game
   service and HTTP tests (plain PHP 8 with SQLite and OpenSSL loaded for the run; no Composer; the HTTP tests start
   PHP's built-in server on a random port with a temporary database). Run it before every commit that touches
   `server/`. Server code stays PHP 7.4 compatible (the studio host's minimum). Tests never reach Google: Firebase is

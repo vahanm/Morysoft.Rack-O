@@ -1,6 +1,7 @@
 # Design (as built)
 
-No design canvases yet (studio standard: an Interface and a Gameplay canvas, `Morysoft.Studio/docs/design-standards.md`).
+Design canvases: Interface and Gameplay (links in `AGENTS.md`); the new app (`app/`) is built from them. The sections on the
+old React app describe it as it was.
 Any visible change is shown first and waits for the user's approval.
 
 ## Direction
@@ -27,9 +28,16 @@ Fonts: Outfit (headings, numbers) and Inter (text), from Google Fonts. Icons: Bo
 - Rooms (`/rooms`): the player's rooms, new room with its settings, join by id.
 - Lobby (`/game/:id` before the first deal): players, settings badges, invite link, copy/share, QR, Start (organizer).
 - Table (`/game/:id`): turn indicator, deck / discard / drawn card, the rack with slot scores (5…50), Touch Safe Mode
+  switch, players with totals and mini racks; round-winner and match-champion overlays.
 - New app (`app/`, 2026-12-14) table: deck and discard pile as stacks (at most 3 cards shown, growing right-down, flat, 1px edges); card backs are lavender (`#d9d4ff`, violet edge) with the deep violet R of the icon, tilted like the icon; open cards have their number in the top-left corner and a faint tilted R (14%) in the middle, under the numbers (Gameplay canvas, "Light card back and the R on faces": back E, face 2; 2026-12-14). The drawn card lies on the discard pile shifted right (white, cyan outline); the discard under it stays readable but cannot be taken. Moves fly: a drawn card flies face down and turns over on landing; a swap sends the new card into its row and the old one onto the pile at once; other players' cards go out to and come in from the side of the screen. Flights last 0.3–0.6 s and cover the server request; reduced motion skips them. Canvas: Gameplay, "Start of my turn".
 - New app, play with bots (2026-12-14, Interface canvas row "Offline play with bots", Gameplay board "Playing with bots"): "Play with bots" on Rooms and Sign in; with no connection a banner, New room and Join greyed, and the saved bot game under "On this device"; bot chips carry a robot mark and pulsing dots while thinking.
-- New app, wide screens (900 px and up): the rooms list beside the open room; the table puts the rack on the left and players, piles and hint on the right (RoomsWide, TableWide).  switch, players with totals and mini racks; round-winner and match-champion overlays.
+- New app, wide screens (900 px and up): the rooms list beside the open room; the table puts the rack on the left and players, piles and hint on the right (RoomsWide, TableWide).
+- New app, round end (2026-12-14, Gameplay canvas "Round over: you lost" and "Round over: you won"): the title (Rack complete! / {name} wins round {n}), then
+  every rack side by side in a row that scrolls sideways: yours first (violet edge), then the winner's (green), then the
+  rest by round score; each with the name, the round points and "complete" or "{n} in order". Racks are at least 150 px
+  wide, as many show as fit and they stretch when all fit; otherwise dots and "Swipe for more racks" show under them.
+  The points breakdown shows only to the winner. Then the score table (round, total) and Deal next round (organizer).
+  The round that ends a match shows first, with "See the match result"; Match over has "Last round" to go back.
 - Name and icon (2026-12-14, Interface canvas "Name and logo", concept D): Rungly; a cream card tilted on dark violet, an R drawn as shapes and cut into five rows like the rack (violet, light at the top), the gold chain line on its upright, 1 low left and 60 high right. `app/public/icon.svg` is the source; maskable and Apple icons put the card inside the safe zone on a full-bleed background. The in-app logo (sign-in, invite) is the same icon.
 - New app, studio basics (2026-12-14, Interface canvas row "Studio basics"): Settings has a Language row (native name, opens a sheet of the six languages, each with its English name under it), About under Help (icon, name, by Morysoft and the version, credits, open-source licences `licenses.txt`, support, © Morysoft), an App group after Game (Interface canvas "Install and updates in Settings", studio docs/web/pwa.md, as in Planet ASH): Install app where the browser can install (its prompt; on iPhone/iPad the Share → Add to Home Screen hint), the Version row (number, state and one action: Up to date + Check, Checking, Downloading {version} with progress, paused or failed, Ready + Update, Updating, Update failed, Offline) and Reload game in the installed app. 7 quick taps on the Version row (not its button; a countdown from the 4th, then "Developer mode on") show an English-only Developer section with a dashed edge: Developer mode, Show bots' racks, Deal nearly sorted racks. A downloaded update also shows a violet notice on Rooms (Update, ✕ for this visit); after the update a toast says "Updated to {version}". Toasts let taps through.
 - Profile (`/profile`), Settings (`/settings`, placeholder), Rules (`/rules`). Top bar and bottom navigation.
