@@ -156,6 +156,8 @@ live/
               last_move?: {uid, type, source}               the last move's kind, no cards (draw from deck or bottom,
                                                             swap from drawn or discard, discard), so the other phones
                                                             can show the move
+              turns?, next_first?                           once the round is over: moves that ended a turn per player,
+                                                            and who plays first in the next round
               discards?                                     with show_discards
               deck?}                                        with show_deck
   hands/{code}/{uid}: {cards: [10], score, drawn: n|null}   one player's own rack (hand_view); drawn only on their turn
@@ -210,9 +212,9 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `GET me.php` | the player's profile `{uid, name, emoji}` (made on the first request: "Player" + 4 digits) |
 | `POST profile.php` `{name?, emoji?}` | name 1–40 characters, emoji up to 16 bytes or null; republishes their rooms |
 | `GET rooms.php` | `{rooms: [{code, name, organizer, players, max_players, status, my_turn, created_at}]}`, open rooms, newest first |
-| `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000); the caller organizes it from seat 0 |
-| `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full, closed or a round is in play |
-| `POST room-leave.php` `{code}` | leave between rounds; the organizer role passes to the lowest seat; the last one out closes the room |
+| `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000, or 0 for a one-round match: the round's highest total wins); the caller organizes it from seat 0 |
+| `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full or closed; during a round in play the seat gets a rack from the next round (2026-12-14) |
+| `POST room-leave.php` `{code}` | leave between rounds (or any time when not in the round in play); the organizer role passes to the lowest seat; the last one out closes the room |
 | `GET room.php?code=` | `{table, hand, history}`: history = every player who was in the room and each match with its rounds' scores and totals; past members may read it |
 | `POST round-start.php` `{code}` | organizer: deal to the members (2 or more); starts a match when none is open |
 | `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
@@ -239,6 +241,9 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
    request for that room (or a retry) writes the view again.
 
 ### Rules module
+
+The app keeps a line-by-line copy in `app/src/core/rules.ts` for games with bots on the device (no server): change
+both together; `app/tests/rules.test.ts` repeats the server's rule tests (`cd app; npm test`).
 `server/api/private/rules.php` (namespace `RackO\Rules`): pure functions, no database, HTTP or clock.
 - `deal(players, seed, first)`: shuffle with the seed, 10 cards each in seat order, one discard, the rest the deck.
 - `apply_move(round, uid, move)` → `[round, move record]`: `draw`, `swap` (`source` `drawn` or `discard`, `slot`

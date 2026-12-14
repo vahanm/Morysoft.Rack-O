@@ -94,6 +94,20 @@ function table_view(array $data): array
             $view['round']['last_move'] = ['uid' => $last['uid'], 'type' => $last['type'], 'source' => $last['source']];
         }
     }
+    // A finished round: each player's turns (moves that end a turn) and who plays first in the next round.
+    if ($over) {
+        $turns = [];
+        foreach ($round['players'] as $uid) {
+            $turns[$uid] = 0;
+        }
+        foreach (rows("SELECT uid, COUNT(*) AS n FROM moves WHERE round_id = ? AND type <> 'draw' GROUP BY uid", [(int) $round['row']['id']]) as $row) {
+            $turns[$row['uid']] = (int) $row['n'];
+        }
+        $view['round']['turns'] = $turns;
+        if ($data['members']) {
+            $view['round']['next_first'] = first_player($room, $data['members']);
+        }
+    }
     if ($settings['show_drawn'] && $round['drawn'] !== null) {
         $view['round']['drawn'] = $round['drawn'];
     }

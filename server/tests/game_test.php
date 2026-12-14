@@ -90,8 +90,36 @@ function test_only_the_organizer_deals_and_needs_two_players(): void
     assert_api_error(404, 'room_not_found', function () use ($code) { start_round('cat', ['code' => $code]); });
     start_round('ann', ['code' => $code]);
     assert_api_error(409, 'round_in_play', function () use ($code) { start_round('ann', ['code' => $code]); });
-    assert_api_error(409, 'round_in_play', function () use ($code) { join_room('cat', ['code' => $code]); });
     assert_api_error(409, 'round_in_play', function () use ($code) { leave_room('bob', ['code' => $code]); });
+}
+
+function test_a_one_round_match_ends_after_its_round(): void
+{
+    fresh_db();
+    $code = room_with(['bob'], ['target_score' => 0]);
+    assert_api_error(400, 'bad_request', function () { create_room('ann', ['target_score' => 50]); });
+    start_round('ann', ['code' => $code]);
+    rig($code, 'ann', [10, 11, 12, 1, 30, 32, 34, 36, 38, 39], [13]);
+    $state = move('ann', $code, ['type' => 'swap', 'source' => 'discard', 'slot' => 3]);
+    assert_same('ann', $state['table']['match']['winner'], 'the round decides the match');
+}
+function test_a_player_who_joins_mid_round_plays_from_the_next_round(): void
+{
+    fresh_db();
+    $code = room_with(['bob']);
+    start_round('ann', ['code' => $code]);
+    $state = join_room('cat', ['code' => $code]);
+    assert_same(['ann', 'bob', 'cat'], array_column($state['table']['seats'], 'uid'), 'cat has a seat');
+    assert_same(['ann', 'bob'], array_keys($state['table']['round']['players']), 'but no rack in this round');
+    assert_same(null, $state['hand']);
+    leave_room('cat', ['code' => $code]);
+    join_room('cat', ['code' => $code]);
+    rig($code, 'ann', [10, 11, 12, 1, 30, 32, 34, 36, 38, 39], [13]);
+    $state = move('ann', $code, ['type' => 'swap', 'source' => 'discard', 'slot' => 3]);
+    assert_same(['ann' => 1, 'bob' => 0], $state['table']['round']['turns'], 'turns per player');
+    assert_same('bob', $state['table']['round']['next_first'], 'the player after the winner starts next');
+    $state = start_round('ann', ['code' => $code]);
+    assert_same(['ann', 'bob', 'cat'], array_keys($state['table']['round']['players']), 'cat plays the next round');
 }
 
 function test_a_dealt_round_hides_the_deck_and_other_racks(): void

@@ -230,12 +230,16 @@ function round_in_play(array $room): bool
     return $round !== null && $round['status'] === 'playing';
 }
 
+// target_score 0: the match is one round (match_winner with target 0 is the round's highest total).
 // {name?, max_players?, target_score?, show_deck?, show_drawn?, show_discards?, show_racks?, show_scores?}
 function create_room(string $uid, array $input): array
 {
     $name = clean_text($input['name'] ?? 'Game', 60, 'bad_name');
     $maxPlayers = input_int($input, 'max_players', 4, 2, 4);
-    $target = input_int($input, 'target_score', 500, 100, 2000);
+    $target = input_int($input, 'target_score', 500, 0, 2000);
+    if ($target > 0 && $target < 100) {
+        throw new ApiError(400, 'bad_request');
+    }
     $settings = [];
     foreach (SETTINGS as $key => $default) {
         $settings[$key] = input_bool($input, $key, $default) ? 1 : 0;
@@ -263,7 +267,8 @@ function create_room(string $uid, array $input): array
     return room_state($roomId, $uid);
 }
 
-// {code}: joins by invite code. Joining again is harmless; a player who left gets their seat back.
+// {code}: joins by invite code. Joining again is harmless; a player who left gets their seat back. Joining while a
+// round is in play takes a seat that gets a rack from the next round.
 function join_room(string $uid, array $input): array
 {
     $code = input_code($input);
@@ -275,9 +280,6 @@ function join_room(string $uid, array $input): array
             return $roomId;
         }
         require_open($room);
-        if (round_in_play($room)) {
-            throw new ApiError(409, 'round_in_play');
-        }
         if (count(active_members($roomId)) >= (int) $room['max_players']) {
             throw new ApiError(409, 'room_full');
         }
@@ -293,14 +295,14 @@ function join_room(string $uid, array $input): array
     return room_state($roomId, $uid);
 }
 
-// {code}: leaves between rounds. The organizer's role passes to the next seat; the last one out closes the room.
+// {code}: leaves between rounds, or any time by a player who is not in the round in play. The organizer's role passes to the next seat; the last one out closes the room.
 function leave_room(string $uid, array $input): array
 {
     $code = input_code($input);
     $roomId = transaction(function () use ($uid, $code): int {
         $room = find_room($code, true);
         require_member($room, $uid);
-        if (round_in_play($room)) {
+        if (round_in_play($room) && one('SELECT 1 AS x FROM round_hands WHERE round_id = ? AND uid = ?', [(int) $room['current_round_id'], $uid]) !== null) {
             throw new ApiError(409, 'round_in_play');
         }
         $roomId = (int) $room['id'];
