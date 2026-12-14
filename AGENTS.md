@@ -13,11 +13,13 @@ the two disagree.
 - Store name: none yet. Working name Rack-O · slug `rack-o` *(working)* · id `com.morysoft.racko` *(working; set
   with the final name)* (Morysoft.Studio/docs/projects.md)
 - Sites: production none yet (`{final-slug}.mory-soft.com`) · test https://studio.mory-soft.com/rack-o/dev/
-  *(not created)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
+  *(the new app in `app/`, with its test API at `/rack-o/dev/api/v1/`; app and test API deployed 2026-12-14, database `parapam_racko_test`)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
   `https://rack-o.mory-soft.com/api.php` is its game server.
 - Repo: github.com/vahanm/Morysoft.Rack-O *(public; to be made private like the other studio repos)*. Branches:
   `vite` (the current game), `master` (the 2023 PHP version, one commit).
-- Design canvases: none yet.
+- Design canvases (the new app is built from them since 2026-12-14):
+  Interface https://claude.ai/artifact/TzHbMGvQkhoA1ehLvs68te ·
+  Gameplay https://claude.ai/artifact/AJ6h9NRGgmnJzVER6MpeBJ
 
 ## Project overview
 Players arrange 10 numbered cards from low to high. On a turn a player swaps one rack card for the top discard, or
@@ -60,8 +62,9 @@ user's approval before any visible change.
 - `npm run deploy` builds and runs `firebase deploy` to https://rack-o.web.app (the live site). The user deploys;
   agents never deploy to production. The PHP API on `rack-o.mory-soft.com` is deployed by hand (cPanel); any server
   change needs the user's yes (`Morysoft.Studio/docs/web-and-policies.md`).
-- Secrets: the Firebase admin key `rack-o-firebase-adminsdk-*.json` (used by `firebase.php`) is kept in OneDrive
-  `Projects\Morysoft.Rack-O` and copied next to the code; gitignored, never committed. The web config in
+- Secrets: the Firebase admin key `rack-o-firebase-adminsdk-*.json` (used by `firebase.php`), `.env` (FTP) and
+  `server/api/private/config.test.php` (test database password) have their master copies in OneDrive
+  `Projects\Morysoft.Rack-O\` at the same paths (studio rule); gitignored, never committed. The web config in
   `src/services/firebase.js` is public by design.
 - Backend v2 (`server/`, branch `feature/backend-v2`): `npm run test:server` runs the rules, schema, token, game
   service and HTTP tests (plain PHP 8 with SQLite and OpenSSL loaded for the run; no Composer; the HTTP tests start
@@ -73,7 +76,17 @@ user's approval before any visible change.
   `firebase.json`: `npm run deploy` would then deploy the rules, and on `rack-o` they stop the 2023 game.
 - Old versions are kept under the tags `php-2023` (branch `master`) and `react-firebase-2026` (the React app with
   the 2023 API). `main` is the default for new work; `vite` and `master` stay until the user removes them.
-- Agents may build and run locally; never deploy, publish or change Firebase settings without the user.
+- **New app (`app/`, 2026-12-14)**: Preact + TypeScript (studio web stack), backend v2 only. `cd app`, `npm run dev`
+  (port 5194, launch config `rack-o-app`; talks to the test API and `dev/` of the live database), `npm run build`.
+  Test deploys, which the user asked for on 2026-12-14 and agents may run: `npm run deploy:api:test` (`server/api/` →
+  `studio.mory-soft.com/rack-o/dev/api/`, with `config.test.php` as `config.php` and the admin key as
+  `private/service-account.json`) and `npm run deploy:ftp` (raises the build, uploads the app to `/rack-o/dev/`,
+  never deletes `api/`). FTP login in the repo root's `.env` (ignored).
+- Test environment: same Firebase project and accounts as the live game (the user's decision, 2026-12-14); the test
+  API writes its live views under `dev/` (config `firebase.root`), and `database.rules.rack-o-dev.json` is today's
+  live rules plus read rules for `dev/live`. The user deploys it:
+  `firebase deploy --only database --config firebase.database.rack-o-dev.json --project rack-o`.
+- Agents may build and run locally; never deploy to production, publish or change Firebase settings without the user.
 
 ## Docs to keep in sync
 docs/README.md, game-rules.md, design.md, decisions.md, planned.md, store-listing.md, credits.md, architecture.md, backend.md

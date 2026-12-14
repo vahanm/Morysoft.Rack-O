@@ -1,0 +1,22 @@
+import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
+import { getDatabase, ref, type DatabaseReference } from 'firebase/database';
+
+// The web config is public by design (docs/architecture.md). Same project, same accounts as the live game; this
+// app only reads the live views under VITE_LIVE_ROOT (dev/ in test builds), which only the PHP API writes.
+const app = initializeApp({
+  apiKey: 'AIzaSyAolpssoE4nkdtCkEOrYQN4Fu2eSrIGllI',
+  authDomain: 'rack-o.firebaseapp.com',
+  projectId: 'rack-o',
+  appId: '1:562308595902:web:575ace075cf349a6aa1eef',
+  databaseURL: 'https://rack-o-default-rtdb.europe-west1.firebasedatabase.app',
+});
+
+export const auth = getAuth(app);
+const db = getDatabase(app);
+const root = (import.meta.env.VITE_LIVE_ROOT ?? '').replace(/^\/+|\/+$/g, '');
+
+/** A live path, under the build's root (dev/live/… in test builds). */
+export function live(path: string): DatabaseReference {
+  return ref(db, (root ? `${root}/` : '') + `live/${path}`);
+}

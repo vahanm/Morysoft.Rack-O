@@ -7,7 +7,9 @@
   data (deck only in MariaDB, each rack readable only by its player). Order: MariaDB tables and the rules module
   with tests (done 2026-12-13, `feature/backend-v2`) → API endpoints (done 2026-12-13, tested locally; account
   deletion waits for the Firebase admin calls) → live writes, database rules and account deletion (done 2026-12-13,
-  tested locally with a fake Google; not deployed) → live writes and database rules → the app reads the live views and calls the new API →
+  tested locally with a fake Google; not deployed) → the new app in `app/` (MVP built 2026-12-14: sign-in, rooms, lobby,
+  table, round and match end, scores, settings) and its test deploy to `/rack-o/dev/` (waits for the test database and
+  the rules, both the user's) →
   import of today's data (the user checks it) → remove the 2023 API and the old Firebase nodes.
   Open: a separate Firebase project for the test environment; where the API lives once the game has its own slug.
   Before going live (the user): create the test database in cPanel; the test Firebase project; deploy the rules
@@ -32,6 +34,8 @@
 - `.gitattributes` from the studio template.
 
 ## Ideas
+- New app, after the MVP: QR code in the lobby, the other five languages, empty deck look, room menu, offline and
+  error states, How to play and About, PWA install; joining while a round is in play (the server refuses it today).
 - Play against the computer; rematch in the same room; push notification on your turn.
 
 ## Dropped

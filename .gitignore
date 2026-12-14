@@ -16,7 +16,13 @@ dist
 
 # Backend v2: server config and local databases
 server/api/private/config.php
+server/api/private/config.*.php
+!server/api/private/config.example.php
 .local/
 server/api/private/cache/
 server/api/private/service-account*.json
 server/api/private/*adminsdk*.json
+
+# Deploy credentials (FTP), never committed
+.env
+app/dist

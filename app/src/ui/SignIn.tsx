@@ -1,0 +1,70 @@
+import { useState } from 'preact/hooks';
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../core/firebase';
+import { t } from '../core/messages';
+import { ErrorBox } from './common';
+
+export function SignInForm() {
+  const [mode, setMode] = useState<'in' | 'up'>('in');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true); setError(null); setInfo(null);
+    try {
+      if (mode === 'in') await signInWithEmailAndPassword(auth, email.trim(), password);
+      else await createUserWithEmailAndPassword(auth, email.trim(), password);
+    } catch (err) {
+      setError(String((err as { code?: string }).code ?? 'generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = async () => {
+    if (!email.trim()) { setError('invalid-email'); return; }
+    try { await sendPasswordResetEmail(auth, email.trim()); setInfo(t('resetSent', { email: email.trim() })); setError(null); }
+    catch (err) { setError(String((err as { code?: string }).code ?? 'generic')); }
+  };
+
+  return (
+    <form class="list" onSubmit={submit}>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={mode === 'in'} onClick={() => setMode('in')}>{t('signInTab')}</button>
+        <button type="button" role="tab" aria-selected={mode === 'up'} onClick={() => setMode('up')}>{t('signUpTab')}</button>
+      </div>
+      <div class="field">
+        <label for="email">{t('email')}</label>
+        <input id="email" class="input" type="email" autocomplete="email" required value={email} onInput={(e) => setEmail(e.currentTarget.value)} />
+      </div>
+      <div class="field">
+        <label for="password">{t('password')}</label>
+        <input id="password" class="input" type="password" autocomplete={mode === 'in' ? 'current-password' : 'new-password'} required minLength={6}
+          value={password} onInput={(e) => setPassword(e.currentTarget.value)} />
+        {mode === 'up' && <span class="note">{t('passwordHint')}</span>}
+      </div>
+      <ErrorBox reason={error} />
+      {info && <p class="note">{info}</p>}
+      <button class="btn primary" type="submit" disabled={busy}>{mode === 'in' ? t('signIn') : t('signUp')}</button>
+      {mode === 'in' && <button type="button" class="btn ghost" onClick={reset}>{t('forgot')}</button>}
+    </form>
+  );
+}
+
+export function SignIn() {
+  return (
+    <main class="screen">
+      <div class="spacer" />
+      <div class="result">
+        <img src="./icon.svg" width="64" height="64" alt="" />
+        <h1>{t('signInTitle')}</h1>
+        <p class="muted">{t('signInLead')}</p>
+      </div>
+      <SignInForm />
+      <p class="banner">{t('testBuild', { v: __APP_VERSION__ })}</p>
+    </main>
+  );
+}
