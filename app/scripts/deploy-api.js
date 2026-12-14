@@ -1,4 +1,4 @@
-// Deploys the game API (server/api/) next to the test build: studio.mory-soft.com/rack-o/dev/api/.
+// Deploys the game API (server/api/) next to the test build: studio.mory-soft.com/rungly/dev/api/.
 //   node scripts/deploy-api.js test
 // The config is server/api/private/config.test.php (never committed), uploaded as private/config.php; the Firebase
 // admin key (repo root, rack-o-firebase-adminsdk-*.json, never committed) as private/service-account.json.
@@ -53,7 +53,7 @@ try {
     await client.uploadFrom(from, remote);
     console.log(`  up api/${to}`);
   }
-  console.log(`Deployed the test API (${ordered.length} files): https://studio.mory-soft.com/rack-o/dev/api/v1/`);
+  console.log(`Deployed the test API (${ordered.length} files): https://studio.mory-soft.com/rungly/dev/api/v1/`);
 } catch (err) {
   console.error(`Deploy failed: ${err.message}`);
   process.exitCode = 1;

@@ -8,20 +8,20 @@ the two disagree.
 > Hosting, with a PHP API on `rack-o.mory-soft.com` that runs every move. Joined the studio 2026-12-13; not yet
 > moved to the studio rules (`docs/planned.md`). **"Rack-O" is another publisher's trademarked card game**: the
 > game's own name is **Rungly** (chosen 2026-12-14, after web checks; an official trademark search is still due
-> before release). The 2023 game, the repo, the Firebase project and the test path still say `rack-o`; the rules
+> before release). The repo and the test path were renamed on 2026-12-14; the 2023 game, the Firebase project and the test database still say `rack-o`; the rules
 > text and the scoring wording must be our own.
 
 ## Identity
 - Store name: **Rungly** (2026-12-14) · slug `rungly` · id `com.morysoft.rungly` *(both fixed at the first store
-  release)* (Morysoft.Studio/docs/projects.md). Until moved: repo `Morysoft.Rack-O`, Firebase project `rack-o`,
-  test path `/rack-o/dev/`.
+  release)* (Morysoft.Studio/docs/projects.md). Kept: Firebase project `rack-o` (a project id can never change; players
+  don't see it) and the test database `parapam_racko_test`.
 - Icon: concept D on the Interface canvas ("Name and logo"): a cream card with an R cut into rows, the gold chain line
   on its upright, 1 low left and 60 high right. Source `app/public/icon.svg` (shapes only, no fonts); PNGs in
   `app/public/icons/`.
-- Sites: production none yet (`rungly.mory-soft.com`, not created) · test https://studio.mory-soft.com/rack-o/dev/
-  *(the new app in `app/`, with its test API at `/rack-o/dev/api/v1/`; app and test API deployed 2026-12-14, database `parapam_racko_test`)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
+- Sites: production none yet (`rungly.mory-soft.com`, not created) · test https://studio.mory-soft.com/rungly/dev/
+  *(the new app in `app/`, with its test API at `/rungly/dev/api/v1/`; moved there from `/rack-o/dev/` on 2026-12-14, whose old copy stays until the user removes it; database `parapam_racko_test`)*. Today the React build is on Firebase Hosting at https://rack-o.web.app (project `rack-o`), and
   `https://rack-o.mory-soft.com/api.php` is its game server.
-- Repo: github.com/vahanm/Morysoft.Rack-O *(public; to be made private like the other studio repos)*. Branches:
+- Repo: github.com/vahanm/Morysoft.Rungly, local folder `D:\Projects\Morysoft.Rungly` *(renamed from Morysoft.Rack-O on 2026-12-14; GitHub redirects the old address; public; to be made private like the other studio repos)*. Branches:
   `vite` (the current game), `master` (the 2023 PHP version, one commit).
 - Design canvases (the new app is built from them since 2026-12-14):
   Interface https://claude.ai/artifact/TzHbMGvQkhoA1ehLvs68te ·
@@ -63,14 +63,14 @@ user's approval before any visible change.
 
 ## Dev workflow
 - `npm install`, `npm run dev` (Vite, open on the local network: `server.host: true`), `npm run build`,
-  `npm run preview`. From `D:\Projects` the launch config `rack-o` runs the dev server on port 5193.
+  `npm run preview`. From `D:\Projects` the launch config `rungly-react` runs the dev server on port 5193.
 - The dev build talks to the **live** Firebase project and the live PHP API: test rooms and moves are real data.
 - `npm run deploy` builds and runs `firebase deploy` to https://rack-o.web.app (the live site). The user deploys;
   agents never deploy to production. The PHP API on `rack-o.mory-soft.com` is deployed by hand (cPanel); any server
   change needs the user's yes (`Morysoft.Studio/docs/web-and-policies.md`).
 - Secrets: the Firebase admin key `rack-o-firebase-adminsdk-*.json` (used by `firebase.php`), `.env` (FTP) and
   `server/api/private/config.test.php` (test database password) have their master copies in OneDrive
-  `Projects\Morysoft.Rack-O\` at the same paths (studio rule); gitignored, never committed. The web config in
+  `Projects\Morysoft.Rungly\` at the same paths (studio rule); gitignored, never committed. The web config in
   `src/services/firebase.js` is public by design.
 - Backend v2 (`server/`, branch `feature/backend-v2`): `npm run test:server` runs the rules, schema, token, game
   service and HTTP tests (plain PHP 8 with SQLite and OpenSSL loaded for the run; no Composer; the HTTP tests start
@@ -83,10 +83,10 @@ user's approval before any visible change.
 - Old versions are kept under the tags `php-2023` (branch `master`) and `react-firebase-2026` (the React app with
   the 2023 API). `main` is the default for new work; `vite` and `master` stay until the user removes them.
 - **New app (`app/`, 2026-12-14)**: Preact + TypeScript (studio web stack), backend v2 only. `cd app`, `npm run dev`
-  (port 5194, launch config `rack-o-app`; talks to the test API and `dev/` of the live database), `npm run build`.
+  (port 5194, launch config `rungly-app`; talks to the test API and `dev/` of the live database), `npm run build`.
   Test deploys, which the user asked for on 2026-12-14 and agents may run: `npm run deploy:api:test` (`server/api/` →
-  `studio.mory-soft.com/rack-o/dev/api/`, with `config.test.php` as `config.php` and the admin key as
-  `private/service-account.json`) and `npm run deploy:ftp` (raises the build, uploads the app to `/rack-o/dev/`,
+  `studio.mory-soft.com/rungly/dev/api/`, with `config.test.php` as `config.php` and the admin key as
+  `private/service-account.json`) and `npm run deploy:ftp` (raises the build, uploads the app to `/rungly/dev/`,
   never deletes `api/`). FTP login in the repo root's `.env` (ignored).
   `npm test` runs the app's rule and bot tests. Games with bots run on the device with `src/core/rules.ts`, a copy of
   `server/api/private/rules.php`: change both together.

@@ -1,4 +1,4 @@
-// Test deploy of the app: raise the build number, build a test build, upload it to studio.mory-soft.com/rack-o/dev/.
+// Test deploy of the app: raise the build number, build a test build, upload it to studio.mory-soft.com/rungly/dev/.
 // Assets first, index.html last, so a half-finished deploy never serves a page whose files are missing. Files the
 // new build no longer has are removed, except the API (api/, its own deploy) and .htaccess.
 // Credentials in the repo root's .env (FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_REMOTE_DIR); never printed.
@@ -69,7 +69,7 @@ try {
       console.log(`  rm ${f}`);
     }
   }
-  console.log(`Deployed ${version} to https://studio.mory-soft.com/rack-o/dev/`);
+  console.log(`Deployed ${version} to https://studio.mory-soft.com/rungly/dev/`);
 } catch (err) {
   console.error(`Deploy failed: ${err.message}`);
   process.exitCode = 1;
