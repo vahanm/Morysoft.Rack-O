@@ -42,4 +42,6 @@ export interface RoomListItem {
   code: string; name: string; organizer: boolean; players: number; max_players?: number;
   status: 'lobby' | 'playing' | 'between_rounds'; my_turn: boolean;
 }
-export interface Profile { uid: string; name: string; emoji: string | null }
+/** The push notification switches, kept for the account (docs/push.md). */
+export type NotifyEvent = 'turn' | 'round' | 'results' | 'joined';
+export interface Profile { uid: string; name: string; emoji: string | null; notify?: Record<NotifyEvent, boolean> }

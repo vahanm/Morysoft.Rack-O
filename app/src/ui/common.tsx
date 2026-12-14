@@ -27,6 +27,8 @@ const paths = {
   update: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   spin: 'M12 3a9 9 0 1 0 9 9',
+  bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0',
+  bellOff: 'M8.5 4.2A6 6 0 0 1 18 9c0 3 .6 4.9 1.3 6M6.1 7.6A6 6 0 0 0 6 9c0 6-2.5 7.5-2.5 7.5h13M10 20a2 2 0 0 0 4 0M3 3l18 18',
 };
 export type IconName = keyof typeof paths;
 

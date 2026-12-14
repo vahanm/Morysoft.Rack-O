@@ -1,9 +1,9 @@
 # Push notifications (design, FCM)
 
-Status: **approved 2026-12-14. Server built (`server/api/private/push.php`, tests in `server/tests/push_test.php`);
-not deployed. The app part is not built yet, and the Firebase setup below is still to do.** It builds on backend v2
-(`backend.md`). The visible parts (the Settings row and the room's suggestion) are shown on the Interface canvas for
-approval before any code (design first, `AGENTS.md`).
+Status: **approved 2026-12-14. Server and app built (`server/api/private/push.php`, `app/src/core/push.ts`,
+`app/sw-template.js`); not deployed, never tried end to end. Push stays off until the Web Push key is set
+(`VITE_FCM_VAPID_KEY`, setup below).** It builds on backend v2 (`backend.md`). The screens are on the Interface canvas,
+row "Push notifications" (approved 2026-12-14).
 
 ## Goal
 Tell players when they're needed while the app is closed. Mainly **"It's your turn"**; also "a new round has started"
@@ -57,8 +57,9 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
   **Your turn** (on by default), **New round**, **Results** (who won each round and match), **New players** (someone
   joins a room you organize, while no round is in play). Changed 2026-12-14 from a two-way choice (Your turn only /
   Everything), at the user's request.
-- In a room, after the player's first move, a one-time card says "Get notified when it's your turn" with **Turn on**
-  and **Not now**. "Not now" hides it on this device for good.
+- In an online room, while the others play (a round in play with at least one move, the player in it, not their
+  turn), a card above the rack says "Get notified when it's your turn" with **Turn on** and **Not now**. It shows
+  only while the main switch is off and not blocked; "Not now" or turning push on hides it on this device for good.
 - If the browser has no push (`PushManager` missing, as in iOS Safari outside the Home Screen), the row explains:
   "Add Rungly to your Home Screen to get notifications" (iOS), or is hidden elsewhere.
 - If permission was refused, the row says it's blocked in the browser or phone settings. The app can't ask again.
@@ -66,19 +67,26 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
   devices. The main switch is per device: on means the device has a registered token.
 
 ## App (`app/`)
-- `src/core/push.ts`: lazily loads `firebase/messaging` only when push is on, so the normal bundle doesn't grow.
+- `src/core/push.ts`: loads `firebase/messaging` only when it needs a token (its own chunk, about 58 kB).
+  `pushState`: `hidden` (no push here: dev server, no key, no `PushManager`, signed out), `ios` (Safari outside the
+  Home Screen), `off`, `asking`, `on`, `blocked`, `failed`.
   `getToken(messaging, { vapidKey, serviceWorkerRegistration })` uses **our own `sw.js`**, not
   `firebase-messaging-sw.js`.
 - At each start with permission `granted` and the setting on, it gets the token again. If the token changed, or the
   last register is more than 7 days old, it calls `push-register.php`. The last token and date are kept in
-  `localStorage` (a new key in `storage-keys.ts`).
+  `localStorage` (`rungly.push.v1`, with the uid and the language; a language change registers again). The room
+  card's "Not now" is `rungly.pushCard.v1`.
 - Turning off, signing out and deleting the account call `push-unregister.php` and `deleteToken()`.
-- The **VAPID public key** goes in the app config next to the Firebase web config (public by design).
+- The **VAPID public key** goes in `VITE_FCM_VAPID_KEY` (`app/.env.production`, `app/.env.development`; public by
+  design). Without it the Notifications group and the card don't show.
 - `sw-template.js` gets two handlers. It does not import the Firebase SDK; the push payload is plain JSON.
-  - `push`: read `event.data.json().data` → `{type, code, title, body, ttl}`. Skip if a visible client is on
-    `#/room/{code}`; otherwise `showNotification(title, {body, tag: 'room-' + code, renotify, icon, badge, data})`.
-  - `notificationclick`: focus an open window and navigate it to `#/room/{code}`, or open a new one there.
-- Icons: `icons/icon-192.png` and a one-color badge `icons/badge-96.png` (new, from `icon.svg`).
+  - `push`: read `event.data.json().data` → `{kind, code, title, body, ttl}`. Skip if a visible window is on
+    `#/room/{code}`; otherwise `showNotification(title, {body, tag: 'room-' + code, renotify and sound only for
+    turn, icon, data})`.
+  - `notificationclick`: an open window of the game gets a message and moves to `#/room/{code}` itself (no reload,
+    `push.ts`) and is focused; otherwise a new window opens there.
+- Icon: `icons/icon-192.png`. A one-color status-bar badge (`icons/badge-96.png`) is not made yet: Android shows a
+  plain bell until it is.
 
 ## Server (`server/api/`)
 ### Table `push_tokens` (schema version +1, added by `ensure_schema()`)
@@ -152,8 +160,8 @@ Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest
 
 ## Build order
 1. Server: table, column, `push.php`, the two endpoints, tests (`npm run test:server`). **Done 2026-12-14.**
-2. App: `push.ts`, service worker handlers, the Settings row and the room card (after the canvas design is
-   approved).
+2. App: `push.ts`, service worker handlers, the Settings group and the room card. **Done 2026-12-14** (not tried
+   with a real key yet).
 3. Test on `studio.mory-soft.com/rungly/dev/` with two devices: desktop Chrome, Android Chrome, iOS Home Screen.
 4. Android shell: notification delegation, when `android/` is made.
 5. Privacy page, data-safety form, `credits.md` (no new library: `firebase/messaging` is part of `firebase`).

@@ -317,6 +317,19 @@ input[role='switch']:checked::after { transform: translateX(18px); }
 /* Settings, App group (Interface canvas "Install and updates in Settings"): two-line rows with an icon. */
 .app-row { min-height: 64px; padding: 8px 0; }
 .app-row .row-text { flex: 1; min-width: 0; }
+/* Settings, Notifications (Interface canvas "Push notifications"): the main switch, then one switch per event. */
+.row-icon.warn { color: var(--peach); } .row-icon.bad { color: var(--coral); }
+.check.app-row { justify-content: flex-start; }
+.check.event-row { padding-left: 40px; }
+/* The room card: once, above the rack, while the others play. */
+.push-card { margin: 0 0 12px; padding: 16px; border-radius: 18px; background: var(--panel-2); border: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.push-card .head { display: flex; gap: 12px; align-items: flex-start; }
+.push-card .badge { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--violet-bg); color: var(--violet-text); display: flex; align-items: center; justify-content: center; }
+.push-card .badge svg { width: 22px; height: 22px; }
+.push-card h2 { margin: 0; font-family: var(--num); font-size: 16px; font-weight: 600; }
+.push-card p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.push-card .actions { display: flex; gap: 10px; justify-content: flex-end; }
+.push-card .btn { min-height: 44px; font-size: 14px; }
 .row-icon { width: 28px; flex: none; display: flex; justify-content: center; color: var(--text-2); }
 .row-icon svg { width: 22px; height: 22px; color: inherit; }
 .row-icon.done { color: var(--green); } .row-icon.busy { color: var(--violet-2); } .row-icon.muted { color: var(--faint); }

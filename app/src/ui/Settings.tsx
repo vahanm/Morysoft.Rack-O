@@ -5,7 +5,9 @@ import { auth } from '../core/firebase';
 import { lang, LANGUAGES, setLang, t } from '../core/messages';
 import { canVibrate, prefs, setDev, setPref, type Prefs } from '../core/prefs';
 import { back, closeSheet, go, openSheet, replace, sheet } from '../core/router';
+import { forgetDevice, pushState, setEvent, turnOff, turnOn } from '../core/push';
 import { profile, user } from '../core/session';
+import type { NotifyEvent } from '../core/types';
 import { applyUpdate, checkForUpdate, checkState, download, install, installApp, installed, online, reloadApp, updatedTo, updateReady, updateState } from '../core/update';
 import { ErrorBox, Icon, Sheet, type IconName } from './common';
 
@@ -60,6 +62,12 @@ export function Settings() {
           <span class="muted with-chevron">{current.name}<Icon name="next" /></span>
         </button>
       </div>
+      {signedIn && pushState.value !== 'hidden' && (
+        <>
+          <h2>{t('notifications')}</h2>
+          <div class="group"><NotifyRows /></div>
+        </>
+      )}
       <h2>{t('appGroup')}</h2>
       <div class="group">
         <AppRows />
@@ -76,7 +84,7 @@ export function Settings() {
         {signedIn ? (
           <>
             <span class="menu-row muted">{user.value?.email}</span>
-            <button type="button" class="menu-row" onClick={() => { void signOut(auth); replace('#/'); }}>{t('signOut')}</button>
+            <button type="button" class="menu-row" onClick={() => { void forgetDevice(true).finally(() => signOut(auth)); replace('#/'); }}>{t('signOut')}</button>
             <button type="button" class="menu-row" style={{ color: 'var(--coral)' }} onClick={() => openSheet('delete')}>{t('deleteAccount')}</button>
           </>
         ) : <button type="button" class="menu-row" onClick={() => replace('#/')}>{t('signInOnline')}</button>}
@@ -92,8 +100,42 @@ function RowText({ label, detail, children }: { label: preact.ComponentChildren;
   return <span class="two-line row-text"><span>{label}</span><span class="note">{detail}</span>{children}</span>;
 }
 
-function RowIcon({ name, tone }: { name: IconName; tone?: 'done' | 'busy' | 'muted' }) {
+function RowIcon({ name, tone }: { name: IconName; tone?: 'done' | 'busy' | 'muted' | 'warn' | 'bad' }) {
   return <span class={'row-icon' + (tone ? ` ${tone}` : '')}><Icon name={name} class={name === 'spin' ? 'spinning' : undefined} /></span>;
+}
+
+const EVENTS: { key: NotifyEvent; label: 'evTurn' | 'evRound' | 'evResults' | 'evJoined'; hint: 'evTurnHint' | 'evRoundHint' | 'evResultsHint' | 'evJoinedHint' }[] = [
+  { key: 'turn', label: 'evTurn', hint: 'evTurnHint' },
+  { key: 'round', label: 'evRound', hint: 'evRoundHint' },
+  { key: 'results', label: 'evResults', hint: 'evResultsHint' },
+  { key: 'joined', label: 'evJoined', hint: 'evJoinedHint' },
+];
+
+/** The Notifications group (docs/push.md): the main switch for this device, then, when it is on, one switch per
+ *  event, kept for the account. Blocked and iPhone-in-Safari say what to do instead. */
+function NotifyRows() {
+  const state = pushState.value;
+  const notify = profile.value?.notify;
+  if (state === 'ios') return <div class="menu-row app-row"><RowIcon name="install" /><RowText label={t('notifications')} detail={t('notifyIos')} /></div>;
+  if (state === 'blocked') return <div class="menu-row app-row"><RowIcon name="bellOff" tone="warn" /><RowText label={t('notifyBlocked')} detail={t('notifyBlockedHint')} /></div>;
+  const on = state === 'on' || state === 'asking';
+  const detail = state === 'on' ? t('notifyOnDevice') : state === 'asking' ? t('notifyAsking') : state === 'failed' ? t('notifyFailed') : t('notifyOffHint');
+  return (
+    <>
+      <label class="check menu-row app-row">
+        <RowIcon name={on ? 'bell' : 'bellOff'} tone={state === 'asking' ? 'busy' : state === 'failed' ? 'bad' : on ? undefined : 'muted'} />
+        <RowText label={t('notifications')} detail={detail} />
+        <input type="checkbox" role="switch" checked={on} disabled={state === 'asking'}
+          onChange={(e) => void (e.currentTarget.checked ? turnOn() : turnOff())} />
+      </label>
+      {state === 'on' && notify && EVENTS.map((ev) => (
+        <label key={ev.key} class="check menu-row event-row">
+          <span class="two-line">{t(ev.label)}<span class="note">{t(ev.hint)}</span></span>
+          <input type="checkbox" role="switch" checked={notify[ev.key]} onChange={(e) => void setEvent(ev.key, e.currentTarget.checked)} />
+        </label>
+      ))}
+    </>
+  );
 }
 
 /** The App group (Morysoft.Studio docs/web/pwa.md): Install app where it can happen, the Version row with its
@@ -210,7 +252,7 @@ function DeleteSheet() {
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true); setError(null);
-    try { await api.deleteAccount(); await signOut(auth); closeSheet(); setTimeout(() => replace('#/'), 0); }
+    try { await api.deleteAccount(); await forgetDevice(false); await signOut(auth); closeSheet(); setTimeout(() => replace('#/'), 0); }
     catch (e) { setError(e instanceof ApiError ? e.reason : 'generic'); }
     finally { setBusy(false); }
   };

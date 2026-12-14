@@ -36,10 +36,12 @@ Vahan Mkhitaryan, an individual developer in Armenia. Contact: <a href="mailto:s
 <tr><th>Data</th><th>Why</th><th>Kept for</th></tr>
 <tr><td>Email address and password (held by Google Firebase Authentication; we never see the password)</td><td>Sign in on any device</td><td>Until you delete your account</td></tr>
 <tr><td>Player name and emoji</td><td>Shown to the players in your rooms</td><td>Until you delete your account</td></tr>
+<tr><td>Push notifications, only if you turn them on: a push token for each device and its app language, and which events you want (your turn, new round, results, new players)</td><td>Tell you when it's your turn, or what you chose, while the game is closed</td><td>A token until you turn notifications off or sign out on that device, it stops working, or 60 days unused; the choices until you delete your account</td></tr>
 <tr><td>Rooms, rounds, moves and scores</td><td>Run the game and show the history of a room</td><td>As long as the room's other players use it; your name in it is removed when you delete your account</td></tr>
 </table>
 <p>The game's data is stored on our server (MariaDB, hosted by our web host) and, for the live view of a table, in
-Google Firebase Realtime Database. The legal basis is the contract with you: you asked to play online.</p>
+Google Firebase Realtime Database. Notifications are delivered by Google Firebase Cloud Messaging and your browser's or
+phone's push service; they carry the room's name and a short text, never your cards. The legal basis is the contract with you: you asked to play online.</p>
 
 <h2>Games on this device</h2>
 <p>Games with bots and your settings (sound, vibration, tap twice to swap) are saved in your browser's storage on this

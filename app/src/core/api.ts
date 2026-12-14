@@ -1,5 +1,5 @@
 import { auth } from './firebase';
-import type { HistoryView, Profile, RoomListItem, RoomState } from './types';
+import type { HistoryView, NotifyEvent, Profile, RoomListItem, RoomState } from './types';
 
 const base = (import.meta.env.VITE_API_BASE ?? './api/v1/').replace(/\/?$/, '/');
 
@@ -31,7 +31,9 @@ async function call<T>(method: 'GET' | 'POST', endpoint: string, body?: unknown)
 
 export const api = {
   me: () => call<Profile>('GET', 'me.php'),
-  profile: (input: { name?: string; emoji?: string | null }) => call<Profile>('POST', 'profile.php', input),
+  profile: (input: { name?: string; emoji?: string | null; notify?: Partial<Record<NotifyEvent, boolean>> }) => call<Profile>('POST', 'profile.php', input),
+  pushRegister: (token: string, lang: string) => call<{ registered: boolean }>('POST', 'push-register.php', { token, lang }),
+  pushUnregister: (token: string) => call<{ registered: boolean }>('POST', 'push-unregister.php', { token }),
   rooms: () => call<{ rooms: RoomListItem[] }>('GET', 'rooms.php'),
   room: (code: string) => call<RoomState & { history: HistoryView }>('GET', `room.php?code=${encodeURIComponent(code)}`),
   create: (input: Record<string, unknown>) => call<RoomState>('POST', 'room-create.php', input),

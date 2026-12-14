@@ -7,6 +7,7 @@ import { feedback, prefs } from '../core/prefs';
 import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
 import { scoreParts } from '../core/rules';
+import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
@@ -332,12 +333,32 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         </div>
       </div>
       <div ref={rackRef} class="rack-area">
+        {code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
         {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} selected={selected} hidden={hold?.slot ?? null}
           onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
       </div>
       <Flights />
     </div>
+  );
+}
+
+/** Once per device, in an online room while the others play (Interface canvas "Room: turn on notifications"). */
+function PushCard() {
+  return (
+    <section class="push-card" aria-labelledby="push-card-title">
+      <div class="head">
+        <span class="badge"><Icon name="bell" /></span>
+        <div>
+          <h2 id="push-card-title">{t('pushCardTitle')}</h2>
+          <p>{t('pushCardText')}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn ghost" onClick={hideCard}>{t('notNow')}</button>
+        <button type="button" class="btn primary" onClick={() => void turnOn()}>{t('turnOn')}</button>
+      </div>
+    </section>
   );
 }
 

@@ -57,3 +57,47 @@ self.addEventListener('fetch', (event) => {
   const key = file === '' ? new URL('index.html', scope).href : url.origin + url.pathname;
   event.respondWith((async () => (await caches.match(key, { cacheName: CACHE })) ?? fetch(request))());
 });
+
+// Push notifications (docs/push.md): the server sends data-only FCM messages {kind, code, title, body}; this shows
+// them, one per room (a new one replaces the last), and nothing while that room is open on screen.
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    const payload = event.data ? event.data.json() : {};
+    data = payload.data ?? payload;
+  } catch { return; }
+  if (!data.code) return;
+  event.waitUntil((async () => {
+    const room = `#/room/${data.code}`;
+    for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (client.visibilityState === 'visible' && new URL(client.url).hash === room) return;
+    }
+    const turn = data.kind === 'turn';
+    await self.registration.showNotification(data.title || 'Rungly', {
+      body: data.body || '',
+      tag: `room-${data.code}`,
+      renotify: turn,
+      silent: !turn,
+      icon: new URL('icons/icon-192.png', scope).href,
+      data: { code: data.code },
+    });
+  })());
+});
+
+// A tap opens the room: in a window of the game that is already open, else in a new one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const code = event.notification.data?.code;
+  const url = new URL(code ? `./#/room/${code}` : './', scope).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windows.find((c) => c.url.startsWith(scope.href));
+    if (open) {
+      // The page moves to the room itself (push.ts), so a game in progress is not reloaded.
+      open.postMessage({ type: 'open-room', code });
+      await open.focus();
+      return;
+    }
+    await self.clients.openWindow(url);
+  })());
+});

@@ -4,7 +4,7 @@ import { getDatabase, ref, type DatabaseReference } from 'firebase/database';
 
 // The web config is public by design (docs/architecture.md). Same project, same accounts as the live game; this
 // app only reads the live views under VITE_LIVE_ROOT (dev/ in test builds), which only the PHP API writes.
-const app = initializeApp({
+export const app = initializeApp({
   apiKey: 'AIzaSyAolpssoE4nkdtCkEOrYQN4Fu2eSrIGllI',
   authDomain: 'rack-o.firebaseapp.com',
   projectId: 'rack-o',

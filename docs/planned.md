@@ -39,8 +39,9 @@
 - New app: room menu. (Languages, About, offline and updates, developer mode: built 2026-12-14.)
 - Developer mode in online rooms (today it only touches games with bots).
 - Rematch in the same room.
-- Push notifications (your turn, rounds, matches) with FCM (`push.md`): server built 2026-12-14; the app part, the
-  Firebase setup (Web Push key) and the Android shell's notification delegation are still to do.
+- Push notifications (your turn, rounds, matches) with FCM (`push.md`): server and app built 2026-12-14; still to do:
+  the Firebase setup (Web Push key in `VITE_FCM_VAPID_KEY`), a test on real devices, the status-bar badge icon, the
+  privacy page and data-safety form, and the Android shell's notification delegation.
 
 ## Dropped
 - (none)
