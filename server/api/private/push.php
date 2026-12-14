@@ -12,18 +12,32 @@ const PUSH_STALE_DAYS = 60;
 const PUSH_BUDGET_SECONDS = 2.0;
 const PUSH_TIMEOUT_SECONDS = 2;
 
-// Message kinds. 'turn' is the only one sent to players who chose "your turn only" (players.notify = 'turn').
-// Seconds a message is kept for a phone that is off, and how fast it should come.
+// The player's switches (Settings, Notifications), in order; only 'turn' is on for a new player.
+const PUSH_EVENTS = ['turn', 'round', 'results', 'joined'];
+
+// Message kinds: the switch that allows each, seconds a message is kept for a phone that is off, and how fast it
+// should come.
 const PUSH_KINDS = [
-    'turn' => ['ttl' => 86400, 'urgency' => 'high'],
-    'round_start' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'round_won' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'round_won_you' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'round_over' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'match_won' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'match_won_you' => ['ttl' => 3600, 'urgency' => 'normal'],
-    'joined' => ['ttl' => 3600, 'urgency' => 'normal'],
+    'turn' => ['event' => 'turn', 'ttl' => 86400, 'urgency' => 'high'],
+    'round_start' => ['event' => 'round', 'ttl' => 3600, 'urgency' => 'normal'],
+    'round_won' => ['event' => 'results', 'ttl' => 3600, 'urgency' => 'normal'],
+    'round_won_you' => ['event' => 'results', 'ttl' => 3600, 'urgency' => 'normal'],
+    'round_over' => ['event' => 'results', 'ttl' => 3600, 'urgency' => 'normal'],
+    'match_won' => ['event' => 'results', 'ttl' => 3600, 'urgency' => 'normal'],
+    'match_won_you' => ['event' => 'results', 'ttl' => 3600, 'urgency' => 'normal'],
+    'joined' => ['event' => 'joined', 'ttl' => 3600, 'urgency' => 'normal'],
 ];
+
+// players.notify ('turn,results') as switches: ['turn' => true, 'round' => false, …].
+function notify_switches(?string $stored): array
+{
+    $on = array_filter(explode(',', (string) $stored));
+    $switches = [];
+    foreach (PUSH_EVENTS as $event) {
+        $switches[$event] = in_array($event, $on, true);
+    }
+    return $switches;
+}
 
 // The notification title is the room's name; these are the bodies, in the app's words (app/src/core/lang).
 const PUSH_TEXTS = [
@@ -118,8 +132,8 @@ function push_sender(?callable $sender = null, bool $reset = false): ?callable
 }
 
 // What happened in a room, from the game service: [kind, recipients (uids), {name?}] for each event. Each player
-// gets at most one message per change: the first event that names them wins, so the game service lists the most
-// important first. $actor (who made the change) never gets one.
+// gets at most one message per change: the first event that names them and that their switches allow, so the game
+// service lists the most important first. $actor (who made the change) never gets one.
 function push_notify(int $roomId, ?string $actor, array $events): void
 {
     $sender = push_sender();
@@ -128,10 +142,26 @@ function push_notify(int $roomId, ?string $actor, array $events): void
     }
     try {
         $room = one('SELECT code, name FROM rooms WHERE id = ?', [$roomId]);
+        $named = [];
+        foreach ($events as [, $uids]) {
+            foreach ($uids as $uid) {
+                if ($uid !== $actor) {
+                    $named[$uid] = true;
+                }
+            }
+        }
+        if (!$named) {
+            return;
+        }
+        $marks = implode(', ', array_fill(0, count($named), '?'));
+        $wants = array_fill_keys(array_keys($named), notify_switches('turn'));
+        foreach (rows("SELECT uid, notify FROM players WHERE uid IN ($marks)", array_keys($named)) as $row) {
+            $wants[$row['uid']] = notify_switches($row['notify']);
+        }
         $messages = [];
         foreach ($events as [$kind, $uids, $args]) {
             foreach ($uids as $uid) {
-                if ($uid !== $actor && !isset($messages[$uid])) {
+                if (isset($named[$uid]) && !isset($messages[$uid]) && !empty($wants[$uid][PUSH_KINDS[$kind]['event']])) {
                     $messages[$uid] = [$kind, $args];
                 }
             }
@@ -140,17 +170,10 @@ function push_notify(int $roomId, ?string $actor, array $events): void
             return;
         }
         $marks = implode(', ', array_fill(0, count($messages), '?'));
-        $wants = [];
-        foreach (rows("SELECT uid, notify FROM players WHERE uid IN ($marks)", array_keys($messages)) as $row) {
-            $wants[$row['uid']] = $row['notify'];
-        }
         $tokens = rows("SELECT token, uid, lang FROM push_tokens WHERE uid IN ($marks) ORDER BY uid, seen_at DESC", array_keys($messages));
         $start = microtime(true);
         foreach ($tokens as $row) {
             [$kind, $args] = $messages[$row['uid']];
-            if ($kind !== 'turn' && ($wants[$row['uid']] ?? 'turn') !== 'all') {
-                continue;
-            }
             if (microtime(true) - $start > PUSH_BUDGET_SECONDS) {
                 error_log('rungly push: room ' . $room['code'] . ': out of time, some messages not sent');
                 return;

@@ -140,6 +140,7 @@ function test_api_registers_push_tokens_and_the_notify_choice(): void
     $ann = make_token('api-push');
     assert_same([200, ['registered' => true]], array_slice(call('POST', 'push-register.php', $ann, ['token' => 'fcm-1', 'lang' => 'ru']), 0, 2));
     assert_same([400, ['error' => 'bad_request']], array_slice(call('POST', 'push-register.php', $ann, ['token' => 'not a token']), 0, 2));
-    assert_same([200, 'all'], [call('POST', 'profile.php', $ann, ['notify' => 'all'])[0], call('GET', 'me.php', $ann)[1]['notify']]);
+    assert_same(200, call('POST', 'profile.php', $ann, ['notify' => ['results' => true]])[0]);
+    assert_same(['turn' => true, 'round' => false, 'results' => true, 'joined' => false], call('GET', 'me.php', $ann)[1]['notify']);
     assert_same([200, ['registered' => false]], array_slice(call('POST', 'push-unregister.php', $ann, ['token' => 'fcm-1']), 0, 2));
 }

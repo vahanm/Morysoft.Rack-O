@@ -139,7 +139,8 @@ function ensure_player(string $uid): array
 function profile(string $uid): array
 {
     $player = ensure_player($uid);
-    return ['uid' => $player['uid'], 'name' => $player['name'], 'emoji' => $player['emoji'], 'notify' => $player['notify']];
+    return ['uid' => $player['uid'], 'name' => $player['name'], 'emoji' => $player['emoji'],
+        'notify' => notify_switches($player['notify'])];
 }
 
 function player_name(string $uid): string
@@ -148,7 +149,8 @@ function player_name(string $uid): string
     return $player === null ? 'Player' : $player['name'];
 }
 
-// {name?, emoji?, notify?}: emoji null or '' removes it. notify: 'turn' or 'all' (push notifications, push.php).
+// {name?, emoji?, notify?}: emoji null or '' removes it. notify: {turn?, round?, results?, joined?} as true or false,
+// the push notification switches (push.php); the ones left out keep their value.
 function update_profile(string $uid, array $input): array
 {
     ensure_player($uid);
@@ -165,10 +167,18 @@ function update_profile(string $uid, array $input): array
         q('UPDATE players SET emoji = ? WHERE uid = ?', [$emoji, $uid]);
     }
     if (array_key_exists('notify', $input)) {
-        if (!in_array($input['notify'], ['turn', 'all'], true)) {
+        $switches = $input['notify'];
+        if (!is_array($switches) || !$switches) {
             throw new ApiError(400, 'bad_request');
         }
-        q('UPDATE players SET notify = ? WHERE uid = ?', [$input['notify'], $uid]);
+        $now = notify_switches(one('SELECT notify FROM players WHERE uid = ?', [$uid])['notify']);
+        foreach ($switches as $event => $on) {
+            if (!array_key_exists($event, $now) || !is_bool($on)) {
+                throw new ApiError(400, 'bad_request');
+            }
+            $now[$event] = $on;
+        }
+        q('UPDATE players SET notify = ? WHERE uid = ?', [implode(',', array_keys(array_filter($now))), $uid]);
         if (!array_key_exists('name', $input) && !array_key_exists('emoji', $input)) {
             return profile($uid);
         }

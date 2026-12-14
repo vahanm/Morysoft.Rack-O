@@ -136,7 +136,7 @@ Primary key `(round_id, uid)`. Match totals: `SUM(score)` over the match's round
 Primary key `(round_id, move_no)`.
 
 ### `push_tokens`, `players.notify`: push notifications
-FCM tokens per device and the player's choice (`turn` or `all`). Described in `push.md`.
+FCM tokens per device and the player's event switches. Described in `push.md`.
 
 ### `meta`: small values the code keeps (schema version, last cleanup). Same shape as the studio backend.
 
@@ -213,7 +213,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 |---|---|
 | `GET index.php` | `{api: "rack-o", version: 1}`; no login |
 | `GET me.php` | the player's profile `{uid, name, emoji, notify}` (made on the first request: "Player" + 4 digits) |
-| `POST profile.php` `{name?, emoji?, notify?}` | name 1–40 characters, emoji up to 16 bytes or null (republishes their rooms); notify `turn` or `all` (`push.md`) |
+| `POST profile.php` `{name?, emoji?, notify?}` | name 1–40 characters, emoji up to 16 bytes or null (republishes their rooms); notify `{turn?, round?, results?, joined?}` booleans (`push.md`) |
 | `GET rooms.php` | `{rooms: [{code, name, organizer, players, max_players, status, my_turn, created_at}]}`, open rooms, newest first |
 | `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000, or 0 for a one-round match: the round's highest total wins); the caller organizes it from seat 0 |
 | `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full or closed; during a round in play the seat gets a rack from the next round (2026-12-14) |

@@ -18,8 +18,9 @@ const SCHEMA = [
             'emoji' => 'VARCHAR(16) NULL',
             'created_at' => 'DATETIME NOT NULL',
             'last_seen_at' => 'DATETIME NOT NULL',
-            // Push notifications (docs/push.md): 'turn' (your turn only) or 'all'. Push is off without tokens.
-            'notify' => "VARCHAR(8) NOT NULL DEFAULT 'turn'",
+            // Push notifications (docs/push.md): the events the player wants, comma-separated, from PUSH_EVENTS
+            // (push.php); '' for none. Push is off on a device without a token.
+            'notify' => "VARCHAR(64) NOT NULL DEFAULT 'turn'",
         ],
     ],
     // code: random invite code, used in the invite link and as the Firebase key of the room's live view.

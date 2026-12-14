@@ -86,9 +86,9 @@ function test_push_tells_the_next_player_it_is_their_turn(): void
     push_register('bob', ['token' => 'bob-1', 'lang' => 'de']);
     push_register('bob', ['token' => 'bob-2']);
     push_register('cat', ['token' => 'cat-1']);
-    update_profile('cat', ['notify' => 'all']);
+    update_profile('cat', ['notify' => ['round' => true]]);
     start_round('ann', ['code' => $code]);
-    assert_same(['cat-1' => 'New round'], $push->take(), 'ann deals and plays first; only cat wants everything');
+    assert_same(['cat-1' => 'New round'], $push->take(), 'ann deals and plays first; only cat has New round on');
     move('ann', $code, ['type' => 'draw']);
     assert_same([], $push->take(), 'a draw keeps the turn');
     move('ann', $code, ['type' => 'discard']);
@@ -105,7 +105,7 @@ function test_push_announces_the_end_of_a_round_and_a_match(): void
     $code = room_with(['bob', 'cat'], ['target_score' => 100]);
     foreach (['ann', 'bob', 'cat'] as $uid) {
         push_register($uid, ['token' => "$uid-1"]);
-        update_profile($uid, ['notify' => 'all']);
+        update_profile($uid, ['notify' => ['turn' => true, 'round' => true, 'results' => true, 'joined' => true]]);
     }
     update_profile('bob', ['name' => 'Bob']);
     start_round('ann', ['code' => $code]);
@@ -131,14 +131,16 @@ function test_push_tells_the_organizer_who_joined_while_waiting(): void
     push_register('ann', ['token' => 'ann-1']);
     update_profile('bob', ['name' => 'Bob']);
     join_room('bob', ['code' => $code]);
-    assert_same([], $push->take(), 'ann wants only her turns');
-    update_profile('ann', ['notify' => 'all']);
+    assert_same([], $push->take(), 'ann has only Your turn on');
+    update_profile('ann', ['notify' => ['joined' => true]]);
     update_profile('cat', ['name' => 'Cat']);
     join_room('cat', ['code' => $code]);
     assert_same(['ann-1' => 'New player: Cat'], $push->take());
     join_room('cat', ['code' => $code]);
     assert_same([], $push->take(), 'joining again says nothing');
-    assert_api_error(400, 'bad_request', function () { update_profile('ann', ['notify' => 'never']); });
+    assert_api_error(400, 'bad_request', function () { update_profile('ann', ['notify' => 'all']); });
+    assert_api_error(400, 'bad_request', function () { update_profile('ann', ['notify' => ['sometimes' => true]]); });
+    assert_api_error(400, 'bad_request', function () { update_profile('ann', ['notify' => ['turn' => 1]]); });
 }
 
 function test_push_sends_through_fcm_and_forgets_dead_tokens(): void
@@ -194,4 +196,24 @@ function test_push_texts_exist_for_every_kind_and_language(): void
     }
     assert_same(str_repeat('é', 39) . '…', push_short(str_repeat('é', 50)));
     assert_same('Short', push_short('Short'));
+}
+
+function test_push_follows_each_switch(): void
+{
+    fresh_db();
+    $push = recording_push();
+    $code = room_with(['bob', 'cat']);
+    push_register('bob', ['token' => 'bob-1']);
+    push_register('cat', ['token' => 'cat-1']);
+    update_profile('bob', ['notify' => ['turn' => false, 'round' => true]]);
+    update_profile('cat', ['notify' => ['turn' => false]]);
+    assert_same(['turn' => false, 'round' => true, 'results' => false, 'joined' => false], profile('bob')['notify']);
+    start_round('ann', ['code' => $code]);
+    assert_same(['bob-1' => 'New round'], $push->take(), 'cat has every switch off');
+    move('ann', $code, ['type' => 'draw']);
+    move('ann', $code, ['type' => 'discard']);
+    assert_same([], $push->take(), 'bob turned Your turn off');
+    stop_round('ann', ['code' => $code]);
+    start_round('ann', ['code' => $code]);
+    assert_same(['bob-1' => 'New round'], $push->take(), 'bob plays first now: with Your turn off he still hears of the round');
 }

@@ -38,7 +38,9 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
 | A player joins while no round is in play | `joined` | the organizer | "New player: {name}" |
 
 - One message per player per change: the most important event that names them (a match's end before the round's).
-- "Your turn only" players get only `turn`.
+- Each kind belongs to one of the player's switches: `turn` → Your turn; `round_start` → New round; the round and
+  match results → Results; `joined` → New players. A kind whose switch is off is skipped, and the next event that
+  names the player is used instead.
 
 - Never for the player's own action, never in games with bots (they run on the device), never for a draw (the turn
   hasn't passed yet).
@@ -51,15 +53,17 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
   room makes no requests, so the server can't tell.)
 
 ## Player settings
-- A **Notifications** row in Settings. When on, a choice of **Your turn only** (default) or **Everything** (all the
-  events above).
+- A **Notifications** group in Settings: a main switch for this device, and when it's on, one switch per event:
+  **Your turn** (on by default), **New round**, **Results** (who won each round and match), **New players** (someone
+  joins a room you organize, while no round is in play). Changed 2026-12-14 from a two-way choice (Your turn only /
+  Everything), at the user's request.
 - In a room, after the player's first move, a one-time card says "Get notified when it's your turn" with **Turn on**
   and **Not now**. "Not now" hides it on this device for good.
 - If the browser has no push (`PushManager` missing, as in iOS Safari outside the Home Screen), the row explains:
   "Add Rungly to your Home Screen to get notifications" (iOS), or is hidden elsewhere.
 - If permission was refused, the row says it's blocked in the browser or phone settings. The app can't ask again.
-- The setting is kept on the server for each player (`players.notify`), so it applies to all of their devices.
-  Each device can still be turned off with its own token.
+- The event switches are kept on the server for each player (`players.notify`), so they apply to all of their
+  devices. The main switch is per device: on means the device has a registered token.
 
 ## App (`app/`)
 - `src/core/push.ts`: lazily loads `firebase/messaging` only when push is on, so the normal bundle doesn't grow.
@@ -89,20 +93,21 @@ The title is the room's name; the body, in the app's own words (`PUSH_TEXTS`, in
 Index: `uid`. At most 10 tokens per player; registering an 11th drops the oldest.
 
 ### Other columns
-- `players.notify VARCHAR(8) NOT NULL DEFAULT 'turn'`: `turn` or `all`. (Push is off when the player has no tokens.)
+- `players.notify VARCHAR(64) NOT NULL DEFAULT 'turn'`: the events that are on, comma-separated, from `turn`, `round`,
+  `results`, `joined` (`PUSH_EVENTS`); empty for none. (Push is off on a device without a token.)
 
 ### Endpoints
 | Endpoint | Does |
 |---|---|
 | `POST push-register.php` `{token, lang}` | save or refresh the token for the caller |
 | `POST push-unregister.php` `{token}` | remove it (only the caller's own) |
-| `POST profile.php` `{notify?}` | adds `turn` / `all` to the existing profile call; `me.php` returns it (`notify`) |
+| `POST profile.php` `{notify?}` | `notify: {turn?, round?, results?, joined?}` as booleans; the ones left out keep their value. `me.php` returns all four (`notify`) |
 
 ### Sending (`private/push.php`)
 - `push_notify(room, actor, events)` runs from the game service after the commit and the live `PATCH`. Each
   change lists its events (`join_room`, `start_round`, `make_move`, `stop_round`; a round's end comes from
-  `finish_round`). It drops the actor, keeps the first event per player, skips players who want only `turn`, then
-  sends to every token of each player. `push_sender()` picks `fcm_send`, or nothing when Firebase is off; tests
+  `finish_round`). It drops the actor, keeps for each player the first event their switches allow, then sends to
+  every token of each player. `push_sender()` picks `fcm_send`, or nothing when Firebase is off; tests
   set a recorder.
 - One FCM v1 request per token: `POST https://fcm.googleapis.com/v1/projects/{project}/messages:send` with
   `{message: {token, webpush: {headers: {TTL, Urgency: high|normal, Topic: room-{code}}, data: {kind, code, title,
