@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "rooms": {
+      ".read": true,
+      ".write": true
+    },
+    "rooms_": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["players/"],
+      "$room_id": {
+        ".read": "data.child('players').hasChild(auth.uid)",
+        ".write": "data.child('players').hasChild(auth.uid)"
+      },
+      "players": {
+        "$player_id": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    },
+    "players": {
+      ".read": true,
+      ".write": true
+    },
+    "emoji": {
+      ".read": true,
+      ".write": false
+    },
+    "dev": {
+      ".read": false,
+      ".write": false,
+      "live": {
+        "rooms": { "$code": { ".read": "auth != null && data.child('members').child(auth.uid).val() === true" } },
+        "hands": { "$code": { "$uid": { ".read": "auth != null && auth.uid === $uid" } } },
+        "users": { "$uid": { ".read": "auth != null && auth.uid === $uid" } }
+      }
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

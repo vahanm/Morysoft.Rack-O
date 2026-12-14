@@ -258,7 +258,10 @@ PHP's built-in server. The app has no rules code: scores come in the views (`sco
 - API on the studio host (cPanel, PHP 8.x, MariaDB), in the game's site folder under `api/`. Databases
   `parapam_racko` (production) and `parapam_racko_test` (test); config in `server/api/private/config.php` (copy
 `config.example.php`), never committed. The database names are proposals until the user creates them in cPanel.
-- Test never shares production data: the test API uses the test database and a separate Firebase project (to create).
+- Test API: `studio.mory-soft.com/rack-o/dev/api/v1/` next to the test app (`app/scripts/deploy-api.js`), database
+  `parapam_racko_test`. It shares the Firebase project and accounts with production (the user's decision,
+  2026-12-14) and keeps its live views apart under `dev/` (config `firebase.root` → `dev/live/…`); the rules for it are
+  `database.rules.rack-o-dev.json` (today's live rules plus `dev/live`).
 - Deploy by its own script, like the studio backend; production by the user only.
 
 ## Privacy
