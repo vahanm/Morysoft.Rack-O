@@ -201,8 +201,9 @@ button.tile.selected { border: 2px solid var(--violet-2); background: var(--viol
 /* Card back: lavender with the deep violet R of the icon, tilted as in the icon (Gameplay canvas, back E). */
 .pc.back { background: #d9d4ff; border: 1.5px solid var(--violet-2); display: flex; align-items: center; justify-content: center; padding: 0; color: inherit; overflow: hidden; }
 .pc.back svg { height: calc(var(--ch) * .46); width: auto; transform: rotate(-8deg); }
-/* Cards under the deck: one solid darker shape behind the top card (left/top edge), so no corner notch. */
-.pc.under.back.edge { left: 0; top: 0; width: calc(var(--cw) + 6px); height: calc(var(--ch) + 6px); background: #a89ef0; border-color: #a89ef0; border-radius: 10px; }
+/* Cards under the deck: whole backs, each with its own border, so all 3 card edges show. */
+.pc.under.back { background: #c4bcf7; border: 1.5px solid var(--violet-2); }
+.pc.under.back svg { display: none; }
 button.pc.back.can { border: 2px solid var(--violet); cursor: pointer; }
 button.pc:disabled { opacity: 1; }
 button.pc.back.gone { opacity: 0.35; }

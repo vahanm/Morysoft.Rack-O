@@ -134,10 +134,8 @@ interface Hold {
 
 /** Cards under the top one in a stack: at most 2 (3 cards shown), each 3px further left and up. */
 function Under({ n, look }: { n: number; look: 'back' | 'face' }) {
-  // The deck's cards under the top one are drawn as one solid edge: separate offset backs leave a notch at the corners.
-  if (look === 'back') return n > 0 ? <span class="pc under back edge" aria-hidden="true" /> : null;
   return <>{Array.from({ length: Math.max(0, Math.min(2, n)) }, (_, k) => {
-    const off = (Math.min(2, n) - 1 - k) * 3;
+    const off = (2 - Math.min(2, n) + k) * 3; // back card first, so each card covers the one behind it
     return <span key={k} class={'pc under ' + look} style={{ left: `${off}px`, top: `${off}px` }} aria-hidden="true" />;
   })}</>;
 }
