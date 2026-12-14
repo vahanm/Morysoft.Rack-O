@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
 import { errorText, t } from '../core/messages';
-import { runLength } from '../core/rack';
+import { along, runLength } from '../core/rack';
 import { act, busy, closeRoom, hand, history, notice, openRoom, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
 import { user } from '../core/session';
-import type { RoundView, Seat, TableView } from '../core/types';
-import { Avatar, ErrorBox, Icon, Sheet } from './common';
+import type { RoomState, RoundView, Seat, TableView } from '../core/types';
+import { Avatar, ErrorBox, Icon, Logo, Sheet } from './common';
+import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
 import { Rack } from './Rack';
 
 const nameOf = (tbl: TableView, uid: string | null, me: string) =>
@@ -95,77 +96,208 @@ function SeatList({ tbl, me, free }: { tbl: TableView; me: string; free: number 
   );
 }
 
+/** What the table shows instead of the latest state while cards fly (so nothing lands before its card). */
+interface Hold {
+  /** The discard pile's top while a card flies onto or off it: a number, null (empty) or 'none' (only the cards under it). */
+  pileTop?: number | null | 'none';
+  hideDrawn?: boolean;
+  slot?: number;
+  hideOther?: boolean;
+}
+
+/** Cards under the top one in a stack: at most 2 (3 cards shown), each 3px further left and up. */
+function Under({ n, look }: { n: number; look: 'back' | 'face' }) {
+  return <>{Array.from({ length: Math.max(0, Math.min(2, n)) }, (_, k) => {
+    const off = (Math.min(2, n) - 1 - k) * 3;
+    return <span key={k} class={'pc under ' + look} style={{ left: `${off}px`, top: `${off}px` }} aria-hidden="true" />;
+  })}</>;
+}
+
 function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: string }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [just, setJust] = useState<number | null>(null);
+  const [hold, setHold] = useState<Hold | null>(null);
+  const deckRef = useRef<HTMLButtonElement>(null);
+  const pileRef = useRef<HTMLSpanElement>(null);
+  const drawnRef = useRef<HTMLSpanElement>(null);
+  const rackRef = useRef<HTMLDivElement>(null);
+  const prev = useRef<RoundView>(round);
+  // Flights play one after another: a move first, then the pile turned over into the deck.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const deckBefore = useRef({ round: round.number, count: round.deck_count });
+  const [deckRefilling, setDeckRefilling] = useState(false);
   const my = hand.value;
   const myTurn = round.turn === me;
   const drawn = myTurn ? my?.drawn ?? null : null;
   const canTake = myTurn && drawn === null && round.discard_top !== null;
   const canDraw = myTurn && !round.has_drawn && (round.deck_count > 0 || (round.discards?.length ?? 2) > 1);
   const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const code = tbl.room.code;
   useEffect(() => setSelected(null), [round.move_no]);
   useEffect(() => { if (just === null) return; const id = setTimeout(() => setJust(null), 2500); return () => clearTimeout(id); }, [just]);
 
-  const code = tbl.room.code;
-  const swap = (slot: number) => {
-    if (!myTurn || (drawn === null && !canTake)) return;
-    if (touch && selected !== slot) { setSelected(slot); return; }
-    const source = drawn !== null ? 'drawn' : 'discard';
-    void act(() => api.move(code, round.move_no, { type: 'swap', source, slot })).then((ok) => ok && setJust(slot));
+  const spots = () => ({ deck: spotOf(deckRef.current), pile: spotOf(pileRef.current), drawn: spotOf(drawnRef.current) });
+  // Where a card sits in rack slot i with number v (its number's place along the row), at half size.
+  const slotSpot = (slot: number, v: number) => {
+    const tile = rackRef.current?.querySelector(`[data-slot="${slot}"] .tile`);
+    if (!tile) return null;
+    const r = tile.getBoundingClientRect();
+    return { x: r.left + (r.width - 46) * along(v, round.deck_size) + 23, y: r.top + r.height / 2, scale: 0.5 };
   };
-  const others = tbl.seats.filter((s) => s.uid !== me);
+  // A side of the screen at a player's chip: their cards come in from there and go out there.
+  const side = (uid: string) => {
+    const chip = document.querySelector(`.opp[data-uid="${uid}"]`)?.getBoundingClientRect();
+    return { x: innerWidth + 50, y: chip ? chip.top + chip.height / 2 : 80, rotate: 25 };
+  };
+
+  // My moves: the cards fly at once, while the server answers; the table shows the answer when they have landed.
+  const run = async (flights: (FlightSpec | null)[], h: Hold, call: () => Promise<RoomState>) => {
+    setHold(h);
+    const f = fly(flights);
+    queue.current = f.landed;
+    const ok = await act(call);
+    await f.landed;
+    f.remove();
+    setHold(null);
+    return ok;
+  };
+  const draw = () => {
+    if (!canDraw || busy.value) return;
+    const s = spots();
+    void run([s.deck && s.drawn && { from: { ...s.deck, rotate: -4 }, to: s.drawn, look: 'back', ms: 480 }], { hideDrawn: true },
+      () => api.move(code, round.move_no, { type: 'draw' }));
+  };
+  const discard = () => {
+    if (drawn === null || busy.value) return;
+    const s = spots();
+    void run([s.drawn && s.pile && { from: s.drawn, to: s.pile, look: 'new', value: drawn, ms: 320 }],
+      { hideDrawn: true, pileTop: round.discard_top ?? 'none' }, () => api.move(code, round.move_no, { type: 'discard' }));
+  };
+  const swap = (slot: number) => {
+    if (!myTurn || busy.value || (drawn === null && !canTake) || !my) return;
+    if (touch && selected !== slot) { setSelected(slot); return; }
+    const s = spots();
+    const fromDrawn = drawn !== null;
+    const incoming = fromDrawn ? drawn : round.discard_top!;
+    const outgoing = my.cards[slot] ?? 0;
+    const into = slotSpot(slot, incoming), out = slotSpot(slot, outgoing);
+    const from = fromDrawn ? s.drawn : s.pile;
+    void run([
+      from && into && { from, to: into, look: fromDrawn ? 'new' : 'face', value: incoming, ms: 560 },
+      out && s.pile && { from: out, to: s.pile, look: 'face', value: outgoing, ms: 560 },
+    ], { hideDrawn: fromDrawn, slot, pileTop: fromDrawn ? round.discard_top ?? 'none' : 'none' },
+    () => api.move(code, round.move_no, { type: 'swap', source: fromDrawn ? 'drawn' : 'discard', slot })).then((ok) => ok && setJust(slot));
+  };
+
+  // The other players' moves, as they arrive: the same flights, so everyone sees each move.
+  useLayoutEffect(() => {
+    const p = prev.current;
+    prev.current = round;
+    const lm = round.last_move;
+    if (p === round || p.number !== round.number || round.move_no !== p.move_no + 1 || !lm || lm.uid === me) return;
+    const s = spots();
+    if (!s.deck || !s.pile || !s.drawn) return;
+    const known = round.drawn !== undefined || p.drawn !== undefined;
+    let flights: FlightSpec[] = [];
+    let h: Hold = {};
+    if (lm.type === 'draw') {
+      h = { hideOther: true };
+      flights = [{ from: s.deck, to: s.drawn, look: known ? 'face' : 'back', flip: known, value: round.drawn, ms: 480 }];
+    } else if (lm.type === 'discard') {
+      h = { pileTop: p.discard_top ?? 'none', hideOther: true };
+      flights = [{ from: s.drawn, to: s.pile, look: 'face', flip: p.drawn === undefined, value: round.discard_top, ms: 420 }];
+    } else if (lm.source === 'drawn') {
+      h = { pileTop: p.discard_top ?? 'none', hideOther: true };
+      flights = [
+        { from: s.drawn, to: side(lm.uid), look: p.drawn === undefined ? 'back' : 'face', value: p.drawn, ms: 520 },
+        { from: side(lm.uid), to: s.pile, look: 'face', value: round.discard_top, ms: 560 },
+      ];
+    } else {
+      h = { pileTop: 'none' };
+      flights = [
+        { from: s.pile, to: side(lm.uid), look: 'face', value: p.discard_top, ms: 520 },
+        { from: { ...side(lm.uid), y: side(lm.uid).y + 60 }, to: s.pile, look: 'face', value: round.discard_top, ms: 560 },
+      ];
+    }
+    setHold(h);
+    const f = fly(flights);
+    queue.current = f.landed;
+    void f.landed.then(() => { f.remove(); setHold(null); });
+  }, [round.number, round.move_no]);
+
+  // The deck ran out and the discards under the top card were turned over into a new deck: cards fly from the
+  // pile to the deck, turning face down; the deck shows empty until they land.
+  useLayoutEffect(() => {
+    const before = deckBefore.current;
+    deckBefore.current = { round: round.number, count: round.deck_count };
+    if (before.round !== round.number || round.deck_count <= before.count) return;
+    setDeckRefilling(true);
+    queue.current = queue.current.then(async () => {
+      const s = spots();
+      if (s.pile && s.deck) {
+        const f = fly([0, 1, 2].map((k) => ({ from: { ...s.pile!, x: s.pile!.x - 3 * k, y: s.pile!.y - 3 * k }, to: s.deck!, look: 'face' as const, flip: 'down' as const, ms: 380 + 90 * k })));
+        await f.landed;
+        f.remove();
+      }
+      setDeckRefilling(false);
+    });
+  }, [round.number, round.deck_count]);
+
   const turnName = nameOf(tbl, round.turn, me);
+  const pileTop = hold?.pileTop !== undefined ? hold.pileTop : round.discard_top;
+  const deckCount = deckRefilling ? 0 : round.deck_count;
+  const players = tbl.seats.length;
+  // Cards in the discard pile: the deck's cards that are in no rack, not in the deck and not drawn.
+  const inPile = round.discards?.length ?? Math.max(0, round.deck_size - round.deck_count - 10 * players - (round.has_drawn ? 1 : 0));
+  const showMine = drawn !== null && !hold?.hideDrawn;
+  const showOther = !myTurn && round.has_drawn && !hold?.hideOther;
+  const hint = myTurn
+    ? (drawn !== null ? (selected !== null ? t('hintConfirm') : t('hintDrawnN', { n: drawn }))
+      : selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty'))
+    : round.has_drawn ? t('theyDrew', { name: turnName }) + '.' : t('isPlaying', { name: turnName });
   return (
     <>
       <div class="opponents">
-        {others.map((s: Seat) => (
-          <div key={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '')}>
-            <Avatar name={s.name} emoji={s.emoji} />
-            <span>{s.name}</span>
+        {tbl.seats.map((s: Seat) => (
+          <div key={s.uid} data-uid={s.uid} class={'opp' + (round.turn === s.uid ? ' turn' : '')}>
+            <span>{s.uid === me ? t('you') : s.name}</span>
             <span class="total">{s.total}</span>
           </div>
         ))}
       </div>
-      <div class="piles">
-        <button type="button" class={'pile' + (canDraw ? ' can' : '')} disabled={!canDraw || busy.value}
-          aria-label={`${t('draw')}, ${t('deckLeft', { n: round.deck_count })}`}
-          onClick={() => act(() => api.move(code, round.move_no, { type: 'draw' }))}>
-          <span class={'card back' + (round.deck_count === 0 ? ' empty' : '')}><Icon name="deck" /></span>
-          {canDraw ? t('draw') : t('deckLeft', { n: round.deck_count })}
-        </button>
-        <div class="pile">
-          {round.discard_top !== null
-            ? <span class="card face" role="img" aria-label={`${t('discard')} ${round.discard_top}`}>{round.discard_top}</span>
-            : <span class="card empty" />}
-          {t('discard')}
+      <div class="table-top">
+        <div class="stack deck-stack">
+          <Under n={deckCount > 14 ? 2 : deckCount > 1 ? 1 : 0} look="back" />
+          <button type="button" ref={deckRef} class={'pc back top' + (canDraw ? ' can' : '') + (deckCount === 0 ? ' gone' : '')}
+            disabled={!canDraw || busy.value} aria-label={t('deckCards', { n: round.deck_count }) + (canDraw ? `, ${t('draw')}` : '')} onClick={draw}>
+            <Logo />
+          </button>
+          <span class="cap">{t('deckLeft', { n: deckCount })}</span>
         </div>
-        {drawn !== null ? (
-          <div class="panel drawn">
-            <span class="card drawn" role="img" aria-label={`${t('draw')} ${drawn}`}>{drawn}</span>
-            <span class="text">
-              <span>{selected !== null ? t('hintConfirm') : t('hintDrawn')}</span>
-              <button type="button" class="btn" disabled={busy.value} onClick={() => act(() => api.move(code, round.move_no, { type: 'discard' }))}>{t('discardIt')}</button>
-            </span>
-          </div>
-        ) : myTurn ? (
-          <div class="panel turn" role="status">
-            <span class="text">
-              <strong>{t('yourTurn')}</strong>
-              <span>{selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty')}</span>
-            </span>
-          </div>
-        ) : (
-          <div class="panel" role="status">
-            <span class="text">
-              <strong>{t('turnOf', { name: turnName })}</strong>
-              <span>{round.has_drawn ? t('theyDrew', { name: turnName }) + (round.drawn ? ` (${round.drawn})` : '') : t('rackLocked')}</span>
-            </span>
-          </div>
-        )}
+        <div class="stack pile-stack">
+          <Under n={pileTop === 'none' ? Math.min(2, inPile - 1) : inPile > 4 ? 2 : inPile > 1 ? 1 : 0} look="face" />
+          <span ref={pileRef} class="spot top">
+            {typeof pileTop === 'number' ? <CardFace value={pileTop} label={`${t('discard')} ${pileTop}`} />
+              : pileTop === null ? <span class="pc empty" /> : null}
+          </span>
+          <span ref={drawnRef} class="spot drawn">
+            {showMine && <CardFace value={drawn!} look="new" class="flip-in" label={t('drawnCard', { n: drawn! })} />}
+            {showOther && (round.drawn !== undefined
+              ? <CardFace value={round.drawn} label={`${t('theirCard', { name: turnName })} ${round.drawn}`} />
+              : <CardBack label={t('theirCard', { name: turnName })} />)}
+          </span>
+          <span class="cap">{t('discard')}</span>
+        </div>
+        <div class={'table-hint' + (myTurn ? ' mine' : '')}>
+          <span aria-live="polite">{hint}</span>
+          {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
+        </div>
       </div>
-      {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} selected={selected}
-        onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
+      <div ref={rackRef}>
+        {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} selected={selected} hidden={hold?.slot ?? null}
+          onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
+      </div>
+      <Flights />
     </>
   );
 }

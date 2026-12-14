@@ -58,3 +58,12 @@ export function ErrorBox({ reason }: { reason: string | null }) {
 export function Avatar({ name, emoji }: { name: string | null; emoji?: string | null }) {
   return <span class="avatar" aria-hidden="true">{emoji || (name ?? '?').slice(0, 1).toUpperCase()}</span>;
 }
+/** The game's mark (also the app icon): three lines with dots on a diagonal, like a sorted rack. */
+export function Logo({ size = 30 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M14 46h36M14 32h36M14 18h36" stroke="#8a7cff" stroke-width="5" stroke-linecap="round" />
+      <circle cx="20" cy="46" r="5" fill="#19c8c9" /><circle cx="32" cy="32" r="5" fill="#19c8c9" /><circle cx="44" cy="18" r="5" fill="#19c8c9" />
+    </svg>
+  );
+}

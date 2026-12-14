@@ -14,6 +14,8 @@ export interface RoundView {
   players: Record<string, RoundPlayer>;
   drawn?: number;
   discards?: number[];
+  /** The last move's kind, without cards (the other phones show it). */
+  last_move?: { uid: string; type: 'draw' | 'swap' | 'discard'; source: 'deck' | 'bottom' | 'drawn' | 'discard' | null };
 }
 export interface TableView {
   room: {

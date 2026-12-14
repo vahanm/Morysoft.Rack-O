@@ -12,10 +12,12 @@ interface Props {
   onSlot?: (slot: number) => void;
   selected?: number | null;
   signs?: boolean;
+  /** Slot whose number is hidden while a card flies to or from it. */
+  hidden?: number | null;
 }
 
 /** The rack, lowest at the bottom: points on the left, the number along its row, one sign on the right. */
-export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true }: Props) {
+export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true, hidden = null }: Props) {
   const run = runLength(cards);
   const ch = chains(cards);
   const width = small ? 30 : 46;
@@ -32,14 +34,14 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
           + (onSlot ? ' can' : '') + (selected === i ? ' selected' : '');
         const inner = (
           <>
-            <span class="mark" style={{ left: `calc((100% - ${width}px) * ${along(card, deckSize).toFixed(3)})` }}>
+            <span class="mark" style={{ visibility: hidden === i ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${along(card, deckSize).toFixed(3)})` }}>
               <i /><b>{card}</b><i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
           </>
         );
         return (
-          <li key={i} class={'slot' + (i < run ? ' earned' : '') + (just === i ? ' just' : '')}>
+          <li key={i} data-slot={i} class={'slot' + (i < run ? ' earned' : '') + (just === i ? ' just' : '')}>
             <span class="pts" aria-hidden="true">{5 * (i + 1)}</span>
             {onSlot
               ? <button type="button" class={cls} aria-label={label} aria-pressed={selected === i} onClick={() => onSlot(i)}>{inner}</button>

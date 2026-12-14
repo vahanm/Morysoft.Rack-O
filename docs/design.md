@@ -27,6 +27,7 @@ Fonts: Outfit (headings, numbers) and Inter (text), from Google Fonts. Icons: Bo
 - Rooms (`/rooms`): the player's rooms, new room with its settings, join by id.
 - Lobby (`/game/:id` before the first deal): players, settings badges, invite link, copy/share, QR, Start (organizer).
 - Table (`/game/:id`): turn indicator, deck / discard / drawn card, the rack with slot scores (5…50), Touch Safe Mode
+- New app (`app/`, 2026-12-14) table: deck and discard pile as stacks (at most 3 cards shown, growing right-down, flat, 1px edges); card backs carry the game mark (the app icon); open cards have their number in the top-left corner. The drawn card lies on the discard pile shifted right (white, cyan outline); the discard under it stays readable but cannot be taken. Moves fly: a drawn card flies face down and turns over on landing; a swap sends the new card into its row and the old one onto the pile at once; other players' cards go out to and come in from the side of the screen. Flights last 0.3–0.6 s and cover the server request; reduced motion skips them. Canvas: Gameplay, "Start of my turn".
   switch, players with totals and mini racks; round-winner and match-champion overlays.
 - Profile (`/profile`), Settings (`/settings`, placeholder), Rules (`/rules`). Top bar and bottom navigation.
 

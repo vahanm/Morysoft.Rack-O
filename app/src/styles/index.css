@@ -97,8 +97,8 @@ p { margin: 0; line-height: 1.45; }
 
 /* Table */
 .opponents { display: flex; gap: 8px; overflow-x: auto; }
-.opp { flex: 1; min-width: 96px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--panel); border: 1px solid transparent; font-size: 13px; }
-.opp.turn { border-color: var(--cyan); }
+.opp { flex: 1; min-width: 88px; height: 30px; box-sizing: border-box; transition: background 250ms ease, color 250ms ease; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--panel); border: 1px solid transparent; font-size: 13px; }
+.opp.turn { background: var(--cyan); border-color: var(--cyan); color: var(--cyan-ink); font-weight: 600; }
 .opp .total { margin-left: auto; font-family: var(--num); font-weight: 600; font-size: 14px; }
 .piles { display: flex; align-items: center; gap: 12px; }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); border: 0; background: transparent; padding: 0; }
@@ -173,3 +173,38 @@ button.tile.selected { border: 2px solid var(--violet-2); background: var(--viol
   .btn:hover:not(:disabled) { filter: brightness(1.12); }
   .room-card:hover, button.tile.can:hover { border-color: var(--violet-2); }
 }
+/* Table: deck and discard stacks (at most 3 cards shown, growing right-down), the drawn card lying on the pile
+   shifted right, and the cards in flight (design: Gameplay canvas, "Start of my turn"). */
+:root { --cw: 60px; --ch: 84px; }
+.table-top { display: flex; align-items: flex-start; gap: 12px; }
+.stack { position: relative; flex: none; height: calc(var(--ch) + 24px); width: calc(var(--cw) + 6px); }
+.stack.pile-stack { width: calc(var(--cw) + 40px); }
+.stack > .pc, .stack .spot { position: absolute; }
+.stack .top, .stack .spot.top { left: 6px; top: 6px; }
+.stack .spot.drawn { left: 40px; top: 6px; }
+.stack .spot { width: var(--cw); height: var(--ch); }
+.stack .cap { position: absolute; left: 0; width: calc(var(--cw) + 6px); top: calc(var(--ch) + 10px); text-align: center; font-size: 11px; color: var(--muted); }
+.pc { display: block; position: relative; width: var(--cw); height: var(--ch); box-sizing: border-box; border-radius: 9px; font-family: var(--num); }
+.pc b { position: absolute; left: 6px; top: 4px; font-weight: 700; font-size: 22px; line-height: 1.1; }
+.pc small { position: absolute; right: 6px; bottom: 4px; font-weight: 600; font-size: 11px; }
+.pc.face { background: var(--card); color: var(--card-ink); border: 1px solid #8f8da6; }
+.pc.face small { color: #6b6984; }
+.pc.under.face { background: #dcdbe8; }
+.pc.new { background: var(--card); color: var(--card-ink); border: 2px solid var(--cyan); }
+.pc.new b { left: 5px; top: 3px; } .pc.new small { right: 5px; bottom: 3px; }
+.pc.back { background: var(--violet-bg); border: 1px solid #5a5296; display: flex; align-items: center; justify-content: center; padding: 0; color: inherit; }
+button.pc.back.can { border-color: var(--violet-2); cursor: pointer; }
+button.pc:disabled { opacity: 1; }
+button.pc.back.gone { opacity: 0.35; }
+.pc.empty { border: 1px dashed var(--line-2); background: transparent; }
+.table-hint { flex: 1; min-width: 0; min-height: calc(var(--ch) + 6px); padding-top: 6px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+.table-hint.mine { color: #bff4f4; }
+.table-hint .btn { min-height: 48px; font-size: 13px; padding: 0 14px; align-self: flex-start; border-color: var(--cyan); background: transparent; }
+.flip-in { animation: flip-in 260ms ease-out; }
+@keyframes flip-in { from { transform: perspective(700px) rotateY(90deg); } to { transform: none; } }
+.flights { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+.flyer { position: absolute; width: var(--cw); height: var(--ch); margin: calc(var(--ch) / -2) 0 0 calc(var(--cw) / -2); perspective: 700px; }
+.flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+.flip .pc { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip .rear { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .flip-in { animation: none; } }
