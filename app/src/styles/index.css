@@ -161,6 +161,18 @@ button.tile.selected { border: 2px solid var(--violet-2); background: var(--viol
 .racks section { padding: 10px 8px; border-radius: 16px; background: #14142a; border: 1px solid #24233a; display: flex; flex-direction: column; gap: 8px; }
 .racks section.winner { background: var(--green-bg); border: 1.5px solid var(--green); }
 .racks header { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+/* Round over: the racks in one row that scrolls sideways (Gameplay canvas, "Round over"). */
+.rack-strip-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rack-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rack-strip::-webkit-scrollbar { display: none; }
+.rack-strip > section { flex: 1 0 150px; scroll-snap-align: start; }
+.rack-strip > section.mine { border-color: var(--violet); }
+.strip-hint { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.strip-hint .dots { display: flex; gap: 4px; }
+.strip-hint .dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line); }
+.strip-hint .dots span.on { background: var(--text); }
+.round-scores th:nth-child(2), .round-scores td:nth-child(2) { width: 84px; }
+.round-scores th:nth-child(3), .round-scores td:nth-child(3) { width: 104px; }
 .place { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--panel); }
 .place.first { background: var(--green-bg); border: 1.5px solid var(--green); }
 .place .n { width: 24px; font-family: var(--num); font-weight: 700; font-size: 18px; color: var(--muted); }

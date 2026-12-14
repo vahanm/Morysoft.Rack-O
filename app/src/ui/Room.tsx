@@ -358,7 +358,10 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   const target = tbl.room.target_score;
   const leader = [...tbl.seats].sort((a, b) => b.total - a.total)[0];
   const next = round.next_first;
-  if (matchWinner) {
+  // The round that ends a match shows first; its button opens the match result, which can go back to it.
+  const [showMatch, setShowMatch] = useState(false);
+  useEffect(() => setShowMatch(false), [tbl.match?.number, round.number]);
+  if (matchWinner && showMatch) {
     const ranked = [...tbl.seats].sort((a, b) => b.total - a.total);
     const rounds = history.value?.matches.at(-1)?.rounds ?? [];
     const mine = rounds.map((r) => r.scores[me]).filter((s): s is number => typeof s === 'number');
@@ -387,7 +390,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
             {chain >= 3 && <div><b class="num">×{chain}</b><span>{t('statChain')}</span></div>}
           </div>
         )}
-        <button type="button" class="btn ghost" onClick={() => openSheet('every-rack')}>{t('everyRack')}</button>
+        <button type="button" class="btn ghost" onClick={() => setShowMatch(false)}>{t('lastRound')}</button>
         <span class="spacer" />
         {organizer
           ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('newMatch')}</button>
@@ -404,8 +407,8 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         <span class={winner === null ? '' : 'muted'}>{winner === null ? <h1>{title}</h1> : title}</span>
         {winner !== null && round.turns?.[winner] !== undefined && <span class="small">{round.turns[winner] === 1 ? t('inOneTurn') : t('inTurns', { n: round.turns[winner]! })}</span>}
       </div>
-      {(winnerRack ?? myRack) && <Rack cards={(winnerRack ?? myRack)!} deckSize={round.deck_size} small signs={false} />}
-      {parts && parts.ordered === 10 && (
+      <RackStrip tbl={tbl} round={round} me={me} fallback={myRack} />
+      {winner === me && parts && parts.ordered === 10 && (
         <dl class="breakdown">
           <div><dt>{t('allInOrder')}</dt><dd class="num">50</dd></div>
           {parts.full > 0 && <div><dt>{t('fullBonus')}</dt><dd class="num">+{parts.full}</dd></div>}
@@ -413,7 +416,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
           <div class="sum"><dt>{t('thisRound')}</dt><dd class="num">{50 + parts.full + parts.chain}</dd></div>
         </dl>
       )}
-      <table class="scores-table">
+      <table class="scores-table round-scores">
         <thead><tr><th scope="col">{t('players')}</th><th scope="col">{t('thisRound')}</th><th scope="col">{t('scores')}</th></tr></thead>
         <tbody>
           {tbl.seats.map((s) => (
@@ -425,17 +428,18 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
           ))}
         </tbody>
       </table>
-      {target > 0 && leader && (
+      {target > 0 && leader && !matchWinner && (
         <p class="note" style={{ textAlign: 'center' }}>
           {targetText(target)} · {leader.uid === me ? t('youNeedMore', { n: target - leader.total }) : t('needsMore', { name: nameOf(tbl, leader.uid, me), n: target - leader.total })}
         </p>
       )}
-      <button type="button" class="btn ghost" onClick={() => openSheet('every-rack')}>{t('everyRack')}</button>
       <span class="spacer" />
-      {organizer
-        ? <button type="button" class="btn primary" disabled={busy.value} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>
-        : <p class="note" style={{ textAlign: 'center' }}>{t('waitingForHost', { name: nameOf(tbl, tbl.room.organizer, me) })}</p>}
-      {next && <p class="note" style={{ textAlign: 'center' }}>{next === me ? t('youPlayFirst') : t('playsFirst', { name: nameOf(tbl, next, me) })}</p>}
+      {matchWinner
+        ? <button type="button" class="btn primary" onClick={() => setShowMatch(true)}>{t('matchResult')}</button>
+        : organizer
+          ? <button type="button" class="btn primary" disabled={busy.value} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>
+          : <p class="note" style={{ textAlign: 'center' }}>{t('waitingForHost', { name: nameOf(tbl, tbl.room.organizer, me) })}</p>}
+      {!matchWinner && next && <p class="note" style={{ textAlign: 'center' }}>{next === me ? t('youPlayFirst') : t('playsFirst', { name: nameOf(tbl, next, me) })}</p>}
     </>
   );
 }
@@ -446,6 +450,63 @@ function chainFromScore(points: number, players: number): number {
   if (chain <= 0) return 0;
   const steps = Math.round(Math.log2(chain / 25));
   return players === 2 ? steps + 3 : steps + 2;
+}
+
+/** The round's racks side by side, scrolling sideways: mine first, then the winner's, then the rest by round score.
+ *  As many show as the screen fits; dots and a hint show only when some are out of view. */
+function RackStrip({ tbl, round, me, fallback }: { tbl: TableView; round: RoundView; me: string; fallback: number[] | null }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState<boolean[] | null>(null);
+  const racks = Object.entries(round.players)
+    .filter(([, p]) => p.rack)
+    .map(([uid, p]) => ({ uid, cards: p.rack!, score: p.score ?? 0 }));
+  if (!racks.some((r) => r.uid === me) && fallback) racks.push({ uid: me, cards: fallback, score: round.players[me]?.score ?? 0 });
+  const rank = (uid: string) => (uid === me ? 0 : uid === round.winner ? 1 : 2);
+  racks.sort((a, b) => rank(a.uid) - rank(b.uid) || b.score - a.score);
+  const key = racks.map((r) => r.uid).join();
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.scrollWidth <= el.clientWidth + 1) { setSeen(null); return; }
+      const box = el.getBoundingClientRect();
+      setSeen([...el.children].map((c) => {
+        const r = c.getBoundingClientRect();
+        return r.left >= box.left - 2 && r.right <= box.right + 2;
+      }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    el.addEventListener('scroll', measure, { passive: true });
+    return () => { ro.disconnect(); el.removeEventListener('scroll', measure); };
+  }, [key]);
+  if (racks.length === 0) return null;
+  return (
+    <div class="rack-strip-wrap">
+      <div class="rack-strip racks" ref={strip} role="region" aria-label={t('everyRack')} tabIndex={0}>
+        {racks.map((r) => {
+          const n = runLength(r.cards);
+          return (
+            <section key={r.uid} class={r.uid === round.winner ? 'winner' : r.uid === me ? 'mine' : ''}>
+              <header>
+                <strong>{nameOf(tbl, r.uid, me)}</strong>
+                <span class="num" style={{ fontSize: '22px', fontWeight: 800, color: r.uid === round.winner ? 'var(--green)' : undefined }}>{r.score}</span>
+                <span class="small">{n === 10 ? t('complete') : t('inOrder', { n })}</span>
+              </header>
+              <Rack cards={r.cards} deckSize={round.deck_size} small signs={false} />
+            </section>
+          );
+        })}
+      </div>
+      {seen && (
+        <div class="strip-hint">
+          <span class="dots" aria-hidden="true">{seen.map((on, i) => <span key={i} class={on ? 'on' : ''} />)}</span>
+          <span>{t('swipeRacks')}</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function EveryRackSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; me: string }) {
