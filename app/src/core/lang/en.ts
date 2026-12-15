@@ -228,7 +228,7 @@ export const en = {
   evTurn: 'Your turn',
   evTurnHint: 'When the others have played',
   evRound: 'New round',
-  evRoundHint: 'When the host deals',
+  evRoundHint: 'When a round is dealt',
   evResults: 'Results',
   evResultsHint: 'Who won each round and match',
   evJoined: 'New players',

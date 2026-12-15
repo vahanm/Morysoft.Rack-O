@@ -18,6 +18,8 @@ import { Rack } from './Rack';
 
 /** 'Play to 500', or 'One round' for a room whose match is one round (target 0). */
 const targetText = (n: number) => (n === 0 ? t('oneRoundMatch') : t('playToN', { n }));
+/** How long the round's result shows online before anyone can deal the next round. */
+const DEAL_LOCK_MS = 5000;
 const isBot = (tbl: TableView, uid: string | null) => tbl.room.code === OFFLINE && uid !== null && uid !== ME;
 
 const nameOf = (tbl: TableView, uid: string | null, me: string) =>
@@ -379,6 +381,15 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   const target = tbl.room.target_score;
   const leader = [...tbl.seats].sort((a, b) => b.total - a.total)[0];
   const next = round.next_first;
+  // Online, anyone may deal the next round, after 5 s on this screen so everyone sees the result first.
+  const online = tbl.room.code !== OFFLINE;
+  const [locked, setLocked] = useState(online);
+  useEffect(() => {
+    if (!online) return;
+    setLocked(true);
+    const timer = setTimeout(() => setLocked(false), DEAL_LOCK_MS);
+    return () => clearTimeout(timer);
+  }, [round.number, tbl.match?.number]);
   // The round that ends a match shows first; its button opens the match result, which can go back to it.
   const [showMatch, setShowMatch] = useState(false);
   useEffect(() => setShowMatch(false), [tbl.match?.number, round.number]);
@@ -457,9 +468,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
       <span class="spacer" />
       {matchWinner
         ? <button type="button" class="btn primary" onClick={() => setShowMatch(true)}>{t('matchResult')}</button>
-        : organizer
-          ? <button type="button" class="btn primary" disabled={busy.value} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>
-          : <p class="note" style={{ textAlign: 'center' }}>{t('waitingForHost', { name: nameOf(tbl, tbl.room.organizer, me) })}</p>}
+        : <button type="button" class="btn primary" disabled={busy.value || locked} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>}
       {!matchWinner && next && <p class="note" style={{ textAlign: 'center' }}>{next === me ? t('youPlayFirst') : t('playsFirst', { name: nameOf(tbl, next, me) })}</p>}
     </>
   );

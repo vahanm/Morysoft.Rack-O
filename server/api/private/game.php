@@ -517,7 +517,8 @@ function first_player(array $room, array $members): string
     return $members[0]['uid'];
 }
 
-// {code}: the organizer deals a round to the members (2 or more). Starts a match when none is open.
+// {code}: deals a round to the members (2 or more). Starts a match when none is open. The organizer deals the
+// first round of a match; any member may deal the next one.
 function start_round(string $uid, array $input): array
 {
     $code = input_code($input);
@@ -525,17 +526,20 @@ function start_round(string $uid, array $input): array
     $roomId = transaction(function () use ($uid, $code, &$events): int {
         $room = find_room($code, true);
         require_member($room, $uid);
-        require_organizer($room, $uid);
         require_open($room);
         if (round_in_play($room)) {
             throw new ApiError(409, 'round_in_play');
         }
         $roomId = (int) $room['id'];
+        $match = one('SELECT * FROM matches WHERE room_id = ? AND ended_at IS NULL ORDER BY number DESC LIMIT 1', [$roomId]);
+        $played = $match !== null && one('SELECT id FROM rounds WHERE match_id = ? LIMIT 1', [(int) $match['id']]) !== null;
+        if (!$played) {
+            require_organizer($room, $uid);
+        }
         $members = active_members($roomId);
         if (count($members) < 2) {
             throw new ApiError(409, 'not_enough_players');
         }
-        $match = one('SELECT * FROM matches WHERE room_id = ? AND ended_at IS NULL ORDER BY number DESC LIMIT 1', [$roomId]);
         if ($match === null) {
             $number = (int) one('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM matches WHERE room_id = ?', [$roomId])['n'];
             q('INSERT INTO matches (room_id, number, started_at) VALUES (?, ?, ?)', [$roomId, $number, utc_now()]);

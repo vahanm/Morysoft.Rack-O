@@ -230,7 +230,7 @@ export const it: Messages = {
   evTurn: "Tocca a te",
   evTurnHint: "Quando gli altri hanno giocato",
   evRound: "Nuova mano",
-  evRoundHint: "Quando chi ospita distribuisce",
+  evRoundHint: "Quando si distribuisce una mano",
   evResults: "Risultati",
   evResultsHint: "Chi vince ogni mano e partita",
   evJoined: "Nuovi giocatori",

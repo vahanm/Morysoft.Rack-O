@@ -80,7 +80,7 @@ function test_join_a_room(): void
     assert_api_error(404, 'room_not_found', function () { join_room('cat', ['code' => 'bad']); });
 }
 
-function test_only_the_organizer_deals_and_needs_two_players(): void
+function test_only_the_organizer_deals_a_match_and_needs_two_players(): void
 {
     fresh_db();
     $code = room_with([]);
@@ -102,6 +102,20 @@ function test_a_one_round_match_ends_after_its_round(): void
     rig($code, 'ann', [10, 11, 12, 1, 30, 32, 34, 36, 38, 39], [13]);
     $state = move('ann', $code, ['type' => 'swap', 'source' => 'discard', 'slot' => 3]);
     assert_same('ann', $state['table']['match']['winner'], 'the round decides the match');
+    assert_api_error(403, 'not_organizer', function () use ($code) { start_round('bob', ['code' => $code]); });
+}
+
+function test_any_player_deals_the_next_round(): void
+{
+    fresh_db();
+    $code = room_with(['bob']);
+    start_round('ann', ['code' => $code]);
+    assert_api_error(409, 'round_in_play', function () use ($code) { start_round('bob', ['code' => $code]); });
+    rig($code, 'ann', [10, 11, 12, 1, 30, 32, 34, 36, 38, 39], [13]);
+    move('ann', $code, ['type' => 'swap', 'source' => 'discard', 'slot' => 3]);
+    $state = start_round('bob', ['code' => $code]);
+    assert_same(2, $state['table']['round']['number'], 'bob dealt round 2');
+    assert_api_error(409, 'round_in_play', function () use ($code) { start_round('ann', ['code' => $code]); });
 }
 function test_a_player_who_joins_mid_round_plays_from_the_next_round(): void
 {

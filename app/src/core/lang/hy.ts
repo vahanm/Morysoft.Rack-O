@@ -230,7 +230,7 @@ export const hy: Messages = {
   evTurn: "Քո քայլն է",
   evTurnHint: "Երբ մյուսները խաղացել են",
   evRound: "Նոր ռաունդ",
-  evRoundHint: "Երբ վարողը բաժանում է քարտերը",
+  evRoundHint: "Երբ նոր ռաունդի քարտերը բաժանվում են",
   evResults: "Արդյունքներ",
   evResultsHint: "Ով է հաղթել ռաունդում և մրցախաղում",
   evJoined: "Նոր խաղացողներ",

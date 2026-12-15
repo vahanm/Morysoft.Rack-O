@@ -230,7 +230,7 @@ export const ru: Messages = {
   evTurn: "Ваш ход",
   evTurnHint: "Когда остальные сходили",
   evRound: "Новый раунд",
-  evRoundHint: "Когда ведущий раздаёт карты",
+  evRoundHint: "Когда раздают новый раунд",
   evResults: "Итоги",
   evResultsHint: "Кто выиграл раунд и матч",
   evJoined: "Новые игроки",

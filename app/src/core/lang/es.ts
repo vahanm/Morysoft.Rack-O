@@ -230,7 +230,7 @@ export const es: Messages = {
   evTurn: "Tu turno",
   evTurnHint: "Cuando los demás hayan jugado",
   evRound: "Nueva ronda",
-  evRoundHint: "Cuando el anfitrión reparte",
+  evRoundHint: "Cuando se reparte una ronda",
   evResults: "Resultados",
   evResultsHint: "Quién gana cada ronda y partida",
   evJoined: "Jugadores nuevos",

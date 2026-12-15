@@ -219,7 +219,7 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full or closed; during a round in play the seat gets a rack from the next round (2026-12-14) |
 | `POST room-leave.php` `{code}` | leave between rounds (or any time when not in the round in play); the organizer role passes to the lowest seat; the last one out closes the room |
 | `GET room.php?code=` | `{table, hand, history}`: history = every player who was in the room and each match with its rounds' scores and totals; past members may read it |
-| `POST round-start.php` `{code}` | organizer: deal to the members (2 or more); starts a match when none is open |
+| `POST round-start.php` `{code}` | deal to the members (2 or more); starts a match when none is open. The organizer deals a match's first round, any member the next ones (2026-12-15) |
 | `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
 | `POST push-register.php` `{token, lang}` / `push-unregister.php` `{token}` | the device's FCM token for push notifications (`push.md`) |

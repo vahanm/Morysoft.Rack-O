@@ -88,6 +88,8 @@ export async function act(run: () => Promise<RoomState>): Promise<boolean> {
     return true;
   } catch (e) {
     const reason = e instanceof ApiError ? e.reason : (e as { reason?: string }).reason ?? 'server_error';
+    // Someone else dealt the next round a moment earlier: show it, not an error.
+    if (reason === 'round_in_play') { await refresh(); return false; }
     notice.value = reason;
     if (reason === 'stale_move' || reason === 'not_your_turn') await refresh();
     return false;

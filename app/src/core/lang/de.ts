@@ -230,7 +230,7 @@ export const de: Messages = {
   evTurn: "Du bist dran",
   evTurnHint: "Wenn die anderen gespielt haben",
   evRound: "Neue Runde",
-  evRoundHint: "Wenn der Gastgeber austeilt",
+  evRoundHint: "Wenn eine Runde ausgeteilt wird",
   evResults: "Ergebnisse",
   evResultsHint: "Wer jede Runde und Partie gewinnt",
   evJoined: "Neue Spieler",
