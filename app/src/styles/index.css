@@ -366,6 +366,8 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .pc.joker svg.mid { position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * .5); height: calc(var(--cw) * .5); transform: translate(-50%, -45%); color: var(--pink); stroke: var(--pink-ink); stroke-width: 1; stroke-linejoin: round; }
 .mark b.joker { color: var(--pink); display: flex; align-items: center; gap: 2px; }
 .mark b.joker svg.star { width: 12px; height: 12px; }
+.mark b.joker svg.star.alone { width: 20px; height: 20px; }
+.rack.small .mark b.joker svg.star.alone { width: 15px; height: 15px; }
 .tile.joker { background: #2a1630; }
 .price { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px 0 3px; height: 20px; border-radius: 10px; background: #2e2610; color: var(--gold); font-family: var(--num); font-weight: 700; font-size: 13px; }
 .price.big { height: 28px; border-radius: 14px; font-size: 18px; padding: 0 9px 0 5px; }
@@ -402,10 +404,11 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .power-chip.can { border-color: var(--violet-2); color: var(--text); }
 .power-chip.armed { background: var(--violet-bg); border: 2px solid var(--violet-2); }
 .power-chip.on { border-color: #3d6f72; color: var(--cyan-text); }
-.peek-face { position: absolute; right: -8px; top: -8px; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--card); color: var(--card-ink); border: 1.5px solid var(--cyan);
-  display: flex; align-items: center; gap: 3px; font-family: var(--num); font-size: 14px; box-shadow: 0 2px 6px #0008; }
-.peek-face svg { width: 12px; height: 12px; color: #2a8a8b; }
-.peek-face.joker { color: var(--pink-ink); border-color: var(--pink-line); }
+.pc.peeked { border: 2px dashed var(--cyan); }
+.pc.peeked::before { display: none; }
+.pc.peeked.joker { border-color: var(--pink-line); }
+.peek-eye { position: absolute; right: -9px; top: -9px; width: 22px; height: 22px; border-radius: 11px; background: var(--cyan); color: var(--cyan-ink); display: flex; align-items: center; justify-content: center; }
+.peek-eye svg { width: 14px; height: 14px; }
 .stack .cap.peek { color: var(--cyan-text); }
 .pile-pick { display: flex; flex-wrap: wrap; gap: 8px; --cw: 52px; --ch: 72px; }
 .pile-pick .pick { padding: 3px; border-radius: 12px; border: 2px solid transparent; background: transparent; }

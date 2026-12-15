@@ -36,13 +36,17 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
         const down = !!line && i > line[0];
         const f = fit(card, i, deckSize);
         const state = c ? t('inChain', { n: c[1] - c[0] + 1 }) : f === 'ok' ? t('fitsHere') : f === 'up' ? t('tooBig') : t('tooSmall');
-        const label = joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
+        // A Joker that fills no gap (outside the ordered part and every chain) shows only its star, placed where its
+        // row would want a card, with no sign: the number it counts as would only confuse.
+        const free = joker && i >= run && !line;
+        const label = free ? t('rackRowJokerFree', { slot: i + 1 }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
+        const at = free ? along(Math.round((deckSize * (i + 0.5)) / 10), deckSize) : along(card, deckSize);
         const cls = 'tile' + (line ? ' chain' : '') + (line && !c ? ' pair' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
           + (onSlot ? ' can' : '') + (selected === i ? ' selected' : '') + (joker ? ' joker' : '');
         const inner = (
           <>
-            <span class="mark" style={{ visibility: hidden === i ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${along(card, deckSize).toFixed(3)})` }}>
-              <i />{joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
+            <span class="mark" style={{ visibility: hidden === i ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
+              <i />{free ? <b class="joker"><Star class="alone" /></b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
           </>
@@ -55,7 +59,7 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
               : <div class={cls} role="img" aria-label={label}>{inner}</div>}
             {signs && (
               <span class="sign" aria-hidden="true">
-                {c ? (i === Math.floor((c[0] + c[1]) / 2) ? <span class="chain-n">×{c[1] - c[0] + 1}</span> : null)
+                {free ? null : c ? (i === Math.floor((c[0] + c[1]) / 2) ? <span class="chain-n">×{c[1] - c[0] + 1}</span> : null)
                   : <Icon name={f === 'ok' ? 'tick' : f} class={f} />}
               </span>
             )}

@@ -11,7 +11,7 @@ import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
-import { Avatar, ErrorBox, Icon, RMark, Sheet } from './common';
+import { Avatar, ErrorBox, Icon, RMark, Sheet, Star } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
 import { isPowerful, LookSheet, PileSheet, PowerBar, powerMode, ShopButton, ShopSheet, TakeSheet, useShopOnRoundOver } from './Powers';
 import { QrCode } from './Qr';
@@ -337,12 +337,16 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
       <div class="table-top">
         <div class="stack deck-stack">
           <Under n={deckCount > 14 ? 2 : deckCount > 1 ? 1 : 0} look="back" />
-          <button type="button" ref={deckRef} class={'pc back top' + (canDraw ? ' can' : '') + (deckCount === 0 ? ' gone' : '')}
+          <button type="button" ref={deckRef} class={(peek !== null ? 'pc face peeked' + (peek > 100 ? ' joker' : '') : 'pc back') + ' top' + (canDraw ? ' can' : '') + (deckCount === 0 ? ' gone' : '')}
             disabled={!canDraw || busy.value} aria-label={t('deckCards', { n: round.deck_count }) + (peek !== null ? `, ${t('peekTop', { n: peek })}` : '') + (canDraw ? `, ${t('draw')}` : '')} onClick={draw}>
-            <RMark />
-            {peek !== null && <span class={'peek-face' + (peek > 100 ? ' joker' : '')} aria-hidden="true"><b>{peek > 100 ? '★' : peek}</b><Icon name="eye" /></span>}
+            {peek === null
+              ? <RMark />
+              : <>
+                  {peek > 100 ? <><b><Star /></b><Star class="mid" /><small><Star /></small></> : <><b>{peek}</b><small>{peek}</small></>}
+                  <span class="peek-eye" aria-hidden="true"><Icon name="eye" /></span>
+                </>}
           </button>
-          <span class={'cap' + (peek !== null ? ' peek' : '')}>{t('deckLeft', { n: deckCount })}</span>
+          <span class={'cap' + (peek !== null ? ' peek' : '')}>{t('deckLeft', { n: deckCount })}{peek !== null && ` · ${t('pw_peek')}`}</span>
         </div>
         <div class="stack pile-stack">
           <Under n={pileTop === 'none' ? Math.min(2, inPile - 1) : inPile > 4 ? 2 : inPile > 1 ? 1 : 0} look="face" />

@@ -330,6 +330,7 @@ export const es: Messages = {
   hintPile: "Toca la fila a la que va el {n}.",
   hintTake: "Toca la fila que se cambia por la carta de {name}.",
   joker: "Comodín",
+  rackRowJokerFree: "Puesto {slot}: comodín.",
   rackRowJoker: "Puesto {slot}: comodín, cuenta como {card}. {state}",
   pileLead: "Elige una carta del descarte. Va a una fila de tu atril y la carta que había allí queda encima del descarte.",
   pileTopCard: "Carta de arriba, {n}",
