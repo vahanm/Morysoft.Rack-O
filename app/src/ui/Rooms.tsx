@@ -78,6 +78,7 @@ export function Rooms({ current }: { current?: string } = {}) {
 function NewRoomSheet() {
   const [name, setName] = useState(t('defaultRoomName'));
   const [target, setTarget] = useState(500);
+  const [mode, setMode] = useState<'classic' | 'powerful'>('classic');
   const [show, setShow] = useState({ show_drawn: true, show_discards: true, show_scores: true, show_racks: false });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +86,7 @@ function NewRoomSheet() {
   const create = async () => {
     setBusy(true); setError(null);
     try {
-      const state = await api.create({ name: name.trim() || t('defaultRoomName'), target_score: target, max_players: 4, ...show });
+      const state = await api.create({ name: name.trim() || t('defaultRoomName'), target_score: target, max_players: 4, mode, ...show });
       closeSheet();
       setTimeout(() => go(`#/room/${state.table.room.code}`), 0);
     } catch (e) {
@@ -100,6 +101,15 @@ function NewRoomSheet() {
       <div class="field">
         <label for="room-name">{t('roomName')}</label>
         <input id="room-name" class="input" maxLength={60} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+      </div>
+      <div class="field">
+        <span class="label">{t('modeLabel')}</span>
+        <div class="choices" role="radiogroup" aria-label={t('modeLabel')} style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+          {(['classic', 'powerful'] as const).map((m) => (
+            <button type="button" key={m} class="choice" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}>{m === 'classic' ? t('modeClassic') : t('modePowerful')}</button>
+          ))}
+        </div>
+        {mode === 'powerful' && <span class="note">{t('modeHint')}</span>}
       </div>
       <div class="field">
         <span class="label">{t('playTo')}</span>

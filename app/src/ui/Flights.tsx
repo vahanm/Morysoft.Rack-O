@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { RMark } from './common';
+import { RMark, Star } from './common';
 
 /** A point on screen (the centre of a card) and how the card looks there. */
 export interface Spot { x: number; y: number; scale?: number; rotate?: number }
@@ -67,7 +67,7 @@ function Flyer({ f }: { f: Flight }) {
   return (
     <div ref={outer} class="flyer" style={{ left: `${f.to.x}px`, top: `${f.to.y}px` }}>
       <div ref={inner} class="flip" style={f.look === 'back' && !f.flip ? { transform: 'rotateY(180deg)' } : undefined}>
-        <span class={'pc front ' + (f.look === 'new' ? 'new' : 'face')}><b>{f.value ?? ''}</b><small>{f.value ?? ''}</small></span>
+        <span class={'pc front ' + (f.look === 'new' ? 'new' : 'face') + (f.value && f.value > 100 ? ' joker' : '')}><CardMarks value={f.value ?? null} /></span>
         <span class="pc back rear"><RMark /></span>
       </div>
     </div>
@@ -76,7 +76,13 @@ function Flyer({ f }: { f: Flight }) {
 
 /** An open card: the number in the top left corner (still readable under a card lying on it) and small at the bottom right. */
 export function CardFace({ value, look = 'face', label, class: cls = '' }: { value: number; look?: 'face' | 'new'; label?: string; class?: string }) {
-  return <span class={`pc ${look} ${cls}`} role="img" aria-label={label ?? String(value)}><b>{value}</b><small>{value}</small></span>;
+  return <span class={`pc ${look} ${cls}` + (value > 100 ? ' joker' : '')} role="img" aria-label={label ?? String(value)}><CardMarks value={value} /></span>;
+}
+
+/** The corners of an open card: its number, or the Joker's star (Powerful mode) with a large star in the middle. */
+function CardMarks({ value }: { value: number | null }) {
+  if (value !== null && value > 100) return <><b><Star /></b><Star class="mid" /><small><Star /></small></>;
+  return <><b>{value ?? ''}</b><small>{value ?? ''}</small></>;
 }
 
 export function CardBack({ label, class: cls = '' }: { label?: string; class?: string }) {

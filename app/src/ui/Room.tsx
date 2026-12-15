@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
 import { errorText, t } from '../core/messages';
-import { along, runLength } from '../core/rack';
+import { along, runLength, valuesOf } from '../core/rack';
 import { ME, OFFLINE, offlineGame } from '../core/offline';
 import { feedback, prefs } from '../core/prefs';
 import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
@@ -13,6 +13,7 @@ import type { RoomState, RoundView, Seat, TableView } from '../core/types';
 import { BotMark, EndGameSheet, PlayWithBots } from './Bots';
 import { Avatar, ErrorBox, Icon, RMark, Sheet } from './common';
 import { CardBack, CardFace, Flights, fly, spotOf, type FlightSpec } from './Flights';
+import { isPowerful, LookSheet, PileSheet, PowerBar, powerMode, ShopButton, ShopSheet, TakeSheet, useShopOnRoundOver } from './Powers';
 import { QrCode } from './Qr';
 import { Rack } from './Rack';
 
@@ -57,6 +58,7 @@ export function Room({ code }: { code: string }) {
           <h1>{tbl.room.name}</h1>
           <span class="small">
             {offline && offlineGame.value ? `${t('botsSubtitle', { level: t(offlineGame.value.setup.level) })} · ` : ''}
+            {isPowerful(tbl) ? `${t('modePowerful')} · ` : ''}
             {targetText(tbl.room.target_score)}{round ? ` · ${t('round')} ${round.number}` : ''}
           </span>
         </div>
@@ -73,6 +75,10 @@ export function Room({ code }: { code: string }) {
       {sheet.value === 'every-rack' && round && <EveryRackSheet tbl={tbl} round={round} me={me} />}
       {sheet.value === 'leave' && <LeaveSheet code={tbl.room.code} />}
       {sheet.value === 'end-game' && <EndGameSheet />}
+      {sheet.value === 'shop' && isPowerful(tbl) && <ShopSheet tbl={tbl} />}
+      {sheet.value === 'pile' && round && <PileSheet round={round} />}
+      {sheet.value === 'take' && round && <TakeSheet tbl={tbl} round={round} me={me} />}
+      {sheet.value === 'look' && round && <LookSheet tbl={tbl} round={round} />}
     </main>
   );
 }
@@ -100,6 +106,7 @@ function Lobby({ tbl, me }: { tbl: TableView; me: string }) {
       </div>
       <button type="button" class="btn" onClick={share}><Icon name="share" />{copied ? t('copied') : t('shareLink')}</button>
       <SeatList tbl={tbl} me={me} free={free} />
+      {isPowerful(tbl) && <ShopButton />}
       <span class="spacer" />
       {organizer
         ? <button type="button" class="btn primary" disabled={busy.value || tbl.seats.length < 2} onClick={() => act(() => play.deal(tbl.room.code))}>{t('deal')}</button>
@@ -163,7 +170,8 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const canDraw = myTurn && !round.has_drawn && (round.deck_count > 0 || (round.discards?.length ?? 2) > 1);
   const touch = prefs.value.tapTwice;
   const code = tbl.room.code;
-  useEffect(() => setSelected(null), [round.move_no]);
+  useEffect(() => { setSelected(null); powerMode.value = null; }, [round.move_no]);
+  const mode = myTurn ? powerMode.value : null;
   useEffect(() => { if (just === null) return; const id = setTimeout(() => setJust(null), 2500); return () => clearTimeout(id); }, [just]);
 
   const spots = () => ({ deck: spotOf(deckRef.current), pile: spotOf(pileRef.current), drawn: spotOf(drawnRef.current) });
@@ -172,7 +180,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     const tile = rackRef.current?.querySelector(`[data-slot="${slot}"] .tile`);
     if (!tile) return null;
     const r = tile.getBoundingClientRect();
-    return { x: r.left + (r.width - 46) * along(v, round.deck_size) + 23, y: r.top + r.height / 2, scale: 0.5 };
+    return { x: r.left + (r.width - 46) * along(Math.min(v, round.deck_size), round.deck_size) + 23, y: r.top + r.height / 2, scale: 0.5 };
   };
   // A side of the screen at a player's chip: their cards come in from there and go out there.
   const side = (uid: string) => {
@@ -203,7 +211,20 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     void run([s.drawn && s.pile && { from: s.drawn, to: s.pile, look: 'new', value: drawn, ms: 320 }],
       { hideDrawn: true, pileTop: round.discard_top ?? 'none' }, () => play.move(code, round.move_no, { type: 'discard' })).then((ok) => ok && feedback.place());
   };
+  // A powerup that waits for rows (Powers.tsx): Shift takes two, From the discards and Take a card one.
+  const powerRow = (slot: number) => {
+    if (!mode || busy.value || !my) return;
+    if (mode.kind === 'shift' && mode.first === null) { powerMode.value = { kind: 'shift', first: slot }; return; }
+    if (mode.kind === 'shift' && mode.first === slot) { powerMode.value = { kind: 'shift', first: null }; return; }
+    if (touch && selected !== slot) { setSelected(slot); return; }
+    const m = mode.kind === 'shift' ? { type: 'shift' as const, slot: mode.first!, slot2: slot }
+      : mode.kind === 'pile' ? { type: 'pile' as const, index: mode.index, slot }
+      : { type: 'take' as const, target: mode.target, slot, slot2: mode.slot2 };
+    powerMode.value = null;
+    void act(() => play.move(code, round.move_no, m)).then((ok) => { if (ok) { setJust(slot); feedback.place(); } });
+  };
   const swap = (slot: number) => {
+    if (mode) { powerRow(slot); return; }
     if (!myTurn || busy.value || (drawn === null && !canTake) || !my) return;
     if (touch && selected !== slot) { setSelected(slot); return; }
     const s = spots();
@@ -225,6 +246,8 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
     prev.current = round;
     const lm = round.last_move;
     if (p === round || p.number !== round.number || round.move_no !== p.move_no + 1 || !lm || lm.uid === me) return;
+    // Powerful moves change racks without a card on the table to follow: no flight.
+    if (lm.type !== 'draw' && lm.type !== 'discard' && lm.type !== 'swap') return;
     const s = spots();
     if (!s.deck || !s.pile || !s.drawn) return;
     const known = round.drawn !== undefined || p.drawn !== undefined;
@@ -288,8 +311,13 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   // Cards in the discard pile: the deck's cards that are in no rack, not in the deck and not drawn.
   const inPile = round.discards?.length ?? Math.max(0, round.deck_size - round.deck_count - 10 * players - (round.has_drawn ? 1 : 0));
   const showMine = drawn !== null && !hold?.hideDrawn;
+  const peek = isPowerful(tbl) && deckCount > 0 && typeof my?.peek === 'number' ? my.peek : null;
   const showOther = !myTurn && round.has_drawn && !hold?.hideOther;
-  const hint = myTurn
+  const hint = mode
+    ? (mode.kind === 'shift' ? (mode.first === null ? t('hintShift1') : t('hintShift2'))
+      : mode.kind === 'pile' ? t('hintPile', { n: mode.card > 100 ? t('joker') : mode.card })
+      : t('hintTake', { name: nameOf(tbl, mode.target, me) }))
+    : myTurn
     ? (drawn !== null ? (selected !== null ? t('hintConfirm') : t('hintDrawnN', { n: drawn }))
       : selected !== null ? t('hintConfirm') : round.discard_top !== null ? t('hintStart', { n: round.discard_top }) : t('hintStartEmpty'))
     : round.has_drawn ? t('theyDrew', { name: turnName }) + '.'
@@ -310,10 +338,11 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         <div class="stack deck-stack">
           <Under n={deckCount > 14 ? 2 : deckCount > 1 ? 1 : 0} look="back" />
           <button type="button" ref={deckRef} class={'pc back top' + (canDraw ? ' can' : '') + (deckCount === 0 ? ' gone' : '')}
-            disabled={!canDraw || busy.value} aria-label={t('deckCards', { n: round.deck_count }) + (canDraw ? `, ${t('draw')}` : '')} onClick={draw}>
+            disabled={!canDraw || busy.value} aria-label={t('deckCards', { n: round.deck_count }) + (peek !== null ? `, ${t('peekTop', { n: peek })}` : '') + (canDraw ? `, ${t('draw')}` : '')} onClick={draw}>
             <RMark />
+            {peek !== null && <span class={'peek-face' + (peek > 100 ? ' joker' : '')} aria-hidden="true"><b>{peek > 100 ? '★' : peek}</b><Icon name="eye" /></span>}
           </button>
-          <span class="cap">{t('deckLeft', { n: deckCount })}</span>
+          <span class={'cap' + (peek !== null ? ' peek' : '')}>{t('deckLeft', { n: deckCount })}</span>
         </div>
         <div class="stack pile-stack">
           <Under n={pileTop === 'none' ? Math.min(2, inPile - 1) : inPile > 4 ? 2 : inPile > 1 ? 1 : 0} look="face" />
@@ -331,14 +360,17 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
         </div>
         <div class={'table-hint' + (myTurn ? ' mine' : '')}>
           <span aria-live="polite">{hint}</span>
-          {drawn !== null && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
+          {drawn !== null && !mode && <button type="button" class="btn" disabled={busy.value} onClick={discard}>{t('discardIt')}</button>}
+          {mode && <button type="button" class="btn" onClick={() => { powerMode.value = null; setSelected(null); }}>{t('cancel')}</button>}
         </div>
       </div>
       <div ref={rackRef} class="rack-area">
         {code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
-        {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} selected={selected} hidden={hold?.slot ?? null}
-          onSlot={myTurn && (drawn !== null || canTake) && !busy.value ? swap : undefined} />}
+        {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just}
+          selected={mode?.kind === 'shift' && mode.first !== null && selected === null ? mode.first : selected} hidden={hold?.slot ?? null}
+          onSlot={myTurn && (drawn !== null || canTake || mode) && !busy.value ? swap : undefined} />}
+        {my && isPowerful(tbl) && round.status === 'playing' && <PowerBar round={round} code={code} drawn={drawn} myTurn={myTurn} />}
       </div>
       <Flights />
     </div>
@@ -384,6 +416,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   // Online, anyone may deal the next round, after 5 s on this screen so everyone sees the result first.
   const online = tbl.room.code !== OFFLINE;
   const [locked, setLocked] = useState(online);
+  useShopOnRoundOver(tbl, round, isPowerful(tbl) && !matchWinner && tbl.seats.some((s) => s.uid === me));
   useEffect(() => {
     if (!online) return;
     setLocked(true);
@@ -466,6 +499,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         </p>
       )}
       <span class="spacer" />
+      {isPowerful(tbl) && !matchWinner && <ShopButton />}
       {matchWinner
         ? <button type="button" class="btn primary" onClick={() => setShowMatch(true)}>{t('matchResult')}</button>
         : <button type="button" class="btn primary" disabled={busy.value || locked} onClick={() => act(() => play.deal(tbl.room.code))}>{t('dealNext')}</button>}
@@ -516,7 +550,7 @@ function RackStrip({ tbl, round, me, fallback }: { tbl: TableView; round: RoundV
     <div class="rack-strip-wrap">
       <div class="rack-strip racks" ref={strip} role="region" aria-label={t('everyRack')} tabIndex={0}>
         {racks.map((r) => {
-          const n = runLength(r.cards);
+          const n = runLength(valuesOf(r.cards, round.deck_size));
           return (
             <section key={r.uid} class={r.uid === round.winner ? 'winner' : r.uid === me ? 'mine' : ''}>
               <header>
@@ -548,7 +582,7 @@ function EveryRackSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; 
             <header>
               <strong>{nameOf(tbl, uid, me)}</strong>
               <span class="num" style={{ fontSize: '20px', fontWeight: 700 }}>{p.score ?? 0}</span>
-              <span class="small">{runLength(p.rack) === 10 ? t('complete') : t('inOrder', { n: runLength(p.rack) })}</span>
+              <span class="small">{runLength(valuesOf(p.rack, round.deck_size)) === 10 ? t('complete') : t('inOrder', { n: runLength(valuesOf(p.rack, round.deck_size)) })}</span>
             </header>
             <Rack cards={p.rack} deckSize={round.deck_size} small signs={false} />
           </section>

@@ -6,7 +6,9 @@
 declare(strict_types=1);
 
 use function Rungly\Rules\apply_move;
+use function Rungly\Rules\clean_cart;
 use function Rungly\Rules\deal;
+use function Rungly\Rules\look;
 use function Rungly\Rules\end_round as rules_end_round;
 use function Rungly\Rules\match_winner;
 use function Rungly\Rules\round_scores;
@@ -14,6 +16,9 @@ use function Rungly\Rules\round_scores;
 // Crockford base32 (no I, L, O, U): room codes are easy to read aloud and type.
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const CODE_LENGTH = 12;
+const MODES = ['classic', 'powerful'];
+// Moves that end a turn (rules.php TURN_ENDS), as SQL.
+const TURN_TYPES_SQL = "('swap', 'discard', 'shift', 'pile', 'take')";
 const SETTINGS = [
     'show_deck' => false,
     'show_drawn' => true,
@@ -257,10 +262,14 @@ function round_in_play(array $room): bool
 }
 
 // target_score 0: the match is one round (match_winner with target 0 is the round's highest total).
-// {name?, max_players?, target_score?, show_deck?, show_drawn?, show_discards?, show_racks?, show_scores?}
+// {name?, max_players?, target_score?, mode?, show_deck?, show_drawn?, show_discards?, show_racks?, show_scores?}
 function create_room(string $uid, array $input): array
 {
     $name = clean_text($input['name'] ?? 'Game', 60, 'bad_name');
+    $mode = $input['mode'] ?? 'classic';
+    if (!in_array($mode, MODES, true)) {
+        throw new ApiError(400, 'bad_request');
+    }
     $maxPlayers = input_int($input, 'max_players', 4, 2, 4);
     $target = input_int($input, 'target_score', 500, 0, 2000);
     if ($target > 0 && $target < 100) {
@@ -270,13 +279,13 @@ function create_room(string $uid, array $input): array
     foreach (SETTINGS as $key => $default) {
         $settings[$key] = input_bool($input, $key, $default) ? 1 : 0;
     }
-    $roomId = transaction(function () use ($uid, $name, $maxPlayers, $target, $settings): int {
+    $roomId = transaction(function () use ($uid, $name, $maxPlayers, $target, $settings, $mode): int {
         for ($try = 1; ; $try++) {
             try {
                 q('INSERT INTO rooms (code, name, organizer_uid, max_players, show_deck, show_drawn, show_discards,
-                    show_racks, show_scores, target_score, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+                    show_racks, show_scores, target_score, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
                     new_room_code(), $name, $uid, $maxPlayers, $settings['show_deck'], $settings['show_drawn'],
-                    $settings['show_discards'], $settings['show_racks'], $settings['show_scores'], $target, utc_now(),
+                    $settings['show_discards'], $settings['show_racks'], $settings['show_scores'], $target, $mode, utc_now(),
                 ]);
                 break;
             } catch (PDOException $e) {
@@ -384,7 +393,56 @@ function room_detail(string $uid, array $input): array
     require_member($room, $uid, false);
     // The app reads room.php when it opens a room: a good moment to repair a live view that failed to send.
     republish_if_behind($room);
-    return room_state((int) $room['id'], $uid) + ['history' => room_history((int) $room['id'])];
+    return room_state((int) $room['id'], $uid) + ['history' => room_history((int) $room['id'])] + cart_view($room, $uid);
+}
+
+// Powerful rooms: the player's picks in the shop ({cart}); nothing for a classic room.
+function cart_view(array $room, string $uid): array
+{
+    if ($room['mode'] !== 'powerful') {
+        return [];
+    }
+    $row = one('SELECT cart FROM room_players WHERE room_id = ? AND uid = ?', [(int) $room['id'], $uid]);
+    $cart = $row === null || $row['cart'] === null ? [] : (json_decode($row['cart'], true) ?: []);
+    try {
+        $cart = clean_cart($cart, (bool) $room['show_racks']);
+    } catch (Rungly\Rules\RuleError $e) {
+        $cart = clean_cart([]);
+    }
+    return ['cart' => $cart];
+}
+
+// {code, cart}: the player's powerup picks in a Powerful room, bought when the next round is dealt and kept for the
+// rounds after. Any time; a round in play keeps what was bought for it.
+function set_cart(string $uid, array $input): array
+{
+    $room = find_room(input_code($input));
+    require_member($room, $uid);
+    if ($room['mode'] !== 'powerful') {
+        throw new ApiError(409, 'not_powerful');
+    }
+    $cart = clean_cart($input['cart'] ?? null, (bool) $room['show_racks']);
+    q('UPDATE room_players SET cart = ? WHERE room_id = ? AND uid = ?', [json_encode($cart), (int) $room['id'], $uid]);
+    return ['cart' => $cart];
+}
+
+// {code}: Look (Powerful mode): every other rack in the round in play, once. Not a move: the move number and the
+// live views stay as they are, so nobody's next move goes stale.
+function look_racks(string $uid, array $input): array
+{
+    $code = input_code($input);
+    return transaction(function () use ($uid, $code): array {
+        $room = find_room($code, true);
+        require_member($room, $uid);
+        $row = latest_round($room);
+        if ($row === null || $row['status'] !== 'playing') {
+            throw new ApiError(409, 'no_round');
+        }
+        $round = load_round((int) $row['id'], true);
+        [$next, $racks] = look($round, $uid);
+        q('UPDATE round_hands SET powers = ? WHERE round_id = ? AND uid = ?', [json_encode($next['powers'][$uid]), (int) $row['id'], $uid]);
+        return ['racks' => $racks, 'powers' => $next['powers'][$uid]];
+    });
 }
 
 // What the player sees: the table (everyone in the room) and their own hand (live.php).
@@ -432,10 +490,14 @@ function load_round(int $roundId, bool $lock = false): array
 {
     $row = one('SELECT * FROM rounds WHERE id = ?' . ($lock ? for_update() : ''), [$roundId]);
     $racks = [];
-    foreach (rows('SELECT uid, cards FROM round_hands WHERE round_id = ? ORDER BY seat', [$roundId]) as $hand) {
+    $powers = [];
+    $moved = [];
+    foreach (rows('SELECT uid, cards, powers, moved FROM round_hands WHERE round_id = ? ORDER BY seat', [$roundId]) as $hand) {
         $racks[$hand['uid']] = json_decode($hand['cards'], true);
+        $powers[$hand['uid']] = $hand['powers'] === null ? [] : json_decode($hand['powers'], true);
+        $moved[$hand['uid']] = (bool) $hand['moved'];
     }
-    return [
+    $round = [
         'players' => array_keys($racks),
         'seed' => (int) $row['seed'],
         'status' => $row['status'],
@@ -448,18 +510,31 @@ function load_round(int $roundId, bool $lock = false): array
         'winner' => $row['winner_uid'],
         'row' => $row,
     ];
+    if ($row['mode'] === 'powerful') {
+        $round['powers'] = $powers;
+        $round['moved'] = $moved;
+        $round['redrawn'] = (bool) $row['redrawn'];
+    }
+    return $round;
 }
 
+// Saves the round row and the racks of $uids (every hand's powerups too, in a Powerful round).
 function save_round(array $round, array $uids): void
 {
     $over = $round['status'] !== 'playing';
-    q('UPDATE rounds SET status = ?, turn_uid = ?, move_no = ?, deck = ?, discards = ?, drawn = ?, winner_uid = ?, ended_at = ?
-        WHERE id = ?', [
+    q('UPDATE rounds SET status = ?, turn_uid = ?, move_no = ?, deck = ?, discards = ?, drawn = ?, winner_uid = ?, ended_at = ?,
+        redrawn = ? WHERE id = ?', [
         $round['status'], $round['turn'], $round['move_no'], json_encode($round['deck']), json_encode($round['discards']),
-        $round['drawn'], $round['winner'], $over ? utc_now() : null, (int) $round['row']['id'],
+        $round['drawn'], $round['winner'], $over ? utc_now() : null, empty($round['redrawn']) ? 0 : 1, (int) $round['row']['id'],
     ]);
     foreach ($uids as $uid) {
         q('UPDATE round_hands SET cards = ? WHERE round_id = ? AND uid = ?', [json_encode($round['racks'][$uid]), (int) $round['row']['id'], $uid]);
+    }
+    if (isset($round['powers'])) {
+        foreach ($round['players'] as $uid) {
+            q('UPDATE round_hands SET powers = ?, moved = ? WHERE round_id = ? AND uid = ?',
+                [json_encode($round['powers'][$uid]), empty($round['moved'][$uid]) ? 0 : 1, (int) $round['row']['id'], $uid]);
+        }
     }
 }
 
@@ -500,7 +575,8 @@ function first_player(array $room, array $members): string
     if ($last !== null) {
         $anchor = $last['winner_uid'];
         if ($anchor === null) {
-            $first = one('SELECT uid FROM moves WHERE round_id = ? AND move_no = 1', [(int) $last['id']]);
+            $first = one("SELECT uid FROM moves WHERE round_id = ? AND type IN ('draw', 'swap', 'discard', 'shift', 'pile', 'take')
+                ORDER BY move_no LIMIT 1", [(int) $last['id']]);
             $anchor = $first['uid'] ?? null;
         }
     }
@@ -549,16 +625,25 @@ function start_round(string $uid, array $input): array
         }
         $number = (int) one('SELECT COALESCE(MAX(number), 0) + 1 AS n FROM rounds WHERE match_id = ?', [$matchId])['n'];
         $seed = random_int(1, 0xFFFFFFFF);
-        $round = deal(array_column($members, 'uid'), $seed, first_player($room, $members));
+        // Powerful: each player's picks are bought for this round (a cart that no longer checks out buys nothing).
+        $powers = null;
+        if ($room['mode'] === 'powerful') {
+            $powers = [];
+            foreach ($members as $member) {
+                $powers[$member['uid']] = cart_view($room, $member['uid'])['cart'];
+            }
+        }
+        $round = deal(array_column($members, 'uid'), $seed, first_player($room, $members), $powers);
         q('INSERT INTO rounds (match_id, room_id, number, players, deck_size, seed, status, turn_uid, move_no, deck, discards,
-            drawn, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, ?)', [
+            drawn, mode, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, NULL, ?, ?)', [
             $matchId, $roomId, $number, count($members), 20 + 10 * count($members), $seed, 'playing', $round['turn'],
-            json_encode($round['deck']), json_encode($round['discards']), utc_now(),
+            json_encode($round['deck']), json_encode($round['discards']), $room['mode'], utc_now(),
         ]);
         $roundId = (int) db()->lastInsertId();
         foreach ($members as $member) {
-            q('INSERT INTO round_hands (round_id, uid, seat, cards) VALUES (?, ?, ?, ?)',
-                [$roundId, $member['uid'], (int) $member['seat'], json_encode($round['racks'][$member['uid']])]);
+            q('INSERT INTO round_hands (round_id, uid, seat, cards, powers) VALUES (?, ?, ?, ?, ?)',
+                [$roundId, $member['uid'], (int) $member['seat'], json_encode($round['racks'][$member['uid']]),
+                $powers === null ? null : json_encode($round['powers'][$member['uid']])]);
         }
         q('UPDATE rooms SET current_round_id = ? WHERE id = ?', [$roundId, $roomId]);
         $events = [['turn', [$round['turn']], []], ['round_start', array_column($members, 'uid'), []]];
@@ -578,7 +663,8 @@ function make_move(string $uid, array $input): array
     if (!is_int($seen)) {
         throw new ApiError(400, 'bad_request');
     }
-    $move = ['type' => $input['type'] ?? null, 'source' => $input['source'] ?? null, 'slot' => $input['slot'] ?? null];
+    $move = ['type' => $input['type'] ?? null, 'source' => $input['source'] ?? null, 'slot' => $input['slot'] ?? null,
+        'slot2' => $input['slot2'] ?? null, 'index' => $input['index'] ?? null, 'target' => $input['target'] ?? null];
     $events = [];
     $roomId = transaction(function () use ($uid, $code, $seen, $move, &$events): int {
         $room = find_room($code, true);
@@ -593,7 +679,7 @@ function make_move(string $uid, array $input): array
         }
         [$next, $record] = apply_move($round, $uid, $move);
         $next['row'] = $round['row'];
-        save_round($next, $record['type'] === 'swap' ? [$uid] : []);
+        save_round($next, $record['type'] === 'draw' || $record['type'] === 'discard' || $record['type'] === 'redraw' ? [] : $next['players']);
         q('INSERT INTO moves (round_id, move_no, uid, type, source, slot, card_in, card_out, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             (int) $row['id'], $record['move_no'], $uid, $record['type'], $record['source'], $record['slot'],
             $record['card_in'], $record['card_out'], utc_now(),

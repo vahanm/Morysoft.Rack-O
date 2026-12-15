@@ -14,6 +14,10 @@
 //   racks     uid => 10 cards, left to right
 //   move_no   moves made so far
 //   winner    uid or null
+// A Powerful round (docs/game-rules.md, Powerful mode) also has:
+//   powers    uid => powerups left this round (POWERS keys: 0 or 1 for the all-round ones, a count for the others)
+//   moved     uid => true once the player has drawn or ended a turn this round
+//   redrawn   true when the player whose turn it is has used Second draw this turn
 declare(strict_types=1);
 
 namespace Rungly\Rules;
@@ -24,6 +28,15 @@ const MAX_PLAYERS = 4;
 // A rack scoring more than this ends the round: a full ordered rack with 3-4 players, a full ordered rack with a
 // run of 3 or more with 2 players (game-rules.md).
 const WIN_ABOVE = 50;
+// Powerful mode: two Jokers, card numbers above any deck's numbers (they fit the database's card columns).
+const JOKERS = [101, 102];
+// Powerups and their prices in power points; a player has POWER_BUDGET of them every round.
+const POWERS = ['peek' => 4, 'second' => 5, 'shuffle' => 1, 'redeal' => 1, 'shift' => 3, 'pile' => 3, 'take' => 3, 'look' => 2];
+// These work all round: bought once or not at all. The others are counts, one use each.
+const ROUND_POWERS = ['peek', 'second'];
+const POWER_BUDGET = 10;
+// Moves that end a turn.
+const TURN_ENDS = ['swap', 'discard', 'shift', 'pile', 'take'];
 
 // A move the rules refuse. reason is a short code the API returns and the app translates.
 final class RuleError extends \DomainException
@@ -36,6 +49,45 @@ final class RuleError extends \DomainException
         parent::__construct($message !== '' ? $message : $reason);
         $this->reason = $reason;
     }
+}
+
+function is_joker(int $card): bool
+{
+    return $card > 100;
+}
+
+// A shop cart, checked: only known powerups, whole numbers, the all-round ones 0 or 1, at most POWER_BUDGET in all.
+// $noLook drops Look (rooms that show every rack). Returns the cart with every key.
+function clean_cart($cart, bool $noLook = false): array
+{
+    if (!is_array($cart)) {
+        throw new RuleError('bad_cart');
+    }
+    $clean = [];
+    $cost = 0;
+    foreach (POWERS as $key => $price) {
+        $n = $cart[$key] ?? 0;
+        if (is_bool($n)) {
+            $n = $n ? 1 : 0;
+        }
+        if (!is_int($n) || $n < 0 || $n > POWER_BUDGET || (in_array($key, ROUND_POWERS, true) && $n > 1)) {
+            throw new RuleError('bad_cart');
+        }
+        if ($key === 'look' && $noLook) {
+            $n = 0;
+        }
+        $clean[$key] = $n;
+        $cost += $n * $price;
+    }
+    foreach (array_keys($cart) as $key) {
+        if (!array_key_exists($key, POWERS)) {
+            throw new RuleError('bad_cart');
+        }
+    }
+    if ($cost > POWER_BUDGET) {
+        throw new RuleError('bad_cart');
+    }
+    return $clean;
 }
 
 // Cards 1 to 20 + 10 per player: 40, 50 or 60.
@@ -78,7 +130,8 @@ function shuffle_cards(array $cards, int $seed): array
 
 // A new round: shuffle, 10 cards to each player in seat order, one card starts the discards, the rest is the deck.
 // $first plays first (the player whose turn it was in the last round); the first seat when null.
-function deal(array $players, int $seed, ?string $first = null): array
+// $powers (Powerful mode): uid => clean_cart; the deck gets the Jokers.
+function deal(array $players, int $seed, ?string $first = null, ?array $powers = null): array
 {
     $players = array_values($players);
     $size = deck_size(count($players));
@@ -93,13 +146,13 @@ function deal(array $players, int $seed, ?string $first = null): array
     if ($first !== null && !in_array($first, $players, true)) {
         throw new RuleError('bad_player', 'The first player must be in the round.');
     }
-    $cards = shuffle_cards(range(1, $size), $seed);
+    $cards = shuffle_cards($powers === null ? range(1, $size) : array_merge(range(1, $size), JOKERS), $seed);
     $racks = [];
     foreach ($players as $uid) {
         $racks[$uid] = array_splice($cards, 0, RACK_SIZE);
     }
     $discards = array_splice($cards, 0, 1);
-    return [
+    $round = [
         'players' => $players,
         'seed' => $seed,
         'status' => 'playing',
@@ -111,6 +164,67 @@ function deal(array $players, int $seed, ?string $first = null): array
         'move_no' => 0,
         'winner' => null,
     ];
+    if ($powers !== null) {
+        $round['powers'] = [];
+        $round['moved'] = [];
+        foreach ($players as $uid) {
+            $round['powers'][$uid] = clean_cart($powers[$uid] ?? []);
+            $round['moved'][$uid] = false;
+        }
+        $round['redrawn'] = false;
+    }
+    return $round;
+}
+
+function is_powerful(array $round): bool
+{
+    return isset($round['powers']);
+}
+
+// Uses one of the player's powerups (an all-round one stays); refused when they have none left.
+function use_power(array $round, string $uid, string $key): array
+{
+    $left = $round['powers'][$uid][$key] ?? 0;
+    if ($left < 1) {
+        throw new RuleError('no_power');
+    }
+    if (!in_array($key, ROUND_POWERS, true)) {
+        $round['powers'][$uid][$key] = $left - 1;
+    }
+    return $round;
+}
+
+function check_slot($slot): int
+{
+    if (!is_int($slot) || $slot < 0 || $slot >= RACK_SIZE) {
+        throw new RuleError('bad_slot');
+    }
+    return $slot;
+}
+
+// A won round when $uid's rack now wins.
+function check_win(array $round, string $uid): array
+{
+    if ($round['status'] === 'playing' && score($round['racks'][$uid], count($round['players'])) > WIN_ABOVE) {
+        $round['status'] = 'won';
+        $round['winner'] = $uid;
+    }
+    return $round;
+}
+
+// Powerful mode, Look: every other rack, once (not a move: nothing else changes). [the new round, uid => cards].
+function look(array $round, string $uid): array
+{
+    if ($round['status'] !== 'playing') {
+        throw new RuleError('round_over');
+    }
+    if (!isset($round['racks'][$uid])) {
+        throw new RuleError('not_in_round');
+    }
+    $round = use_power($round, $uid, 'look');
+    $racks = $round['racks'];
+    unset($racks[$uid]);
+    return [$round, $racks];
 }
 
 // The player after $uid in seat order.
@@ -130,7 +244,15 @@ function next_player(array $round, string $uid): string
 //   ['type' => 'swap', 'source' => 'drawn', 'slot' => n]    the drawn card into the rack, the rack card to the discards
 //   ['type' => 'swap', 'source' => 'discard', 'slot' => n]  the top discard into the rack (only before drawing)
 //   ['type' => 'discard']                               the drawn card to the discards
-// A swap or a discard ends the turn. A swap that completes a winning rack ends the round in the same move.
+// Powerful mode (each uses a powerup, use_power):
+//   ['type' => 'redraw']                                Second draw: the drawn card to the discards, draw again
+//   ['type' => 'shuffle'] / ['type' => 'redeal']        before the player's first move: their rack in a new order /
+//                                                       their rack under the deck and 10 new cards from the top
+//   ['type' => 'shift', 'slot' => a, 'slot2' => b]      two cards of the rack trade places
+//   ['type' => 'pile', 'index' => i, 'slot' => n]       the discard i from the top into the rack, the rack card on top
+//   ['type' => 'take', 'target' => uid, 'slot' => mine, 'slot2' => theirs]   a card of mine and one of theirs trade
+// A swap, a discard, a shift, a pile or a take ends the turn. A move that completes a winning rack ends the round in
+// the same move.
 function apply_move(array $round, string $uid, array $move): array
 {
     if ($round['status'] !== 'playing') {
@@ -144,6 +266,16 @@ function apply_move(array $round, string $uid, array $move): array
     }
     $type = $move['type'] ?? null;
     $record = ['uid' => $uid, 'type' => $type, 'source' => null, 'slot' => null, 'card_in' => null, 'card_out' => null];
+    $powerful = is_powerful($round);
+    if (!$powerful && !in_array($type, ['draw', 'swap', 'discard'], true)) {
+        throw new RuleError('bad_move');
+    }
+    if (in_array($type, ['shuffle', 'redeal', 'shift', 'pile', 'take'], true) && $round['drawn'] !== null) {
+        throw new RuleError('already_drawn', 'Place or discard the drawn card first.');
+    }
+    if (in_array($type, ['shuffle', 'redeal'], true) && !empty($round['moved'][$uid])) {
+        throw new RuleError('already_moved');
+    }
 
     if ($type === 'draw') {
         if ($round['drawn'] !== null) {
@@ -161,10 +293,7 @@ function apply_move(array $round, string $uid, array $move): array
         }
         $record['card_in'] = $round['drawn'];
     } elseif ($type === 'swap') {
-        $slot = $move['slot'] ?? null;
-        if (!is_int($slot) || $slot < 0 || $slot >= RACK_SIZE) {
-            throw new RuleError('bad_slot');
-        }
+        $slot = check_slot($move['slot'] ?? null);
         $source = $move['source'] ?? null;
         if ($source === 'drawn') {
             if ($round['drawn'] === null) {
@@ -190,10 +319,7 @@ function apply_move(array $round, string $uid, array $move): array
         $record['slot'] = $slot;
         $record['card_in'] = $card;
         $record['card_out'] = $out;
-        if (score($round['racks'][$uid], count($round['players'])) > WIN_ABOVE) {
-            $round['status'] = 'won';
-            $round['winner'] = $uid;
-        }
+        $round = check_win($round, $uid);
     } elseif ($type === 'discard') {
         if ($round['drawn'] === null) {
             throw new RuleError('nothing_drawn');
@@ -201,15 +327,94 @@ function apply_move(array $round, string $uid, array $move): array
         $record['card_out'] = $round['drawn'];
         array_unshift($round['discards'], $round['drawn']);
         $round['drawn'] = null;
+    } elseif ($type === 'redraw') {
+        if ($round['drawn'] === null) {
+            throw new RuleError('nothing_drawn');
+        }
+        if (!empty($round['redrawn'])) {
+            throw new RuleError('no_power');
+        }
+        if (!$round['deck']) {
+            throw new RuleError('nothing_to_draw');
+        }
+        $round = use_power($round, $uid, 'second');
+        array_unshift($round['discards'], $round['drawn']);
+        $record['card_out'] = $round['drawn'];
+        $round['drawn'] = array_shift($round['deck']);
+        $record['card_in'] = $round['drawn'];
+        $record['source'] = 'deck';
+        $round['redrawn'] = true;
+    } elseif ($type === 'shuffle') {
+        $round = use_power($round, $uid, 'shuffle');
+        $round['racks'][$uid] = shuffle_cards($round['racks'][$uid], next_random(($round['seed'] + 7919 * ($round['move_no'] + 1)) & 0xFFFFFFFF));
+        $round = check_win($round, $uid);
+    } elseif ($type === 'redeal') {
+        if (count($round['deck']) < RACK_SIZE) {
+            throw new RuleError('deck_too_small');
+        }
+        $round = use_power($round, $uid, 'redeal');
+        $old = $round['racks'][$uid];
+        $round['racks'][$uid] = array_splice($round['deck'], 0, RACK_SIZE);
+        $round['deck'] = array_merge($round['deck'], $old);
+        $round = check_win($round, $uid);
+    } elseif ($type === 'shift') {
+        $a = check_slot($move['slot'] ?? null);
+        $b = check_slot($move['slot2'] ?? null);
+        if ($a === $b) {
+            throw new RuleError('bad_slot');
+        }
+        $round = use_power($round, $uid, 'shift');
+        $rack = $round['racks'][$uid];
+        [$rack[$a], $rack[$b]] = [$rack[$b], $rack[$a]];
+        $round['racks'][$uid] = $rack;
+        $record['slot'] = $a;
+        $round = check_win($round, $uid);
+    } elseif ($type === 'pile') {
+        $slot = check_slot($move['slot'] ?? null);
+        $index = $move['index'] ?? null;
+        if (!is_int($index) || $index < 0 || $index >= count($round['discards'])) {
+            throw new RuleError('no_discard');
+        }
+        $round = use_power($round, $uid, 'pile');
+        $card = $round['discards'][$index];
+        array_splice($round['discards'], $index, 1);
+        $out = $round['racks'][$uid][$slot];
+        $round['racks'][$uid][$slot] = $card;
+        array_unshift($round['discards'], $out);
+        $record['source'] = 'discard';
+        $record['slot'] = $slot;
+        $record['card_in'] = $card;
+        $record['card_out'] = $out;
+        $round = check_win($round, $uid);
+    } elseif ($type === 'take') {
+        $mine = check_slot($move['slot'] ?? null);
+        $theirs = check_slot($move['slot2'] ?? null);
+        $target = $move['target'] ?? null;
+        if (!is_string($target) || $target === $uid || !isset($round['racks'][$target])) {
+            throw new RuleError('bad_player');
+        }
+        $round = use_power($round, $uid, 'take');
+        $card = $round['racks'][$target][$theirs];
+        $round['racks'][$target][$theirs] = $round['racks'][$uid][$mine];
+        $round['racks'][$uid][$mine] = $card;
+        $record['slot'] = $mine;
+        $round = check_win($round, $uid);
+        $round = check_win($round, $target);
     } else {
         throw new RuleError('bad_move');
     }
 
+    if ($powerful && !in_array($type, ['shuffle', 'redeal'], true)) {
+        $round['moved'][$uid] = true;
+    }
     if ($round['status'] === 'won') {
         $round['turn'] = null;
-    } elseif ($type !== 'draw') {
+    } elseif (in_array($type, TURN_ENDS, true)) {
         $round['turn'] = next_player($round, $uid);
         $round = turn_pile_over($round);
+        if ($powerful) {
+            $round['redrawn'] = false;
+        }
     }
     $round['move_no']++;
     $record['move_no'] = $round['move_no'];
@@ -244,14 +449,54 @@ function end_round(array $round): array
 
 // A rack's score (game-rules.md): 5 per card from the left while each is higher than the one before; a bonus only
 // for a full ordered rack, by its longest run of consecutive numbers. Same results as the 2023 PHP score().
+// A Joker counts as the number that scores best (resolve_jokers).
 function score(array $cards, int $players): int
+{
+    return plain_score(resolve_jokers($cards, $players), $players);
+}
+
+// The rack with each Joker replaced by the number (1 to the deck's highest) that gives the best score; on a tie the
+// lowest number. Without Jokers the rack itself.
+function resolve_jokers(array $cards, int $players): array
+{
+    $slots = [];
+    foreach ($cards as $i => $card) {
+        if (is_joker($card)) {
+            $slots[] = $i;
+        }
+    }
+    if (!$slots) {
+        return $cards;
+    }
+    $size = 20 + 10 * $players;
+    $best = null;
+    $bestScore = -1;
+    $try = function (array $rack, int $k) use (&$try, &$best, &$bestScore, $slots, $size, $players): void {
+        if ($k === count($slots)) {
+            $points = plain_score($rack, $players);
+            if ($points > $bestScore) {
+                $bestScore = $points;
+                $best = $rack;
+            }
+            return;
+        }
+        for ($v = 1; $v <= $size; $v++) {
+            $rack[$slots[$k]] = $v;
+            $try($rack, $k + 1);
+        }
+    };
+    $try($cards, 0);
+    return $best;
+}
+
+function plain_score(array $cards, int $players): int
 {
     $last = -1;
     $ordered = 0;
     $longest = 1;
     $run = 1;
     foreach ($cards as $card) {
-        if ($card < $last) {
+        if ($card <= $last) {
             break;
         }
         if ($card === $last + 1) {

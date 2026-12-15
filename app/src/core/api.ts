@@ -1,5 +1,5 @@
 import { auth } from './firebase';
-import type { HistoryView, NotifyEvent, Profile, RoomListItem, RoomState } from './types';
+import type { HistoryView, MoveType, NotifyEvent, Powers, Profile, RoomListItem, RoomState } from './types';
 
 const base = (import.meta.env.VITE_API_BASE ?? './api/v1/').replace(/\/?$/, '/');
 
@@ -35,14 +35,17 @@ export const api = {
   pushRegister: (token: string, lang: string) => call<{ registered: boolean }>('POST', 'push-register.php', { token, lang }),
   pushUnregister: (token: string) => call<{ registered: boolean }>('POST', 'push-unregister.php', { token }),
   rooms: () => call<{ rooms: RoomListItem[] }>('GET', 'rooms.php'),
-  room: (code: string) => call<RoomState & { history: HistoryView }>('GET', `room.php?code=${encodeURIComponent(code)}`),
+  room: (code: string) => call<RoomState & { history: HistoryView; cart?: Powers }>('GET', `room.php?code=${encodeURIComponent(code)}`),
   create: (input: Record<string, unknown>) => call<RoomState>('POST', 'room-create.php', input),
   join: (code: string) => call<RoomState>('POST', 'room-join.php', { code }),
   leave: (code: string) => call<RoomState>('POST', 'room-leave.php', { code }),
   deal: (code: string) => call<RoomState>('POST', 'round-start.php', { code }),
   stop: (code: string) => call<RoomState>('POST', 'round-end.php', { code }),
-  move: (code: string, move_no: number, move: { type: 'draw' | 'swap' | 'discard'; source?: string; slot?: number }) =>
+  move: (code: string, move_no: number, move: { type: MoveType; source?: string; slot?: number; slot2?: number; index?: number; target?: string }) =>
     call<RoomState>('POST', 'move.php', { code, move_no, ...move }),
+  /** Powerful mode: the powerup picks, bought at the next deal; Look at the other racks, once. */
+  cart: (code: string, cart: Partial<Powers>) => call<{ cart: Powers }>('POST', 'cart.php', { code, cart }),
+  look: (code: string) => call<{ racks: Record<string, number[]>; powers: Powers }>('POST', 'look.php', { code }),
   deleteAccount: () => call<{ deleted: boolean }>('POST', 'account-delete.php'),
 };
 

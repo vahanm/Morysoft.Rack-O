@@ -353,3 +353,68 @@ input[role='switch']:checked::after { transform: translateX(18px); }
 .about-head img { width: 96px; height: 96px; margin-bottom: 6px; }
 .about-head h1 { font-size: 24px; }
 .credit { padding: 8px 0; }
+
+/* Powerful mode (Gameplay canvas, "Powerful mode"): Jokers in pink, prices with a gold bolt, the shop and the power bar. */
+:root { --pink: #ff6fd0; --pink-ink: #a3127a; --pink-line: #c2188f; }
+svg.star, svg.bolt { display: inline-block; vertical-align: -.12em; }
+svg.star { width: .8em; height: .8em; }
+svg.bolt { width: 1em; height: 1em; color: var(--gold); }
+.pc.joker { border-color: var(--pink-line); color: var(--pink-ink); }
+.pc.joker::before { display: none; }
+.pc.joker b svg.star { width: 16px; height: 16px; }
+.pc.joker small svg.star { width: 9px; height: 9px; }
+.pc.joker svg.mid { position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * .5); height: calc(var(--cw) * .5); transform: translate(-50%, -45%); color: var(--pink); stroke: var(--pink-ink); stroke-width: 1; stroke-linejoin: round; }
+.mark b.joker { color: var(--pink); display: flex; align-items: center; gap: 2px; }
+.mark b.joker svg.star { width: 12px; height: 12px; }
+.tile.joker { background: #2a1630; }
+.price { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px 0 3px; height: 20px; border-radius: 10px; background: #2e2610; color: var(--gold); font-family: var(--num); font-weight: 700; font-size: 13px; }
+.price.big { height: 28px; border-radius: 14px; font-size: 18px; padding: 0 9px 0 5px; }
+.shop-btn .price { margin-left: 4px; }
+.meter { display: flex; align-items: center; gap: 10px; }
+.meter .dots { display: flex; gap: 4px; flex: 1; }
+.meter .dots span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.meter .dots span.on { background: var(--gold); }
+.shop-group { display: flex; flex-direction: column; gap: 6px; }
+.shop-group h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.shop-group h2.round { color: var(--violet-text); } .shop-group h2.once { color: var(--gold); }
+.shop-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.power-row { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 12px; border: 1px solid #24223a; background: var(--bg); }
+.power-row.on { border: 1.5px solid var(--violet-2); background: #1b1838; }
+.power-row.dim { opacity: .55; }
+.power-row .icon { width: 36px; height: 36px; flex: none; border-radius: 10px; background: #24223a; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.power-row.on .icon { background: var(--violet-2); color: #fff; }
+.power-row .icon svg { width: 20px; height: 20px; }
+.power-row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.power-row .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.power-row .what { font-size: 12px; color: var(--muted); }
+.tick, .stepper button { width: 48px; height: 48px; flex: none; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; }
+.tick > span, .stepper button > span { width: 30px; height: 30px; border-radius: 9px; border: 1.5px solid var(--line-2); display: flex; align-items: center; justify-content: center; }
+.tick[aria-pressed='true'] > span { background: var(--violet-2); border-color: var(--violet-2); color: #fff; }
+.tick svg, .stepper svg { width: 18px; height: 18px; }
+.stepper { display: flex; align-items: center; }
+.stepper b { min-width: 18px; text-align: center; font-family: var(--num); font-size: 17px; }
+.stepper button.more:not(:disabled) > span { border-color: var(--violet-2); color: var(--violet-text); }
+.power-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.power-chip { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); text-align: left; }
+.power-chip svg { width: 18px; height: 18px; flex: none; }
+.power-chip > span { display: flex; flex-direction: column; line-height: 1.15; }
+.power-chip b { font-size: 13px; font-weight: 600; } .power-chip small { font-size: 11px; color: var(--muted); }
+.power-chip.can { border-color: var(--violet-2); color: var(--text); }
+.power-chip.armed { background: var(--violet-bg); border: 2px solid var(--violet-2); }
+.power-chip.on { border-color: #3d6f72; color: var(--cyan-text); }
+.peek-face { position: absolute; right: -8px; top: -8px; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 13px; background: var(--card); color: var(--card-ink); border: 1.5px solid var(--cyan);
+  display: flex; align-items: center; gap: 3px; font-family: var(--num); font-size: 14px; box-shadow: 0 2px 6px #0008; }
+.peek-face svg { width: 12px; height: 12px; color: #2a8a8b; }
+.peek-face.joker { color: var(--pink-ink); border-color: var(--pink-line); }
+.stack .cap.peek { color: var(--cyan-text); }
+.pile-pick { display: flex; flex-wrap: wrap; gap: 8px; --cw: 52px; --ch: 72px; }
+.pile-pick .pick { padding: 3px; border-radius: 12px; border: 2px solid transparent; background: transparent; }
+.pile-pick .pick.on { border-color: var(--violet-2); background: var(--violet-bg); }
+.take-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column-reverse; gap: 4px; --cw: 26px; --ch: 34px; }
+.take-rows li { display: flex; align-items: center; gap: 6px; }
+.take-rows .pts { width: 22px; font-size: 11px; color: var(--faint); text-align: right; }
+.take-row { flex: 1; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); font-size: 13px; }
+.take-row .num { font-size: 18px; color: #fff; min-width: 26px; }
+.take-row.on { border: 2px solid var(--violet-2); background: var(--violet-bg); color: #fff; }
+.look-rack { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.look-rack li { min-width: 32px; height: 32px; border-radius: 8px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 15px; }

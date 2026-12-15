@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { botMove, type Level } from '../src/core/bots.ts';
-import { applyMove, deal, deckSize, endRound, matchWinner, nextRandom, RuleError, score, scoreParts, shuffleCards, type Move, type Round } from '../src/core/rules.ts';
+import { applyMove, deal, deckSize, endRound, matchWinner, nextRandom, resolveJokers, RuleError, score, scoreParts, shuffleCards, type Move, type Round } from '../src/core/rules.ts';
 
 function orderedRack(run: number): number[] {
   const cards = Array.from({ length: run }, (_, i) => 10 + i);
@@ -114,4 +114,13 @@ test('bots finish whole rounds at every level, and good bots win more', () => {
   }
   assert.ok(wins.hard + wins.normal > wins.easy, JSON.stringify(wins));
   assert.ok(longest < 600, `rounds end in a sensible time (longest ${longest} moves)`);
+});
+
+test('a Joker counts as the number that fits and carries a chain, like the server', () => {
+  const rack = [3, 6, 11, 14, 15, 19, 20, 101, 22, 40];
+  assert.deepEqual(resolveJokers(rack, 3), [3, 6, 11, 14, 15, 19, 20, 21, 22, 40]);
+  assert.equal(score(rack, 3), 175);
+  assert.deepEqual(resolveJokers([1, 2, 101, 102, 5, 6, 7, 8, 9, 10], 2), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(score([2, 5, 9, 14, 20, 102, 21, 30, 35, 40], 3), 30);
+  assert.equal(score(orderedRack(1), 3), 75);
 });

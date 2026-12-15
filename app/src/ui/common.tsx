@@ -28,6 +28,15 @@ const paths = {
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   spin: 'M12 3a9 9 0 1 0 9 9',
   bell: 'M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  second: 'M8 4h9a2 2 0 0 1 2 2v12M5 8h9a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z',
+  shuffle: 'M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
+  redeal: 'M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5',
+  shift: 'M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4',
+  pile: 'M4 7h12a2 2 0 0 1 2 2v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM8 3h11a2 2 0 0 1 2 2v11M10 11v6M7 14l3 3 3-3',
+  take: 'M4 9h13l-4-4M20 15H7l4 4',
+  look: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3',
+  minus: 'M5 12h14',
   bellOff: 'M8.5 4.2A6 6 0 0 1 18 9c0 3 .6 4.9 1.3 6M6.1 7.6A6 6 0 0 0 6 9c0 6-2.5 7.5-2.5 7.5h13M10 20a2 2 0 0 0 4 0M3 3l18 18',
 };
 export type IconName = keyof typeof paths;
@@ -58,6 +67,20 @@ export function Sheet({ title, children }: { title: string; children: ComponentC
       </section>
     </div>
   );
+}
+
+/** The Joker's star (Powerful mode): filled, in the text colour. */
+export function Star({ class: cls }: { class?: string }) {
+  return (
+    <svg class={'star' + (cls ? ` ${cls}` : '')} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.5l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.8 6.2 20.3l1.6-6.6L2.6 9.3l6.8-.5z" />
+    </svg>
+  );
+}
+
+/** A power point: the lightning bolt on every price in the shop (Powerful mode). */
+export function Bolt() {
+  return <svg class="bolt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 2L4 14h7l-1.5 8L20 10h-7z" /></svg>;
 }
 
 export function ErrorBox({ reason }: { reason: string | null }) {

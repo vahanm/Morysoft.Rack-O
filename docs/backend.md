@@ -57,6 +57,7 @@ The email stays in Firebase Auth only; MariaDB never stores it.
 | `show_racks` | `TINYINT(1) NOT NULL DEFAULT 0` | others' racks |
 | `show_scores` | `TINYINT(1) NOT NULL DEFAULT 1` | others' round scores |
 | `target_score` | `SMALLINT UNSIGNED NOT NULL DEFAULT 500` | match target |
+| `mode` | `VARCHAR(10) NOT NULL DEFAULT 'classic'` | `classic` or `powerful` (2026-12-15, `game-rules.md`) |
 | `current_round_id` | `BIGINT UNSIGNED NULL` | the latest round, in play or finished (its result stays on the table); NULL before the first deal |
 | `created_at` | `DATETIME NOT NULL` | |
 | `closed_at` | `DATETIME NULL` | the last member left; nobody can join or deal |
@@ -71,6 +72,7 @@ Index: `organizer_uid`.
 | `seat` | `TINYINT UNSIGNED NOT NULL` | 0…3, join order; turn order follows it |
 | `joined_at` | `DATETIME NOT NULL` | |
 | `left_at` | `DATETIME NULL` | left the room; kept for the history |
+| `cart` | `TEXT NULL` | Powerful rooms: JSON powerup picks, bought at every deal (2026-12-15) |
 
 Primary key `(room_id, uid)`; unique `(room_id, seat)`; index `uid` (a player's rooms).
 
@@ -102,6 +104,8 @@ Unique `(room_id, number)`.
 | `deck` | `TEXT NOT NULL` | JSON, the face-down pile, top first. **Never leaves MariaDB** (unless `show_deck`) |
 | `discards` | `TEXT NOT NULL` | JSON, top first |
 | `drawn` | `TINYINT UNSIGNED NULL` | the card drawn this turn, not placed yet |
+| `mode` | `VARCHAR(10) NOT NULL DEFAULT 'classic'` | the room's mode when dealt; Jokers are cards 101 and 102 |
+| `redrawn` | `TINYINT(1) NOT NULL DEFAULT 0` | Second draw used this turn |
 | `winner_uid` | `VARCHAR(128) NULL` | |
 | `live_move_no` | `INT UNSIGNED NOT NULL DEFAULT 0` | last move written to Firebase; lower than `move_no` means a live write failed and is redone |
 | `started_at` | `DATETIME NOT NULL` | |
@@ -117,6 +121,8 @@ Unique `(match_id, number)`; index `(room_id, status)`.
 | `seat` | `TINYINT UNSIGNED NOT NULL` | |
 | `cards` | `TEXT NOT NULL` | JSON, 10 cards left to right: current while playing, final after |
 | `score` | `SMALLINT UNSIGNED NULL` | set when the round ends (the history and totals) |
+| `powers` | `TEXT NULL` | Powerful rounds: JSON of the powerups left this round |
+| `moved` | `TINYINT(1) NOT NULL DEFAULT 0` | made a turn this round (Shuffle and Redeal only before) |
 
 Primary key `(round_id, uid)`. Match totals: `SUM(score)` over the match's rounds.
 
@@ -215,12 +221,14 @@ Authorization header to PHP (cPanel's Apache hides it otherwise). The first requ
 | `GET me.php` | the player's profile `{uid, name, emoji, notify}` (made on the first request: "Player" + 4 digits) |
 | `POST profile.php` `{name?, emoji?, notify?}` | name 1–40 characters, emoji up to 16 bytes or null (republishes their rooms); notify `{turn?, round?, results?, joined?}` booleans (`push.md`) |
 | `GET rooms.php` | `{rooms: [{code, name, organizer, players, max_players, status, my_turn, created_at}]}`, open rooms, newest first |
-| `POST room-create.php` `{name?, max_players?, target_score?, show_*?}` | new room (2–4 players, target 100–2000, or 0 for a one-round match: the round's highest total wins); the caller organizes it from seat 0 |
+| `POST room-create.php` `{name?, max_players?, target_score?, mode?, show_*?}` | new room (2–4 players, target 100–2000, or 0 for a one-round match: the round's highest total wins); the caller organizes it from seat 0 |
 | `POST room-join.php` `{code}` | join by invite code; again is harmless; a player who left gets their seat back; refused when full or closed; during a round in play the seat gets a rack from the next round (2026-12-14) |
 | `POST room-leave.php` `{code}` | leave between rounds (or any time when not in the round in play); the organizer role passes to the lowest seat; the last one out closes the room |
 | `GET room.php?code=` | `{table, hand, history}`: history = every player who was in the room and each match with its rounds' scores and totals; past members may read it |
 | `POST round-start.php` `{code}` | deal to the members (2 or more); starts a match when none is open. The organizer deals a match's first round, any member the next ones (2026-12-15) |
-| `POST move.php` `{code, move_no, type, source?, slot?}` | one move (`draw`, `swap`, `discard`) |
+| `POST move.php` `{code, move_no, type, source?, slot?, slot2?, index?, target?}` | one move (`draw`, `swap`, `discard`; Powerful rounds also `redraw`, `shuffle`, `redeal`, `shift`, `pile`, `take`) |
+| `POST cart.php` `{code, cart}` | Powerful rooms: the member's powerup picks `{peek, second, shuffle, redeal, shift, pile, take, look}` (10 points at most), bought at each deal; `room.php` returns them as `cart` |
+| `POST look.php` `{code}` | Powerful rounds: uses one Look and answers `{racks, powers}` with every other rack; not a move (no `move_no`) |
 | `POST round-end.php` `{code}` | organizer: stop the round without a winner; every rack is scored as it stands |
 | `POST push-register.php` `{token, lang}` / `push-unregister.php` `{token}` | the device's FCM token for push notifications (`push.md`) |
 | `POST account-delete.php` | delete the player (see Privacy); 409 `round_in_play` (with the room `code`) while a round of theirs is played; 502 `login_not_deleted` when the game data is gone but Firebase refused, so the app asks again |

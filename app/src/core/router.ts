@@ -5,7 +5,8 @@ import { signal } from '@preact/signals';
 //   #/join/{code}   invite link          #/settings       settings
 //   #/offline       the game with bots   #/rules          how to play
 //   #/about         about and credits
-export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game' | 'language';
+export type Sheet = 'new-room' | 'join' | 'scores' | 'every-rack' | 'delete' | 'leave' | 'bots' | 'replace-bots' | 'end-game' | 'language'
+  | 'shop' | 'pile' | 'take' | 'look';
 
 const hashNow = () => location.hash || '#/';
 export const route = signal(hashNow());

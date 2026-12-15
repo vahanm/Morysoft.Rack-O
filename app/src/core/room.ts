@@ -4,12 +4,14 @@ import { api, ApiError } from './api';
 import { live } from './firebase';
 import { dealNext, move as offlineMove, OFFLINE, watch } from './offline';
 import { user } from './session';
-import type { HandView, HistoryView, RoomState, TableView } from './types';
+import type { HandView, HistoryView, Powers, RoomState, TableView } from './types';
 
 // The open room: the API's answer first, then the live channel (table for everyone, the player's own hand).
 export const table = signal<TableView | null>(null);
 export const hand = signal<HandView | null>(null);
 export const history = signal<HistoryView | null>(null);
+/** Powerful rooms: my powerup picks, bought at the next deal (the server keeps them for the rounds after). */
+export const cart = signal<Powers | null>(null);
 export const roomError = signal<string | null>(null);
 export const busy = signal(false);
 export const notice = signal<string | null>(null);
@@ -54,6 +56,7 @@ export async function refresh(): Promise<void> {
     table.value = state.table;
     hand.value = state.hand;
     history.value = state.history;
+    cart.value = state.cart ?? null;
     roomError.value = null;
   } catch (e) {
     if (openCode === code) roomError.value = e instanceof ApiError ? e.reason : 'server_error';
@@ -67,6 +70,7 @@ export function closeRoom(): void {
   table.value = null;
   hand.value = null;
   history.value = null;
+  cart.value = null;
   roomError.value = null;
 }
 

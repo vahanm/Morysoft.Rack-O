@@ -40,6 +40,31 @@ rewritten in our own words, and any rule we change is recorded in `decisions.md`
 discard pile), `show_player_cards` (other players' racks), `show_player_score`. They only hide things in the
 interface; the data is still sent to every client.
 
+## Game modes (new app and backend v2, 2026-12-15)
+A room is made as **Classic** (the rules above) or **Powerful**. Games with bots are always Classic.
+
+**Jokers.** A Powerful deck adds 2 Jokers (stored as cards 101 and 102). A Joker counts as whatever number fits
+between its neighbours: for scoring and for winning the rules try every value from 1 to the deck's top card and keep
+the best score (the lowest value on a tie), so a Joker carries a chain (19, 20, J, 22 is a chain of 4). Ordering is
+strict: two equal numbers break the order.
+
+**Powerups.** Before every round each player has 10 power points (a new 10 each round; unspent points are lost).
+Picks are kept per player in the room and bought again at every deal, so the same picks are offered next round; they
+can be changed any time between rounds. Everything bought lasts one round.
+
+| Powerup | Price | Use |
+|---|---|---|
+| Peek | 4 | All round: you see the top card of the deck |
+| Second draw | 5 | All round, once a turn: discard the drawn card and draw again |
+| Shuffle my rack | 1 each | Before your first move, on your turn: your 10 cards are shuffled; not a turn |
+| Redeal my rack | 1 each | Before your first move, on your turn: your rack goes under the deck, 10 new cards from the top (deck of 10 or more); not a turn |
+| Shift | 3 each | Your turn: swap two of your own cards |
+| From the discards | 3 each | Your turn: take any card of the discard pile into a row; the old card goes on top of the pile |
+| Take a card | 3 each | Your turn: trade one of your rows with a row of another rack (face down unless racks are shown or you just looked); if either rack is now complete, that player wins (you are checked first) |
+| Look | 2 each | Any time in the round: every other rack for 5 seconds; not offered when the room shows racks; not a move |
+
+Shift, From the discards and Take a card end the turn like a swap; none can be used with a drawn card.
+
 ## Known issues (as built)
 - The round winner is found at the start of the *next* move: the check runs before a move is applied, so the
   winning swap is recorded one move later.

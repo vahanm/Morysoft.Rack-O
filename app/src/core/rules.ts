@@ -7,6 +7,15 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
 /** A rack scoring more than this ends the round (a full ordered rack; with 2 players also a run of 3 or more). */
 export const WIN_ABOVE = 50;
+/** Powerful mode: the two Jokers' card numbers (above any deck's numbers). */
+export const JOKERS = [101, 102];
+/** Powerful mode: the powerups and their prices in power points, POWER_BUDGET of them every round. */
+export const POWERS = { peek: 4, second: 5, shuffle: 1, redeal: 1, shift: 3, pile: 3, take: 3, look: 2 } as const;
+export type PowerKey = keyof typeof POWERS;
+/** These work all round (bought once or not at all); the others are counts, one use each. */
+export const ROUND_POWERS: PowerKey[] = ['peek', 'second'];
+export const POWER_BUDGET = 10;
+export const isJoker = (card: number) => card > 100;
 
 export type MoveType = 'draw' | 'swap' | 'discard';
 export type Source = 'deck' | 'bottom' | 'drawn' | 'discard';
@@ -136,11 +145,40 @@ export function endRound(round: Round): Round {
   return { ...round, discards, drawn: null, status: 'ended', turn: null };
 }
 
+/** The rack with each Joker replaced by the number (1 to the deck's highest) that scores best; on a tie the lowest.
+ *  Without Jokers the rack itself (server: resolve_jokers). */
+export function resolveJokers(cards: number[], players: number): number[] {
+  const slots = cards.flatMap((c, i) => (isJoker(c) ? [i] : []));
+  if (!slots.length) return cards;
+  const size = 20 + 10 * players;
+  let best = cards, bestScore = -1;
+  const rack = [...cards];
+  const tryFrom = (k: number) => {
+    if (k === slots.length) {
+      const points = plainScore(rack, players);
+      if (points > bestScore) { bestScore = points; best = [...rack]; }
+      return;
+    }
+    for (let v = 1; v <= size; v++) { rack[slots[k]!] = v; tryFrom(k + 1); }
+  };
+  tryFrom(0);
+  return best;
+}
+
 /** The parts of a rack's score: 5 per ordered card from the left, and the bonuses of a full ordered rack. */
 export function scoreParts(cards: number[], players: number): { ordered: number; longest: number; full: number; chain: number } {
+  return plainParts(resolveJokers(cards, players), players);
+}
+
+function plainScore(cards: number[], players: number): number {
+  const p = plainParts(cards, players);
+  return p.ordered * 5 + p.full + p.chain;
+}
+
+function plainParts(cards: number[], players: number): { ordered: number; longest: number; full: number; chain: number } {
   let last = -1, ordered = 0, longest = 1, run = 1;
   for (const card of cards) {
-    if (card < last) break;
+    if (card <= last) break;
     if (card === last + 1) run++;
     else { if (run > longest) longest = run; run = 1; }
     if (run > longest) longest = run;

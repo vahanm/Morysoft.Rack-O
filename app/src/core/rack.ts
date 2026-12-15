@@ -1,5 +1,11 @@
 // What the rack rows show (Gameplay canvas): points per slot, the earned run, chains of next numbers and whether
 // each card fits its place. Display only; the server keeps the rules and the scores.
+import { resolveJokers } from './rules';
+
+/** The rack's numbers with each Joker as the number it counts as (Powerful mode). The deck size gives the players. */
+export function valuesOf(cards: number[], deckSize: number): number[] {
+  return resolveJokers(cards, Math.max(2, Math.min(4, Math.round((deckSize - 20) / 10))));
+}
 
 /** Slots 0…9 from the bottom; how many count from slot 0 while each is higher than the one before. */
 export function runLength(cards: number[]): number {

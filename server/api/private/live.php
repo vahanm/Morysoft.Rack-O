@@ -50,6 +50,7 @@ function table_view(array $data): array
             'target_score' => (int) $room['target_score'],
             'closed' => $room['closed_at'] !== null,
             'settings' => $settings,
+            'mode' => $room['mode'],
         ],
         'seats' => $seats,
         'match' => null,
@@ -100,7 +101,7 @@ function table_view(array $data): array
         foreach ($round['players'] as $uid) {
             $turns[$uid] = 0;
         }
-        foreach (rows("SELECT uid, COUNT(*) AS n FROM moves WHERE round_id = ? AND type <> 'draw' GROUP BY uid", [(int) $round['row']['id']]) as $row) {
+        foreach (rows('SELECT uid, COUNT(*) AS n FROM moves WHERE round_id = ? AND type IN ' . TURN_TYPES_SQL . ' GROUP BY uid', [(int) $round['row']['id']]) as $row) {
             $turns[$row['uid']] = (int) $row['n'];
         }
         $view['round']['turns'] = $turns;
@@ -127,11 +128,26 @@ function hand_view(array $data, string $uid): ?array
     if ($round === null || !isset($round['racks'][$uid])) {
         return null;
     }
-    return [
+    $hand = [
         'cards' => $round['racks'][$uid],
         'score' => score($round['racks'][$uid], count($round['players'])),
         'drawn' => $round['turn'] === $uid ? $round['drawn'] : null,
     ];
+    // Powerful: the powerups left, whether the player has moved, Second draw used this turn, the deck's top card
+    // with Peek, and the whole discard pile while From the discards is left in a room that hides it.
+    if (isset($round['powers'])) {
+        $powers = $round['powers'][$uid];
+        $hand['powers'] = $powers;
+        $hand['moved'] = !empty($round['moved'][$uid]);
+        $hand['redrawn'] = $round['turn'] === $uid && !empty($round['redrawn']);
+        if (!empty($powers['peek']) && $round['status'] === 'playing') {
+            $hand['peek'] = $round['deck'][0] ?? null;
+        }
+        if (($powers['pile'] ?? 0) > 0 && !$data['room']['show_discards']) {
+            $hand['discards'] = $round['discards'];
+        }
+    }
+    return $hand;
 }
 
 // Who sends the views: firebase_live_write (firebase.php) when Firebase is configured, nothing otherwise. Tests

@@ -7,7 +7,7 @@
 // Raise SCHEMA_VERSION with every change here: the first API request after the deploy then updates the tables.
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '2';
+const SCHEMA_VERSION = '3';
 
 const SCHEMA = [
     // One row per Firebase account that has used the game. The email stays in Firebase Auth.
@@ -37,6 +37,8 @@ const SCHEMA = [
             'show_racks' => 'TINYINT(1) NOT NULL DEFAULT 0',
             'show_scores' => 'TINYINT(1) NOT NULL DEFAULT 1',
             'target_score' => 'SMALLINT UNSIGNED NOT NULL DEFAULT 500',
+            // 'classic' or 'powerful' (Jokers and powerups, docs/game-rules.md), chosen when the room is made.
+            'mode' => "VARCHAR(10) NOT NULL DEFAULT 'classic'",
             'current_round_id' => 'BIGINT UNSIGNED NULL',
             'created_at' => 'DATETIME NOT NULL',
             'closed_at' => 'DATETIME NULL',
@@ -56,6 +58,8 @@ const SCHEMA = [
             'seat' => 'TINYINT UNSIGNED NOT NULL',
             'joined_at' => 'DATETIME NOT NULL',
             'left_at' => 'DATETIME NULL',
+            // Powerful rooms: the powerups the player picked (JSON, rules.php clean_cart), bought at each deal.
+            'cart' => 'TEXT NULL',
         ],
         'primary' => ['room_id', 'uid'],
         'unique' => [
@@ -99,6 +103,9 @@ const SCHEMA = [
             'drawn' => 'TINYINT UNSIGNED NULL',
             'winner_uid' => 'VARCHAR(128) NULL',
             'live_move_no' => 'INT UNSIGNED NOT NULL DEFAULT 0',
+            // 'classic' or 'powerful'; redrawn: Second draw used in the turn in play (rules.php).
+            'mode' => "VARCHAR(10) NOT NULL DEFAULT 'classic'",
+            'redrawn' => 'TINYINT(1) NOT NULL DEFAULT 0',
             'started_at' => 'DATETIME NOT NULL',
             'ended_at' => 'DATETIME NULL',
         ],
@@ -117,6 +124,9 @@ const SCHEMA = [
             'seat' => 'TINYINT UNSIGNED NOT NULL',
             'cards' => 'TEXT NOT NULL',
             'score' => 'SMALLINT UNSIGNED NULL',
+            // Powerful rounds: powerups left (JSON) and whether the player has moved yet (rules.php).
+            'powers' => 'TEXT NULL',
+            'moved' => 'TINYINT(1) NOT NULL DEFAULT 0',
         ],
         'primary' => ['round_id', 'uid'],
     ],
