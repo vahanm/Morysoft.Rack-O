@@ -5,7 +5,7 @@
 // the round is over), another player's drawn card (unless the room shows it).
 declare(strict_types=1);
 
-use function Rungly\Rules\score;
+use function Rungly\Rules\player_score;
 
 // Everything the views need about a room, read from the database.
 function room_data(int $roomId): array
@@ -64,12 +64,11 @@ function table_view(array $data): array
         return $view;
     }
     $over = $round['status'] !== 'playing';
-    $count = count($round['players']);
     $players = [];
     foreach ($round['players'] as $uid) {
         $player = ['cards' => count($round['racks'][$uid])];
         if ($settings['show_scores'] || $over) {
-            $player['score'] = score($round['racks'][$uid], $count);
+            $player['score'] = player_score($round, (string) $uid);
         }
         if ($settings['show_racks'] || $over) {
             $player['rack'] = $round['racks'][$uid];
@@ -130,7 +129,7 @@ function hand_view(array $data, string $uid): ?array
     }
     $hand = [
         'cards' => $round['racks'][$uid],
-        'score' => score($round['racks'][$uid], count($round['players'])),
+        'score' => player_score($round, $uid),
         'drawn' => $round['turn'] === $uid ? $round['drawn'] : null,
     ];
     // Powerful: the powerups left, whether the player has moved, Second draw used this turn, the deck's top card

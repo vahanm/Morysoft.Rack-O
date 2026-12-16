@@ -421,3 +421,13 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .take-row.on { border: 2px solid var(--violet-2); background: var(--violet-bg); color: #fff; }
 .look-rack { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .look-rack li { min-width: 32px; height: 32px; border-radius: 8px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+
+/* Powerful scoring: the live "if someone wins now" points, and chains scored half */
+.opp .now { margin-left: -4px; font-family: var(--num); font-weight: 600; font-size: 11px; color: var(--green); }
+.opp.turn .now { color: inherit; opacity: .7; }
+.now-line { margin: 0 0 6px; text-align: center; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-line b { font-family: var(--num); color: var(--text); }
+.now-line .gold { color: var(--gold); }
+.now-line b.sum { font-size: 14px; color: var(--green); }
+.breakdown dd.gold { color: var(--gold); }
+.rack.half .tile.chain:not(.pair) { --chain: color-mix(in srgb, var(--gold) 45%, transparent); }

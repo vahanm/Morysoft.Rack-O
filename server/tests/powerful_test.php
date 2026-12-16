@@ -11,6 +11,10 @@ use function Rungly\Rules\deal;
 use function Rungly\Rules\look;
 use function Rungly\Rules\resolve_jokers;
 use function Rungly\Rules\score;
+use function Rungly\Rules\chain_points;
+use function Rungly\Rules\player_score;
+use function Rungly\Rules\power_score;
+use function Rungly\Rules\round_scores;
 
 // A Powerful round with chosen racks; every player has $powers.
 function powerful_round(array $racks, array $deck, array $discards, array $powers): array
@@ -36,6 +40,40 @@ function test_a_joker_counts_as_the_number_that_fits_and_carries_a_chain(): void
     assert_same(30, score([2, 5, 9, 14, 20, 102, 21, 30, 35, 40], 3));
     // Classic racks score as before.
     assert_same(75, score(ordered_rack(1), 3));
+}
+
+function test_powerful_scoring_counts_every_chain_full_for_the_winner_half_for_the_rest(): void
+{
+    assert_same([20, 30, 50, 80, 120, 170, 230, 300], array_map('Rungly\\Rules\\chain_points', range(3, 10)));
+    assert_same(0, chain_points(2));
+    // Winner, 3 players: 50 in order + 20 (chain of 3) + 30 (chain of 4) + 75 (25 x 3).
+    assert_same(175, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 3, true));
+    // The same rack in a 2-player room: the win bonus is 50.
+    assert_same(150, power_score([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true));
+    // Not the winner: 6 in order (30) + two chains of 3 at half, one above the first card out of order.
+    assert_same(50, power_score([5, 9, 14, 15, 16, 31, 26, 40, 41, 42], 3, false));
+    assert_same(55, power_score([3, 8, 11, 19, 20, 21, 27, 35, 44, 40], 3, false));
+    assert_same(5, power_score([40, 1, 20, 3, 30, 5, 10, 7, 25, 9], 3, false));
+    // A Joker counts as the number that scores best: 21 makes 19-22 a chain of 4 (45 + 15).
+    assert_same(60, power_score([3, 6, 11, 101, 15, 19, 20, 102, 22, 18], 3, false));
+}
+
+function test_a_powerful_round_scores_the_winner_in_full_and_shows_the_rest_at_half_while_playing(): void
+{
+    $round = powerful_round([
+        'ann' => [2, 3, 4, 11, 22, 27, 28, 29, 30, 38],
+        'bob' => [5, 9, 14, 15, 16, 31, 26, 40, 41, 42],
+        'cat' => [3, 12, 20, 33, 17, 24, 45, 8, 50, 39],
+    ], [1, 6, 7], [10], []);
+    // Still playing: everyone's points if someone else won now.
+    assert_same(75, player_score($round, 'ann'));
+    $round['status'] = 'won';
+    $round['winner'] = 'ann';
+    assert_same(['ann' => 175, 'bob' => 50, 'cat' => 20], round_scores($round));
+    // Stopped without a winner: everyone at half.
+    $round['status'] = 'ended';
+    $round['winner'] = null;
+    assert_same(75, round_scores($round)['ann']);
 }
 
 function test_a_powerful_deal_has_two_jokers_and_the_picks(): void

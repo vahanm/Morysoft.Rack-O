@@ -15,6 +15,8 @@ export type PowerKey = keyof typeof POWERS;
 /** These work all round (bought once or not at all); the others are counts, one use each. */
 export const ROUND_POWERS: PowerKey[] = ['peek', 'second'];
 export const POWER_BUDGET = 10;
+/** Powerful scoring: the round winner gets this for each player in the round. */
+export const WIN_BONUS = 25;
 export const isJoker = (card: number) => card > 100;
 
 export type MoveType = 'draw' | 'swap' | 'discard';
@@ -147,7 +149,7 @@ export function endRound(round: Round): Round {
 
 /** The rack with each Joker replaced by the number (1 to the deck's highest) that scores best; on a tie the lowest.
  *  Without Jokers the rack itself (server: resolve_jokers). */
-export function resolveJokers(cards: number[], players: number): number[] {
+export function resolveJokers(cards: number[], players: number, points: (rack: number[]) => number = (r) => plainScore(r, players)): number[] {
   const slots = cards.flatMap((c, i) => (isJoker(c) ? [i] : []));
   if (!slots.length) return cards;
   const size = 20 + 10 * players;
@@ -155,8 +157,8 @@ export function resolveJokers(cards: number[], players: number): number[] {
   const rack = [...cards];
   const tryFrom = (k: number) => {
     if (k === slots.length) {
-      const points = plainScore(rack, players);
-      if (points > bestScore) { bestScore = points; best = [...rack]; }
+      const got = points(rack);
+      if (got > bestScore) { bestScore = got; best = [...rack]; }
       return;
     }
     for (let v = 1; v <= size; v++) { rack[slots[k]!] = v; tryFrom(k + 1); }
@@ -200,6 +202,44 @@ export function roundScores(round: Round): Record<string, number> {
   const out: Record<string, number> = {};
   for (const uid of round.players) out[uid] = score(round.racks[uid]!, round.players.length);
   return out;
+}
+
+// ---- Powerful scoring (game-rules.md, Powerful mode; server: chain_points ... round_scores) ----
+// 5 per ordered card from the left, for everyone; every chain of 3 or more next numbers anywhere in the rack, priced by
+// chainPoints: in full for the round's winner, half for everyone else; the winner also gets WIN_BONUS per player.
+
+/** A chain's price for the winner: 20 for 3 cards, then 10, 20, 30... more for each card more. Always even. */
+export function chainPoints(length: number): number {
+  return length < 3 ? 0 : 20 + 5 * (length - 3) * (length - 2);
+}
+
+export interface PowerParts { ordered: number; chains: number[] }
+
+/** A rack without Jokers: the cards in order from the left, and the lengths of its chains, bottom first. */
+export function powerParts(cards: number[]): PowerParts {
+  let ordered = 0, last = -1;
+  for (const card of cards) { if (card <= last) break; last = card; ordered++; }
+  const chains: number[] = [];
+  let start = 0;
+  for (let i = 1; i <= cards.length; i++) {
+    if (i < cards.length && cards[i] === cards[i - 1]! + 1) continue;
+    if (i - start >= 3) chains.push(i - start);
+    start = i;
+  }
+  return { ordered, chains };
+}
+
+export function powerPoints(parts: PowerParts, players: number, won: boolean): number {
+  let points = parts.ordered * 5;
+  for (const length of parts.chains) points += won ? chainPoints(length) : chainPoints(length) / 2;
+  return points + (won ? WIN_BONUS * players : 0);
+}
+
+/** A Powerful rack's score and its parts, each Joker counted as the number that scores best (server: power_score). */
+export function powerScore(cards: number[], players: number, won: boolean): PowerParts & { total: number; won: boolean; bonus: number } {
+  const points = (rack: number[]) => powerPoints(powerParts(rack), players, won);
+  const parts = powerParts(resolveJokers(cards, players, points));
+  return { ...parts, total: powerPoints(parts, players, won), won, bonus: won ? WIN_BONUS * players : 0 };
 }
 
 /** The highest total at or above the target; on a tie the earlier seat (totals in seat order). */

@@ -22,7 +22,7 @@ export function Rules() {
       {part(t('rulesEndTitle'), t('rulesEnd'))}
       {part(t('rulesScoreTitle'), t('rulesScore'))}
       {part(t('rulesMatchTitle'), t('rulesMatch'))}
-      {part(t('rulesPowerfulTitle'), t('rulesPowerful'), t('rulesPowerups'))}
+      {part(t('rulesPowerfulTitle'), t('rulesPowerful'), t('rulesPowerups'), t('rulesPowerScore'))}
     </main>
   );
 }

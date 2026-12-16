@@ -35,6 +35,8 @@ const POWERS = ['peek' => 4, 'second' => 5, 'shuffle' => 1, 'redeal' => 1, 'shif
 // These work all round: bought once or not at all. The others are counts, one use each.
 const ROUND_POWERS = ['peek', 'second'];
 const POWER_BUDGET = 10;
+// Powerful scoring: the round winner gets 25 for each player in the round.
+const WIN_BONUS = 25;
 // Moves that end a turn.
 const TURN_ENDS = ['swap', 'discard', 'shift', 'pile', 'take'];
 
@@ -457,8 +459,11 @@ function score(array $cards, int $players): int
 
 // The rack with each Joker replaced by the number (1 to the deck's highest) that gives the best score; on a tie the
 // lowest number. Without Jokers the rack itself.
-function resolve_jokers(array $cards, int $players): array
+function resolve_jokers(array $cards, int $players, ?callable $points = null): array
 {
+    $points = $points ?? function (array $rack) use ($players): int {
+        return plain_score($rack, $players);
+    };
     $slots = [];
     foreach ($cards as $i => $card) {
         if (is_joker($card)) {
@@ -471,11 +476,11 @@ function resolve_jokers(array $cards, int $players): array
     $size = 20 + 10 * $players;
     $best = null;
     $bestScore = -1;
-    $try = function (array $rack, int $k) use (&$try, &$best, &$bestScore, $slots, $size, $players): void {
+    $try = function (array $rack, int $k) use (&$try, &$best, &$bestScore, $slots, $size, $points): void {
         if ($k === count($slots)) {
-            $points = plain_score($rack, $players);
-            if ($points > $bestScore) {
-                $bestScore = $points;
+            $got = $points($rack);
+            if ($got > $bestScore) {
+                $bestScore = $got;
                 $best = $rack;
             }
             return;
@@ -525,13 +530,79 @@ function plain_score(array $cards, int $players): int
     return $points + 25 * (($longest > 2 ? 2 ** ($longest - 2) : 0) + 1);
 }
 
+// ---- Powerful scoring (game-rules.md, Powerful mode) ----
+// 5 per ordered card from the left, for everyone; every chain of 3 or more next numbers anywhere in the rack, priced
+// by chain_points: in full for the round's winner, half for everyone else; the winner also gets WIN_BONUS per player.
+// Whether the rack wins is still the Classic test (check_win).
+
+// A chain's price for the winner: 20 for 3 cards, then 10, 20, 30... more for each card more (20, 30, 50, 80...).
+// Always even, so half is a whole number.
+function chain_points(int $length): int
+{
+    return $length < 3 ? 0 : 20 + 5 * ($length - 3) * ($length - 2);
+}
+
+// A rack without Jokers: ['ordered' => cards in order from the left, 'chains' => lengths of its chains, bottom first].
+function power_parts(array $cards): array
+{
+    $ordered = 0;
+    $last = -1;
+    foreach ($cards as $card) {
+        if ($card <= $last) {
+            break;
+        }
+        $last = $card;
+        $ordered++;
+    }
+    $chains = [];
+    $start = 0;
+    $n = count($cards);
+    for ($i = 1; $i <= $n; $i++) {
+        if ($i < $n && $cards[$i] === $cards[$i - 1] + 1) {
+            continue;
+        }
+        if ($i - $start >= 3) {
+            $chains[] = $i - $start;
+        }
+        $start = $i;
+    }
+    return ['ordered' => $ordered, 'chains' => $chains];
+}
+
+function power_points(array $parts, int $players, bool $won): int
+{
+    $points = $parts['ordered'] * 5;
+    foreach ($parts['chains'] as $length) {
+        $points += $won ? chain_points($length) : intdiv(chain_points($length), 2);
+    }
+    return $points + ($won ? WIN_BONUS * $players : 0);
+}
+
+// A Powerful rack's score; a Joker counts as the number that scores best (resolve_jokers).
+function power_score(array $cards, int $players, bool $won): int
+{
+    $points = function (array $rack) use ($players, $won): int {
+        return power_points(power_parts($rack), $players, $won);
+    };
+    return $points(resolve_jokers($cards, $players, $points));
+}
+
+// $uid's score for the round's rack. In a Powerful round still playing: what they get if someone else wins now.
+function player_score(array $round, string $uid): int
+{
+    $count = count($round['players']);
+    if (!is_powerful($round)) {
+        return score($round['racks'][$uid], $count);
+    }
+    return power_score($round['racks'][$uid], $count, ($round['winner'] ?? null) === $uid);
+}
+
 // Every player's score for the round's racks, in seat order.
 function round_scores(array $round): array
 {
-    $count = count($round['players']);
     $scores = [];
     foreach ($round['players'] as $uid) {
-        $scores[$uid] = score($round['racks'][$uid], $count);
+        $scores[$uid] = player_score($round, (string) $uid);
     }
     return $scores;
 }

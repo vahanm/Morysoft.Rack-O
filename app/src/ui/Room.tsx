@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, prettyCode } from '../core/api';
 import { errorText, t } from '../core/messages';
@@ -6,7 +7,7 @@ import { ME, OFFLINE, offlineGame } from '../core/offline';
 import { feedback, prefs } from '../core/prefs';
 import { act, busy, closeRoom, hand, history, notice, openRoom, play, refresh, roomError, table } from '../core/room';
 import { closeSheet, go, openSheet, replace, sheet } from '../core/router';
-import { scoreParts } from '../core/rules';
+import { chainPoints, powerScore, scoreParts } from '../core/rules';
 import { cardHidden, hideCard, pushState, turnOn } from '../core/push';
 import { user } from '../core/session';
 import type { RoomState, RoundView, Seat, TableView } from '../core/types';
@@ -313,6 +314,12 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
   const showMine = drawn !== null && !hold?.hideDrawn;
   const peek = isPowerful(tbl) && deckCount > 0 && typeof my?.peek === 'number' ? my.peek : null;
   const showOther = !myTurn && round.has_drawn && !hold?.hideOther;
+  // Powerful: what each player gets if someone else wins now (the others' only in rooms that show scores), and mine
+  // spelled out above my rack.
+  const powerful = isPowerful(tbl);
+  const nowOf = (uid: string): number | null => (!powerful || round.status !== 'playing' ? null
+    : uid === me ? my?.score ?? null : round.players[uid]?.score ?? null);
+  const now = powerful && my && round.status === 'playing' ? powerScore(my.cards, players, false) : null;
   const hint = mode
     ? (mode.kind === 'shift' ? (mode.first === null ? t('hintShift1') : t('hintShift2'))
       : mode.kind === 'pile' ? t('hintPile', { n: mode.card > 100 ? t('joker') : mode.card })
@@ -331,6 +338,7 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
             <span>{s.uid === me ? t('you') : s.name}</span>
             {isBot(tbl, s.uid) && round.turn === s.uid && !round.has_drawn && <span class="dots" aria-hidden="true">···</span>}
             <span class="total">{s.total}</span>
+            {nowOf(s.uid) !== null && <span class="now" aria-label={t('nowChip', { n: nowOf(s.uid)! })}>+{nowOf(s.uid)}</span>}
           </div>
         ))}
       </div>
@@ -371,7 +379,14 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
       <div ref={rackRef} class="rack-area">
         {code !== OFFLINE && inRound && !myTurn && round.move_no > 0 && pushState.value === 'off' && !cardHidden.value && <PushCard />}
         {!inRound && <p class="note join-next">{t('joinNextRound')}</p>}
-        {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just}
+        {now && (
+          <p class="now-line">
+            {t('nowIf')} <b>{now.ordered * 5}</b> {t('nowOrdered')}
+            {now.chains.map((n, i) => <Fragment key={i}> + <b class="gold">{chainPoints(n) / 2}</b> {t('nowChain', { n })} <span class="gold">½</span></Fragment>)}
+            {now.chains.length > 0 && <> = <b class="sum">{now.total}</b></>}
+          </p>
+        )}
+        {my && <Rack cards={my.cards} deckSize={round.deck_size} just={just} powerful={powerful}
           selected={mode?.kind === 'shift' && mode.first !== null && selected === null ? mode.first : selected} hidden={hold?.slot ?? null}
           onSlot={myTurn && (drawn !== null || canTake || mode) && !busy.value ? swap : undefined} />}
         {my && isPowerful(tbl) && round.status === 'playing' && <PowerBar round={round} code={code} drawn={drawn} myTurn={myTurn} />}
@@ -414,6 +429,8 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
   }, [round.number, tbl.match?.number]);
   const winnerRack = winner ? round.players[winner]?.rack ?? null : null;
   const parts = winnerRack ? scoreParts(winnerRack, players) : null;
+  // Powerful: my round's points part by part (chains at half unless I won).
+  const myPower = isPowerful(tbl) && myRack ? powerScore(myRack, players, winner === me) : null;
   const target = tbl.room.target_score;
   const leader = [...tbl.seats].sort((a, b) => b.total - a.total)[0];
   const next = round.next_first;
@@ -436,7 +453,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
     const mine = rounds.map((r) => r.scores[me]).filter((s): s is number => typeof s === 'number');
     const won = rounds.filter((r) => r.winner === me).length;
     // The longest chain I scored, read back from the bonus of my full racks (a chain only counts in a full rack).
-    const chain = Math.max(0, ...mine.filter((s) => s > 50).map((s) => chainFromScore(s, players)));
+    const chain = isPowerful(tbl) ? 0 : Math.max(0, ...mine.filter((s) => s > 50).map((s) => chainFromScore(s, players)));
     return (
       <>
         <div class="result">
@@ -477,7 +494,7 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
         {winner !== null && round.turns?.[winner] !== undefined && <span class="small">{round.turns[winner] === 1 ? t('inOneTurn') : t('inTurns', { n: round.turns[winner]! })}</span>}
       </div>
       <RackStrip tbl={tbl} round={round} me={me} fallback={myRack} />
-      {winner === me && parts && parts.ordered === 10 && (
+      {!myPower && winner === me && parts && parts.ordered === 10 && (
         <dl class="breakdown">
           <div><dt>{t('allInOrder')}</dt><dd class="num">50</dd></div>
           {parts.full > 0 && <div><dt>{t('fullBonus')}</dt><dd class="num">+{parts.full}</dd></div>}
@@ -485,6 +502,17 @@ function RoundOver({ tbl, round, me }: { tbl: TableView; round: RoundView; me: s
           <div class="sum"><dt>{t('thisRound')}</dt><dd class="num">{50 + parts.full + parts.chain}</dd></div>
         </dl>
       )}
+      {myPower && (
+        <dl class="breakdown">
+          <div><dt>{myPower.ordered === 10 ? t('allInOrder') : t('inOrder', { n: myPower.ordered })}</dt><dd class="num">{myPower.ordered * 5}</dd></div>
+          {myPower.chains.map((n, i) => (
+            <div key={i}><dt>{myPower.won ? t('pChainFull', { n }) : t('pChainHalf', { n })}</dt><dd class="num gold">+{myPower.won ? chainPoints(n) : chainPoints(n) / 2}</dd></div>
+          ))}
+          {myPower.won && <div><dt>{t('pWin', { n: players })}</dt><dd class="num">+{myPower.bonus}</dd></div>}
+          <div class="sum"><dt>{t('thisRound')}</dt><dd class="num">{myPower.total}</dd></div>
+        </dl>
+      )}
+      {myPower && !myPower.won && myPower.chains.length > 0 && <p class="note" style={{ textAlign: 'center' }}>{t('pHalfNote')}</p>}
       <table class="scores-table round-scores">
         <thead><tr><th scope="col">{t('players')}</th><th scope="col">{t('thisRound')}</th><th scope="col">{t('scores')}</th></tr></thead>
         <tbody>
@@ -554,7 +582,7 @@ function RackStrip({ tbl, round, me, fallback }: { tbl: TableView; round: RoundV
     <div class="rack-strip-wrap">
       <div class="rack-strip racks" ref={strip} role="region" aria-label={t('everyRack')} tabIndex={0}>
         {racks.map((r) => {
-          const n = runLength(valuesOf(r.cards, round.deck_size));
+          const n = runLength(valuesOf(r.cards, round.deck_size, isPowerful(tbl)));
           return (
             <section key={r.uid} class={r.uid === round.winner ? 'winner' : r.uid === me ? 'mine' : ''}>
               <header>
@@ -562,7 +590,7 @@ function RackStrip({ tbl, round, me, fallback }: { tbl: TableView; round: RoundV
                 <span class="num" style={{ fontSize: '22px', fontWeight: 800, color: r.uid === round.winner ? 'var(--green)' : undefined }}>{r.score}</span>
                 <span class="small">{n === 10 ? t('complete') : t('inOrder', { n })}</span>
               </header>
-              <Rack cards={r.cards} deckSize={round.deck_size} small signs={false} />
+              <Rack cards={r.cards} deckSize={round.deck_size} small signs={false} powerful={isPowerful(tbl)} half={isPowerful(tbl) && r.uid !== round.winner} />
             </section>
           );
         })}
@@ -586,9 +614,9 @@ function EveryRackSheet({ tbl, round, me }: { tbl: TableView; round: RoundView; 
             <header>
               <strong>{nameOf(tbl, uid, me)}</strong>
               <span class="num" style={{ fontSize: '20px', fontWeight: 700 }}>{p.score ?? 0}</span>
-              <span class="small">{runLength(valuesOf(p.rack, round.deck_size)) === 10 ? t('complete') : t('inOrder', { n: runLength(valuesOf(p.rack, round.deck_size)) })}</span>
+              <span class="small">{runLength(valuesOf(p.rack, round.deck_size, isPowerful(tbl))) === 10 ? t('complete') : t('inOrder', { n: runLength(valuesOf(p.rack, round.deck_size, isPowerful(tbl))) })}</span>
             </header>
-            <Rack cards={p.rack} deckSize={round.deck_size} small signs={false} />
+            <Rack cards={p.rack} deckSize={round.deck_size} small signs={false} powerful={isPowerful(tbl)} half={isPowerful(tbl) && uid !== round.winner} />
           </section>
         ))}
       </div>

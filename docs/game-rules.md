@@ -40,6 +40,9 @@ rewritten in our own words, and any rule we change is recorded in `decisions.md`
 discard pile), `show_player_cards` (other players' racks), `show_player_score`. They only hide things in the
 interface; the data is still sent to every client.
 
+New app and backend v2: `show_deck`, `show_drawn`, `show_discards`, `show_racks`, `show_scores`, all **off** by
+default since 2026-12-16 (the organizer turns them on in New room; an API call without them gets them off).
+
 ## Game modes (new app and backend v2, 2026-12-15)
 A room is made as **Classic** (the rules above) or **Powerful**. Games with bots are always Classic.
 
@@ -64,6 +67,18 @@ can be changed any time between rounds. Everything bought lasts one round.
 | Look | 2 each | Any time in the round: every other rack for 5 seconds; not offered when the room shows racks; not a move |
 
 Shift, From the discards and Take a card end the turn like a swap; none can be used with a drawn card.
+
+**Scoring (2026-12-16, the user's numbers).** Winning a round is decided as in Classic (a full ordered rack; with 2
+players also a chain of 3). The points are Powerful's own (`rules.php` `power_score`, `rules.ts` `powerScore`):
+- 5 for each card in order from the bottom, for everyone (no +25 for a full rack).
+- Every chain of 3 or more next numbers counts, anywhere in the rack (also above the first card out of order).
+  The winner's price for a chain of n cards is 20 + 5·(n−3)·(n−2): 20, 30, 50, 80, 120, 170, 230, 300 for 3…10.
+- The round winner gets their chains in full plus 25 for each player in the round (50, 75, 100). Everyone else, and
+  everyone in a round stopped without a winner, gets their chains at half (10, 15, 25, 40, …).
+- Jokers count as the numbers that give the best Powerful score.
+- During the round each player's chip shows `+N`, what they would get if someone else won now (others' only in
+  rooms with `show_scores`), and a line above the rack spells mine out. The round result lists my points part by
+  part (each chain, "half" for a loser, the win bonus).
 
 ## Known issues (as built)
 - The round winner is found at the start of the *next* move: the check runs before a move is applied, so the

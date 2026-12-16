@@ -79,7 +79,7 @@ function NewRoomSheet() {
   const [name, setName] = useState(t('defaultRoomName'));
   const [target, setTarget] = useState(500);
   const [mode, setMode] = useState<'classic' | 'powerful'>('classic');
-  const [show, setShow] = useState({ show_drawn: true, show_discards: true, show_scores: true, show_racks: false });
+  const [show, setShow] = useState({ show_drawn: false, show_discards: false, show_scores: false, show_racks: false });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const targets: [number, string][] = [[200, '200'], [500, '500'], [1000, '1000'], [0, t('oneRound')]];

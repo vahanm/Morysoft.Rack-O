@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { botMove, type Level } from '../src/core/bots.ts';
-import { applyMove, deal, deckSize, endRound, matchWinner, nextRandom, resolveJokers, RuleError, score, scoreParts, shuffleCards, type Move, type Round } from '../src/core/rules.ts';
+import { applyMove, chainPoints, deal, deckSize, endRound, matchWinner, nextRandom, powerScore, resolveJokers, RuleError, score, scoreParts, shuffleCards, type Move, type Round } from '../src/core/rules.ts';
 
 function orderedRack(run: number): number[] {
   const cards = Array.from({ length: run }, (_, i) => 10 + i);
@@ -123,4 +123,16 @@ test('a Joker counts as the number that fits and carries a chain, like the serve
   assert.deepEqual(resolveJokers([1, 2, 101, 102, 5, 6, 7, 8, 9, 10], 2), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(score([2, 5, 9, 14, 20, 102, 21, 30, 35, 40], 3), 30);
   assert.equal(score(orderedRack(1), 3), 75);
+});
+
+test('Powerful scoring matches the server', () => {
+  assert.deepEqual([3, 4, 5, 6, 7, 8, 9, 10].map(chainPoints), [20, 30, 50, 80, 120, 170, 230, 300]);
+  const win = powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 3, true);
+  assert.deepEqual([win.ordered, win.chains, win.bonus, win.total], [10, [3, 4], 75, 175]);
+  assert.equal(powerScore([2, 3, 4, 11, 22, 27, 28, 29, 30, 38], 2, true).total, 150);
+  assert.equal(powerScore([5, 9, 14, 15, 16, 31, 26, 40, 41, 42], 3, false).total, 50);
+  assert.equal(powerScore([3, 8, 11, 19, 20, 21, 27, 35, 44, 40], 3, false).total, 55);
+  assert.equal(powerScore([40, 1, 20, 3, 30, 5, 10, 7, 25, 9], 3, false).total, 5);
+  const joker = powerScore([3, 6, 11, 101, 15, 19, 20, 102, 22, 18], 3, false);
+  assert.deepEqual([joker.ordered, joker.chains, joker.total], [9, [4], 60]);
 });

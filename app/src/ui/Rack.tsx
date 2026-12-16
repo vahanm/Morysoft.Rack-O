@@ -15,19 +15,23 @@ interface Props {
   signs?: boolean;
   /** Slot whose number is hidden while a card flies to or from it. */
   hidden?: number | null;
+  /** Powerful mode: Jokers count as Powerful scoring wants them. */
+  powerful?: boolean;
+  /** Powerful mode, a rack that did not win: its chains scored half (a dimmer gold edge). */
+  half?: boolean;
 }
 
 /** The rack, lowest at the bottom: points on the left, the number along its row, one sign on the right. */
-export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true, hidden = null }: Props) {
+export function Rack({ cards, deckSize, small, just = null, onSlot, selected = null, signs = true, hidden = null, powerful = false, half = false }: Props) {
   // A Joker shows as a star with the number it counts as (Powerful mode), and counts as that number everywhere.
-  const values = valuesOf(cards, deckSize);
+  const values = valuesOf(cards, deckSize, powerful);
   const run = runLength(values);
   const ch = chains(values);
   // Two next numbers side by side: the same line, in a plain colour (no bonus, no badge).
   const pairs = chains(values, 2);
   const width = small ? 30 : 46;
   return (
-    <ol class={'rack' + (small ? ' small' : '')} aria-label="Rack, lowest at the bottom">
+    <ol class={'rack' + (small ? ' small' : '') + (half ? ' half' : '')} aria-label="Rack, lowest at the bottom">
       {values.map((card, i) => {
         const joker = isJoker(cards[i]!);
         const c = ch[i];

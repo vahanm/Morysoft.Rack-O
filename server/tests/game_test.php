@@ -59,7 +59,7 @@ function test_create_a_room(): void
     assert_same('ann', $room['organizer']);
     assert_same(3, $room['max_players']);
     assert_same(500, $room['target_score']);
-    assert_same(['show_deck' => false, 'show_drawn' => true, 'show_discards' => true, 'show_racks' => true, 'show_scores' => true], $room['settings']);
+    assert_same(['show_deck' => false, 'show_drawn' => false, 'show_discards' => false, 'show_racks' => true, 'show_scores' => false], $room['settings']);
     assert_same([['uid' => 'ann', 'seat' => 0]], array_map(function ($s) { return ['uid' => $s['uid'], 'seat' => $s['seat']]; }, $state['table']['seats']));
     assert_same(null, $state['table']['round']);
     assert_same(null, $state['hand']);

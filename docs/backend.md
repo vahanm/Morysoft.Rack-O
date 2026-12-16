@@ -52,7 +52,7 @@ The email stays in Firebase Auth only; MariaDB never stores it.
 | `organizer_uid` | `VARCHAR(128) NOT NULL` | |
 | `max_players` | `TINYINT UNSIGNED NOT NULL DEFAULT 4` | 2–4 |
 | `show_deck` | `TINYINT(1) NOT NULL DEFAULT 0` | room settings (were `show_closed_cards` …) |
-| `show_drawn` | `TINYINT(1) NOT NULL DEFAULT 1` | others see the drawn card |
+| `show_drawn` | `TINYINT(1) NOT NULL DEFAULT 1` | others see the drawn card. The API's defaults for all five are off since 2026-12-16 (`game.php` `SETTINGS`); the column defaults are never used |
 | `show_discards` | `TINYINT(1) NOT NULL DEFAULT 1` | the whole discard pile, not only its top |
 | `show_racks` | `TINYINT(1) NOT NULL DEFAULT 0` | others' racks |
 | `show_scores` | `TINYINT(1) NOT NULL DEFAULT 1` | others' round scores |

@@ -19,12 +19,13 @@ const CODE_LENGTH = 12;
 const MODES = ['classic', 'powerful'];
 // Moves that end a turn (rules.php TURN_ENDS), as SQL.
 const TURN_TYPES_SQL = "('swap', 'discard', 'shift', 'pile', 'take')";
+// What everyone sees during a round; all off unless the room's organizer turns them on (2026-12-16).
 const SETTINGS = [
     'show_deck' => false,
-    'show_drawn' => true,
-    'show_discards' => true,
+    'show_drawn' => false,
+    'show_discards' => false,
     'show_racks' => false,
-    'show_scores' => true,
+    'show_scores' => false,
 ];
 
 // A deleted account's uid is replaced in the history by this prefix and a random id (delete_account).
