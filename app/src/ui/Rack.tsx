@@ -40,17 +40,18 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
         const down = !!line && i > line[0];
         const f = fit(card, i, deckSize);
         const state = c ? t('inChain', { n: c[1] - c[0] + 1 }) : f === 'ok' ? t('fitsHere') : f === 'up' ? t('tooBig') : t('tooSmall');
-        // A Joker that fills no gap (outside the ordered part and every chain) shows only its star, placed where its
-        // row would want a card, with no sign: the number it counts as would only confuse.
+        // A Joker that fills no gap (outside the ordered part and every chain) scores nothing yet: it shows, dimmed,
+        // the number that would fit between its neighbours as a hint, with no sign (2026-12-19).
         const free = joker && i >= run && !line;
-        const label = free ? t('rackRowJokerFree', { slot: i + 1 }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
-        const at = free ? along(Math.round((deckSize * (i + 0.5)) / 10), deckSize) : along(card, deckSize);
+        const shown = free ? fitting(cards, values, i, deckSize) : card;
+        const label = free ? t('rackRowJokerFree', { slot: i + 1, card: shown }) : joker ? t('rackRowJoker', { slot: i + 1, card, state }) : t('rackRow', { slot: i + 1, card, state });
+        const at = along(shown, deckSize);
         const cls = 'tile' + (line ? ' chain' : '') + (line && !c ? ' pair' : '') + (up ? ' join-up' : '') + (down ? ' join-down' : '')
           + (onSlot ? ' can' : '') + (selected === i ? ' selected' : '') + (joker ? ' joker' : '');
         const inner = (
           <>
             <span class="mark" style={{ visibility: hidden === i ? 'hidden' : undefined, left: `calc((100% - ${width}px) * ${at.toFixed(3)})` }}>
-              <i />{free ? <b class="joker"><Star class="alone" /></b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
+              <i />{free ? <b class="joker hint"><Star />{shown}</b> : joker ? <b class="joker"><Star />{card}</b> : <b>{card}</b>}<i />
             </span>
             {up && <span class="bridge" aria-hidden="true" />}
           </>
@@ -72,4 +73,14 @@ export function Rack({ cards, deckSize, small, just = null, onSlot, selected = n
       })}
     </ol>
   );
+}
+
+/** For a Joker that scores nothing yet: the number nearest its row's place in the deck that fits between its
+ *  neighbours (any number when they leave no gap). Neighbours that are Jokers too don't limit it. */
+function fitting(cards: number[], values: number[], i: number, deckSize: number): number {
+  const top = Math.max(2, Math.min(4, Math.round((deckSize - 20) / 10))) * 10 + 20;
+  const below = i > 0 && !isJoker(cards[i - 1]!) ? values[i - 1]! : 0;
+  const above = i < values.length - 1 && !isJoker(cards[i + 1]!) ? values[i + 1]! : top + 1;
+  const want = Math.min(top, Math.max(1, Math.round((top * (i + 0.5)) / values.length)));
+  return below + 1 <= above - 1 ? Math.min(above - 1, Math.max(below + 1, want)) : want;
 }

@@ -330,7 +330,7 @@ export const de: Messages = {
   hintPile: "Tippe die Zeile an, in die die {n} kommt.",
   hintTake: "Tippe die Zeile an, die mit der Karte von {name} tauscht.",
   joker: "Joker",
-  rackRowJokerFree: "Platz {slot}: Joker.",
+  rackRowJokerFree: "Platz {slot}: Joker, würde hier als {card} passen; bringt noch keine Punkte.",
   rackRowJoker: "Platz {slot}: Joker, zählt als {card}. {state}",
   pileLead: "Wähle eine Karte vom Ablagestapel. Sie kommt in eine Zeile deiner Reihe, und die Karte dort kommt oben auf den Stapel.",
   pileTopCard: "Oberste Karte, {n}",

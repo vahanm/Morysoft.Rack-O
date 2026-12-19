@@ -183,6 +183,16 @@ function test_a_powerful_room_buys_the_picks_at_each_deal(): void
     assert_same(42, count(json_decode(round_row($code)['deck'], true)) + 21, 'two Jokers in the deck');
     rig($code, 'ann', range(1, 10), [30]);
     rig($code, 'bob', range(11, 20), [30]);
+    // With Peek, the card bob draws from the deck stays face up for ann (she saw it on top); bob has no Peek.
+    move('ann', $code, ['type' => 'draw']);
+    move('ann', $code, ['type' => 'discard']);
+    $top = room_state((int) find_room($code)['id'], 'ann')['hand']['peek'];
+    $bob = move('bob', $code, ['type' => 'draw']);
+    assert_same($top, $bob['hand']['drawn']);
+    assert_same($top, room_state((int) find_room($code)['id'], 'ann')['hand']['peeked_drawn']);
+    assert_true(!array_key_exists('peeked_drawn', $bob['hand']), 'only with Peek');
+    move('bob', $code, ['type' => 'discard']);
+    assert_true(!array_key_exists('peeked_drawn', room_state((int) find_room($code)['id'], 'ann')['hand']), 'gone once placed');
     $state = move('ann', $code, ['type' => 'take', 'target' => 'bob', 'slot' => 9, 'slot2' => 0]);
     assert_same(1, $state['hand']['powers']['take']);
     assert_same(11, $state['hand']['cards'][9]);

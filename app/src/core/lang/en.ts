@@ -328,7 +328,7 @@ export const en = {
   hintPile: 'Tap the row the {n} goes to.',
   hintTake: 'Tap the row that trades with {name}\'s card.',
   joker: 'Joker',
-  rackRowJokerFree: 'Slot {slot}: Joker.',
+  rackRowJokerFree: 'Slot {slot}: Joker, would fit here as {card}; it scores nothing yet.',
   rackRowJoker: 'Slot {slot}: Joker, counts as {card}. {state}',
   pileLead: 'Pick a card from the pile. It goes into a row of your rack, and the card there goes on top of the pile.',
   pileTopCard: 'Top card, {n}',

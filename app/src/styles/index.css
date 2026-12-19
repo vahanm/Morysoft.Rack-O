@@ -368,6 +368,8 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .mark b.joker svg.star { width: 12px; height: 12px; }
 .mark b.joker svg.star.alone { width: 20px; height: 20px; }
 .rack.small .mark b.joker svg.star.alone { width: 15px; height: 15px; }
+/* A Joker that scores nothing yet: the number that would fit, as a dimmer hint. */
+.mark b.joker.hint { opacity: .5; }
 .tile.joker { background: #2a1630; }
 .price { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px 0 3px; height: 20px; border-radius: 10px; background: #2e2610; color: var(--gold); font-family: var(--num); font-weight: 700; font-size: 13px; }
 .price.big { height: 28px; border-radius: 14px; font-size: 18px; padding: 0 9px 0 5px; }

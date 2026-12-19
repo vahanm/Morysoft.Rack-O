@@ -141,6 +141,13 @@ function hand_view(array $data, string $uid): ?array
         $hand['redrawn'] = $round['turn'] === $uid && !empty($round['redrawn']);
         if (!empty($powers['peek']) && $round['status'] === 'playing') {
             $hand['peek'] = $round['deck'][0] ?? null;
+            // The card another player drew from the deck was the top card Peek showed: it stays face up.
+            if ($round['drawn'] !== null && $round['turn'] !== $uid && isset($round['row']['id'])) {
+                $last = one('SELECT type, source FROM moves WHERE round_id = ? AND move_no = ?', [(int) $round['row']['id'], $round['move_no']]);
+                if ($last !== null && $last['type'] === 'draw' && $last['source'] === 'deck') {
+                    $hand['peeked_drawn'] = $round['drawn'];
+                }
+            }
         }
         if (($powers['pile'] ?? 0) > 0 && !$data['room']['show_discards']) {
             $hand['discards'] = $round['discards'];

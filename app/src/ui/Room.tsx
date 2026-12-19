@@ -366,6 +366,8 @@ function Table({ tbl, round, me }: { tbl: TableView; round: RoundView; me: strin
             {showMine && <CardFace value={drawn!} look="new" class="flip-in" label={t('drawnCard', { n: drawn! })} />}
             {showOther && (round.drawn !== undefined
               ? <CardFace value={round.drawn} label={`${t('theirCard', { name: turnName })} ${round.drawn}`} />
+              : typeof my?.peeked_drawn === 'number'
+              ? <CardFace value={my.peeked_drawn} class="peeked" label={`${t('theirCard', { name: turnName })} ${my.peeked_drawn > 100 ? t('joker') : my.peeked_drawn}`} />
               : <CardBack label={t('theirCard', { name: turnName })} />)}
           </span>
           <span class="cap">{t('discard')}</span>

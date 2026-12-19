@@ -330,7 +330,7 @@ export const hy: Messages = {
   hintPile: "Սեղմիր այն տողը, ուր գնում է {n}-ը։",
   hintTake: "Սեղմիր այն տողը, որը փոխվում է {name}-ի քարտի հետ։",
   joker: "Ջոկեր",
-  rackRowJokerFree: "Տեղ {slot}՝ ջոկեր։",
+  rackRowJokerFree: "Տեղ {slot}՝ ջոկեր, այստեղ կհամապատասխաներ որպես {card}, բայց դեռ միավոր չի տալիս։",
   rackRowJoker: "Տեղ {slot}՝ ջոկեր, հաշվվում է որպես {card}։ {state}",
   pileLead: "Ընտրիր քարտ գցածներից։ Այն կգնա քո շարքի տողը, իսկ այնտեղի քարտը կդրվի գցածների վրա։",
   pileTopCard: "Վերևի քարտը՝ {n}",

@@ -57,7 +57,7 @@ can be changed any time between rounds. Everything bought lasts one round.
 
 | Powerup | Price | Use |
 |---|---|---|
-| Peek | 4 | All round: you see the top card of the deck |
+| Peek | 4 | All round: you see the top card of the deck, and the card another player draws from it stays face up for you until it is placed (hand view `peeked_drawn`, 2026-12-19) |
 | Second draw | 5 | All round, once a turn: discard the drawn card and draw again |
 | Shuffle my rack | 1 each | Before your first move, on your turn: your 10 cards are shuffled; not a turn |
 | Redeal my rack | 1 each | Before your first move, on your turn: your rack goes under the deck, 10 new cards from the top (deck of 10 or more); not a turn |
