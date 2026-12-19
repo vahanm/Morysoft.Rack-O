@@ -405,7 +405,6 @@ svg.bolt { width: 1em; height: 1em; color: var(--gold); }
 .power-chip.armed { background: var(--violet-bg); border: 2px solid var(--violet-2); }
 .power-chip.on { border-color: #3d6f72; color: var(--cyan-text); }
 .pc.peeked { border: 2px dashed var(--cyan); }
-.pc.peeked::before { display: none; }
 .pc.peeked.joker { border-color: var(--pink-line); }
 .peek-eye { position: absolute; right: -9px; top: -9px; width: 22px; height: 22px; border-radius: 11px; background: var(--cyan); color: var(--cyan-ink); display: flex; align-items: center; justify-content: center; }
 .peek-eye svg { width: 14px; height: 14px; }
